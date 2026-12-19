@@ -15,9 +15,9 @@ import torch
 
 
 # Configuração de caminhos (ajuste conforme necessário)
-FAISS_INDEX_PATH = os.getenv("FAISS_PATH", "./data/faiss_index")
+FAISS_INDEX_PATH = os.getenv("FAISS_PATH", "./models/faiss_index_tutorai")
 EMBEDDINGS_MODEL = os.getenv("EMBEDDINGS_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-LLM_MODEL = os.getenv("LLM_MODEL", "TinyLlama/TinyLlama-1.1B-Chat-v1.0")
+LLM_MODEL = os.getenv("MODEL_NAME", "TinyLlama/TinyLlama-1.1B-Chat-v1.0")
 
 
 @st.cache_resource

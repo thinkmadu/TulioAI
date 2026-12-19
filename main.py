@@ -7,7 +7,10 @@ Ponto de entrada principal que permite escolher entre CLI e Streamlit
 import sys
 import argparse
 import os
+from dotenv import load_dotenv
 from cli_interface import executar_cli
+
+load_dotenv()
 
 
 def inicializar_rag_service():
@@ -157,7 +160,7 @@ python main.py --interface streamlit
 Variaveis de ambiente (opcionais):
 FAISS_PATH           Caminho para o indice FAISS
 EMBEDDINGS_MODEL     Modelo de embeddings
-LLM_MODEL            Modelo de linguagem
+MODEL_NAME           Modelo de linguagem
         """
     )
     
