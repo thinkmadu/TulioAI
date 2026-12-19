@@ -17,7 +17,7 @@ TúlioAI é um assistente de estudos inteligente que responde perguntas com base
 
 ```bash
 # 1. Clone e entre no diretório
-git clone https://github.com/thinkmadu/TutorAI.git && cd TutorAI
+git clone https://github.com/thinkmadu/TulioAI.git && cd TulioAI
 
 # 2. Execute o setup automático
 python3 setup_env.py
@@ -43,12 +43,13 @@ tulioai/
 ├── core/                      # Domínio (entities, rules)
 ├── services/                  # Aplicação (rag_service)
 ├── infrastructure/            # Adapters (loaders, retrievers, generators)
-├── interfaces/                # CLI e Streamlit
+├── cli_interface.py           # Interface de terminal
+├── streamlit_interface.py     # Interface web
 └── data/
     └── knowledge_base/        # Seus arquivos .md
 ```
 
-## � Instalação
+## 📦 Instalação
 
 ### Opção 1: Automática (Recomendado)
 
@@ -120,17 +121,9 @@ FAISS_PATH=./models/faiss_index_tutorai
 EMBEDDINGS_MODEL=sentence-transformers/all-MiniLM-L6-v2
 
 # LLM (HuggingFace)
-LLM_MODEL=TinyLlama/TinyLlama-1.1B-Chat-v1.0
+MODEL_NAME=TinyLlama/TinyLlama-1.1B-Chat-v1.0
 
-# Hardware
-DEVICE=cpu  # ou cuda para GPU
-
-# Geração
-TEMPERATURE=0.1
-MAX_NEW_TOKENS=512
-TOP_K_RETRIEVAL=4
-
-# Dados
+# Documentos a indexar
 KNOWLEDGE_BASE_PATH=./data/knowledge_base
 ```
 
@@ -152,9 +145,6 @@ pip install torch --index-url https://download.pytorch.org/whl/cu118
 
 # Instale FAISS-GPU
 pip uninstall faiss-cpu && pip install faiss-gpu
-
-# Configure .env
-DEVICE=cuda
 ```
 
 ## 🐛 Troubleshooting
@@ -162,8 +152,8 @@ DEVICE=cuda
 | Problema | Solução |
 |----------|---------|
 | Índice FAISS não encontrado | `python create_faiss_index.py` |
-| Out of memory | Use modelo menor (TinyLlama) ou reduza `MAX_NEW_TOKENS` |
-| Respostas ruins | Aumente `TOP_K_RETRIEVAL` ou melhore documentos |
+| Out of memory | Use um modelo menor, como o TinyLlama |
+| Respostas ruins | Melhore os documentos e reindexe |
 | Indexação lenta | Use GPU ou reduza tamanho dos chunks |
 | Erro de importação | `pip install --upgrade -r requirements.txt` |
 
@@ -190,7 +180,8 @@ python create_faiss_index.py
 Sim! Se tem GPU NVIDIA:
 1. Instale PyTorch com CUDA
 2. Instale `faiss-gpu`
-3. Configure `DEVICE=cuda` no `.env`
+
+O modelo de linguagem usa a GPU sozinho quando o PyTorch a encontra.
 </details>
 
 <details>
@@ -210,7 +201,7 @@ rm -rf .venv .env models/ logs/
 ```
 </details>
 
-## � Fluxo RAG
+## 🔄 Fluxo RAG
 
 ```
 Pergunta → Embedding → Busca FAISS (Top-K) → Contexto → LLM → Resposta + Fontes
