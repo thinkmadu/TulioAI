@@ -12,3 +12,15 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "chore"
+  - package-ecosystem: uv
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore"

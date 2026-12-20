@@ -37,7 +37,10 @@ jobs:
         if: hashFiles('pyproject.toml') != ''
         run: |
           uv sync --locked --extra dev
-          uv run pip-audit --strict --progress-spinner=off
+          req_file="$(mktemp)"
+          trap 'rm -f "${req_file}"' EXIT
+          uv export --frozen --no-emit-project --extra dev -o "${req_file}"
+          uv run pip-audit --strict --no-deps --disable-pip --progress-spinner=off -r "${req_file}"
 
       - name: Aviso antes da migração para pyproject.toml
         if: hashFiles('pyproject.toml') == ''
