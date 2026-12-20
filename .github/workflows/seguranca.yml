@@ -1,0 +1,45 @@
+name: Segurança
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # O CodeQL já roda pelo Default Setup nativo do repositório no GitHub.
+  pip-audit:
+    name: pip-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar uv
+        if: hashFiles('pyproject.toml') != ''
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: true
+
+      - name: Auditar dependências travadas
+        if: hashFiles('pyproject.toml') != ''
+        run: |
+          uv sync --locked --extra dev
+          uv run pip-audit --strict --progress-spinner=off
+
+      - name: Aviso antes da migração para pyproject.toml
+        if: hashFiles('pyproject.toml') == ''
+        run: |
+          echo "::notice::pyproject.toml ainda não existe (entra na #20); auditoria pip-audit será ativada automaticamente."

@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar uv
+        if: hashFiles('pyproject.toml') != ''
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          enable-cache: true
+
+      - name: Conferir lockfile e instalar dependências
+        if: hashFiles('pyproject.toml') != ''
+        run: |
+          uv lock --check
+          uv sync --locked --extra dev
+
+      - name: Lint (Ruff)
+        if: hashFiles('pyproject.toml') != ''
+        run: uv run ruff check .
+
+      - name: Formatação (Ruff)
+        if: hashFiles('pyproject.toml') != ''
+        run: uv run ruff format --check .
+
+      - name: Tipagem (Pyright)
+        if: hashFiles('pyproject.toml') != ''
+        run: uv run pyright
+
+      - name: Testes (pytest)
+        if: hashFiles('pyproject.toml') != ''
+        run: uv run pytest -q tests/unit tests/integration
+
+      - name: Validar build de documentação (Zensical)
+        if: hashFiles('zensical.toml') != ''
+        run: |
+          uv sync --locked --extra docs
+          uv run zensical build
+
+      - name: Aviso antes da migração para pyproject.toml
+        if: hashFiles('pyproject.toml') == ''
+        run: |
+          echo "::notice::pyproject.toml ainda não existe (entra na #20); checagens Python serão ativadas automaticamente assim que o arquivo existir."
+
+  # Check agregador único para usar nos rulesets de main e develop.
+  # Não renomear sem atualizar os rulesets do repositório.
+  ci-ok:
+    name: ci-ok
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [quality]
+    if: always()
+    permissions: {}
+    steps:
+      - name: Verificar resultado dos jobs obrigatórios
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+        run: |
+          if [ "${QUALITY_RESULT}" != "success" ]; then
+            echo "Job quality terminou com estado: ${QUALITY_RESULT}"
+            exit 1
+          fi

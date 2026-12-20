@@ -1,0 +1,13 @@
+name: Fechar issues
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  fechar:
+    permissions:
+      issues: write # para fechar e comentar a issue citada
+    uses: thinkmadu/automacoes/.github/workflows/fechar-issues.yml@main
