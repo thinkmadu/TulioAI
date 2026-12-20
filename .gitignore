@@ -1,60 +1,61 @@
 # Ambientes virtuais
+.venv/
 venv/
 env/
-.venv/
 ENV/
 
-# Arquivos de cache do Python
+# Cache e bytecode Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.pytest_cache/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.ruff_cache/
+.pyright/
 
-# Arquivos de IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-.DS_Store
+# Ferramentas de build e documentação
+dist/
+build/
+*.egg-info/
+site/
+.cache/
 
-# Logs
-*.log
-logs/
-
-# Dados e modelos (grandes demais para Git)
-models/
-data/faiss_index*/
-*.index
-*.pkl
-*.bin
-
-# Dados sensíveis
-.env
-.env.local
-
-# Arquivos temporários
-*.tmp
-*.bak
-*.swp
-*~
-
-# Jupyter Notebooks
-.ipynb_checkpoints/
-*.ipynb
-
-# Coverage reports
+# Coverage
 htmlcov/
 .coverage
 .coverage.*
 coverage.xml
 
-# Distribution / packaging
-dist/
-build/
-*.egg-info/
+# IDE e arquivos temporários
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp
+*.bak
+*~
+.DS_Store
+*_dump.txt
 
+# Logs
+*.log
+logs/
 
-geados/
+# Bancos locais, índices, modelos e saídas geradas
+models/
+data/_atlas/
+data/faiss_index*/
+tests/eval/local/
+*.db
+*.db-wal
+*.db-shm
+*.index
+*.pkl
+*.bin
+
+# Variáveis de ambiente
+.env
+.env.local
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+*.ipynb

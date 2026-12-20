@@ -1,0 +1,36 @@
+name: Task ou recurso
+description: Propor uma melhoria, tarefa técnica ou refatoração no padrão do projeto
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema
+      description: O que está errado ou falta, em uma ou duas frases (a dor, não a solução).
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: Resultado
+      description: O que muda para quem usa ou mantém o projeto quando acabar, visível de fora.
+    validations:
+      required: true
+  - type: textarea
+    id: observacoes
+    attributes:
+      label: Observações
+      description: Dependências ("bloqueada por #N"), links de referência, Atenção (só se erro gerar número falso ou perda de trabalho) ou A verificar.
+    validations:
+      required: false
+  - type: textarea
+    id: dod
+    attributes:
+      label: DoD (Definition of Done)
+      description: Liste de 2 a 4 itens verificáveis no infinitivo, sem prescrever passo a passo.
+      placeholder: |
+        - [ ] Entregar ...
+        - [ ] Validar ...
+    validations:
+      required: true

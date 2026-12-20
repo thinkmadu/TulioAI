@@ -1,0 +1,43 @@
+name: Relato de bug
+description: Reportar erro, comportamento incorreto ou regressão
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema
+      description: O que está falhando, com evidência (comando, arquivo ou saída de erro).
+    validations:
+      required: true
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir
+      description: Passos mínimos para reproduzir o comportamento.
+    validations:
+      required: true
+  - type: textarea
+    id: resultado
+    attributes:
+      label: Resultado esperado
+      description: O que deveria acontecer quando o bug for corrigido.
+    validations:
+      required: true
+  - type: textarea
+    id: observacoes
+    attributes:
+      label: Observações e ambiente
+      description: Sistema operacional, versão do Python, runtime LLM, dependências ou impacto.
+    validations:
+      required: false
+  - type: textarea
+    id: dod
+    attributes:
+      label: DoD (Definition of Done)
+      description: Critérios verificáveis para considerar o bug resolvido.
+      placeholder: |
+        - [ ] Adicionar teste que reproduz a falha
+        - [ ] Corrigir a causa raiz mantendo a CI verde
+    validations:
+      required: true
