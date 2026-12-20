@@ -15,6 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # O CodeQL já roda pelo Default Setup nativo do repositório no GitHub.
   pip-audit:
     name: pip-audit
     runs-on: ubuntu-latest
@@ -42,28 +43,3 @@ jobs:
         if: hashFiles('pyproject.toml') == ''
         run: |
           echo "::notice::pyproject.toml ainda não existe (entra na #20); auditoria pip-audit será ativada automaticamente."
-
-  codeql:
-    name: codeql (${{ matrix.language }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        language: ["actions", "python"]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Inicializar CodeQL
-        uses: github/codeql-action/init@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
-        with:
-          languages: ${{ matrix.language }}
-
-      - name: Executar análise CodeQL
-        uses: github/codeql-action/analyze@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
