@@ -1,0 +1,80 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tulioai"
+version = "0.2.0"
+description = "Assistente de estudos local-first com RAG híbrido em Markdown"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "pydantic",
+    "pydantic-settings",
+    "typer",
+    "rich",
+    "httpx",
+    "markdown-it-py",
+    "pyyaml",
+    "sqlite-vec",
+    "numpy",
+    "structlog",
+    "streamlit",
+    "fastembed",
+]
+
+[project.optional-dependencies]
+local = ["sentence-transformers", "transformers", "huggingface-hub", "torch"]
+intel = ["tulioai[local]", "openvino", "optimum-intel"]
+cuda = ["tulioai[local]", "accelerate"]
+atlas = ["embedding-atlas", "pyarrow"]
+docs = ["zensical", "mkdocstrings[python]"]
+dev = ["pytest", "pytest-cov", "ruff", "pyright", "pre-commit", "pip-audit"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tulioai"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", extra = "local" }
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = [
+    "core",
+    "services",
+    "infrastructure",
+    "main.py",
+    "cli_interface.py",
+    "streamlit_interface.py",
+    "create_faiss_index.py",
+    "data",
+    "docs",
+    "tests/eval/local",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "D", "S"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "D"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+include = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["slow: testes que exigem hardware real, Ollama local ou rede"]
