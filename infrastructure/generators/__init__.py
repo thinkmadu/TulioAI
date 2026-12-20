@@ -1,3 +1,0 @@
-"""
-Generators - Geradores de texto
-"""
