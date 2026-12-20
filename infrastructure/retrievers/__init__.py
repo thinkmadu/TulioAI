@@ -1,3 +1,0 @@
-"""
-Retrievers - Recuperadores de informação
-"""

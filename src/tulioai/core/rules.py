@@ -99,9 +99,7 @@ class RegrasDeDominio:
         Returns:
             Valor limitado entre ``0.0`` e ``1.0``.
         """
-        scores = [
-            fonte.relevancia_score for fonte in fontes if fonte.relevancia_score is not None
-        ]
+        scores = [fonte.relevancia_score for fonte in fontes if fonte.relevancia_score is not None]
         if not scores:
             return 0.0
         media = sum(scores) / len(scores)

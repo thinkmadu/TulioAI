@@ -48,13 +48,6 @@ target-version = "py312"
 line-length = 100
 src = ["src", "tests"]
 extend-exclude = [
-    "core",
-    "services",
-    "infrastructure",
-    "main.py",
-    "cli_interface.py",
-    "streamlit_interface.py",
-    "create_faiss_index.py",
     "data",
     "docs",
     "tests/eval/local",

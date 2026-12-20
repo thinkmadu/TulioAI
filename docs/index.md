@@ -3,7 +3,7 @@
 Assistente de estudos que responde perguntas a partir das suas notas em Markdown e roda no seu computador.
 
 !!! warning "Em reconstrução para a v0.2.0"
-    Já existem a configuração, o domínio e a leitura de notas. Busca, geração de respostas e interfaces novas ainda não foram implementadas.
+    Já existem a configuração, o domínio, a leitura de notas e o banco de busca. Cliente do modelo local, geração de respostas e interfaces novas ainda não foram implementadas.
 
 ## O que há aqui
 

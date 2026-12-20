@@ -6,7 +6,7 @@ Assistente de estudos que responde perguntas a partir das suas notas em Markdown
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 
 > [!WARNING]
-> **Em reconstrução para a v0.2.0: ainda não dá para usar o assistente nesta versão.** Já existem a configuração, o domínio e a leitura de notas. Faltam a busca, a geração de respostas e as interfaces. O andamento está nas [issues da v0.2.0](https://github.com/thinkmadu/TulioAI/issues).
+> **Em reconstrução para a v0.2.0: ainda não dá para usar o assistente nesta versão.** Já existem a configuração, o domínio, a leitura de notas e o banco de busca. Faltam o cliente do modelo local, a geração de respostas e as interfaces. O andamento está nas [issues da v0.2.0](https://github.com/thinkmadu/TulioAI/issues).
 
 ## Preparar o ambiente
 
@@ -33,12 +33,9 @@ O significado e os limites de cada campo estão em [`src/tulioai/config.py`](src
 
 | Caminho | Conteúdo |
 |---|---|
-| `src/tulioai/` | código novo: configuração, inicialização, domínio e leitura de notas |
+| `src/tulioai/` | código novo: configuração, domínio, leitura de notas e banco SQLite |
 | `tests/` | testes unitários, de integração e perguntas de avaliação |
 | `docs/` | documentação, specs e baseline de hardware |
-| `core/`, `services/`, `infrastructure/` e os `.py` da raiz | versão anterior, com FAISS e LangChain; sai conforme a nova a substitui |
-
-As dependências da versão anterior já foram removidas do projeto, então a interface Streamlit e a busca antigas não rodam neste ambiente.
 
 ## Documentação
 

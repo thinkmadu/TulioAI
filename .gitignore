@@ -43,7 +43,6 @@ logs/
 # Bancos locais, índices, modelos e saídas geradas
 models/
 data/_atlas/
-data/faiss_index*/
 tests/eval/local/
 *.db
 *.db-wal

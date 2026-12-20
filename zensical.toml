@@ -16,11 +16,13 @@ nav = [
     { "Regras de domínio" = "referencia/regras.md" },
     { "Contratos" = "referencia/contratos.md" },
     { "Leitura de notas" = "referencia/ingestao.md" },
+    { "Banco e indexação" = "referencia/armazenamento.md" },
   ] },
   { "Specs" = [
     { "001: entidades e regras" = "specs/001-core-entities-and-rules.md" },
     { "002: configuração e bootstrap" = "specs/002-config-and-bootstrap.md" },
     { "003: leitura de notas e chunks" = "specs/003-markdown-ingestion.md" },
+    { "004: banco SQLite e indexação" = "specs/004-sqlite-storage.md" },
   ] },
   { "Baseline de hardware" = "baseline-hardware.md" },
 ]
