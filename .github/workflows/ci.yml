@@ -56,7 +56,7 @@ jobs:
         if: hashFiles('zensical.toml') != ''
         run: |
           uv sync --locked --extra docs
-          uv run zensical build
+          uv run --no-sync zensical build --strict --clean
 
       - name: Aviso antes da migração para pyproject.toml
         if: hashFiles('pyproject.toml') == ''
