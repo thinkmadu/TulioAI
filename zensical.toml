@@ -18,6 +18,7 @@ nav = [
     { "Leitura de notas" = "referencia/ingestao.md" },
     { "Banco e indexação" = "referencia/armazenamento.md" },
     { "Consulta e CLI" = "referencia/consulta.md" },
+    { "Hardware e avaliação" = "referencia/hardware.md" },
   ] },
   { "Specs" = [
     { "001: entidades e regras" = "specs/001-core-entities-and-rules.md" },
@@ -25,6 +26,7 @@ nav = [
     { "003: leitura de notas e chunks" = "specs/003-markdown-ingestion.md" },
     { "004: banco SQLite e indexação" = "specs/004-sqlite-storage.md" },
     { "005: consulta, Ollama e CLI" = "specs/005-rag-ollama-cli.md" },
+    { "006: reranker, hardware e avaliação" = "specs/006-reranker-hardware-eval.md" },
   ] },
   { "Baseline de hardware" = "baseline-hardware.md" },
 ]

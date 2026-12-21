@@ -1,6 +1,7 @@
 """Serviço de consulta híbrida com fusão RRF, proteção de contexto e geração."""
 
 import html
+import math
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
@@ -8,7 +9,12 @@ from typing import Any
 
 from tulioai.config import Settings
 from tulioai.core.entities import Documento, Fonte, Resposta
-from tulioai.core.ports import EmbedderProtocol, LLMClientProtocol, VectorStoreProtocol
+from tulioai.core.ports import (
+    EmbedderProtocol,
+    LLMClientProtocol,
+    RerankerProtocol,
+    VectorStoreProtocol,
+)
 from tulioai.core.rules import RegrasDeDominio
 
 MENSAGEM_ABSTENCAO = "Não encontrei evidência suficiente nas notas para responder a essa pergunta."
@@ -63,6 +69,16 @@ class _AcumuladorRRF:
 def _sanitizar_marcadores(texto: str) -> str:
     """Neutraliza marcadores ``<nota>`` e ``<notas>`` preservando o resto do texto."""
     return _RE_ABERTURA_NOTA.sub(r"&lt;\1", texto)
+
+
+def melhor_score_denso(documentos: Sequence[Documento]) -> float | None:
+    """Devolve o maior score denso finito (ignorando ``None``, ``bool`` e ``NaN``)."""
+    validos = [
+        float(doc.score)
+        for doc in documentos
+        if doc.score is not None and not isinstance(doc.score, bool) and math.isfinite(doc.score)
+    ]
+    return max(validos) if validos else None
 
 
 def fundir_rrf(
@@ -215,6 +231,8 @@ class RagService:
         embedder: EmbedderProtocol,
         llm: LLMClientProtocol,
         settings: Settings,
+        *,
+        reranker: RerankerProtocol | None = None,
     ) -> None:
         """Inicializa o serviço RAG com seus adaptadores e configurações.
 
@@ -223,11 +241,13 @@ class RagService:
             embedder: Adaptador de embeddings para vetorizar a pergunta.
             llm: Cliente de geração de texto.
             settings: Configurações de recuperação, limiar e geração.
+            reranker: Reranker opcional aplicado após a fusão RRF.
         """
         self._store = store
         self._embedder = embedder
         self._llm = llm
         self._settings = settings
+        self._reranker = reranker
 
     def _preparar_consulta(
         self,
@@ -243,20 +263,25 @@ class RagService:
         lexical = self._store.search_lexical(pergunta, k)
 
         # Busca lexical sozinha casa termos sem medir sentido; exige evidência densa.
-        scores_densos = [doc.score for doc in denso if doc.score is not None]
-        melhor_denso = max(scores_densos) if scores_densos else None
+        melhor_denso = melhor_score_denso(denso)
         if not denso or melhor_denso is None or melhor_denso < self._settings.min_relevance_score:
             return [], [], RegrasDeDominio.calcular_confianca_resposta([]), True
 
-        fundidos = fundir_rrf([denso, lexical], limite=self._settings.top_k_rerank)
         cfg = self._settings
+        usar_reranker = self._reranker is not None and cfg.reranker_enabled
+        if usar_reranker and self._reranker is not None:
+            fundidos = fundir_rrf([denso, lexical], limite=cfg.top_k_retrieval)
+            ranqueados = self._reranker.rerank(pergunta, fundidos, top_k=cfg.top_k_rerank)
+        else:
+            ranqueados = fundir_rrf([denso, lexical], limite=cfg.top_k_rerank)
+
         tokens_livres = cfg.context_window - cfg.max_new_tokens - _TOKENS_RESERVADOS
         if tokens_livres <= 0:
             raise ValueError(
                 "Janela de contexto insuficiente: ajuste CONTEXT_WINDOW acima de "
                 f"MAX_NEW_TOKENS + {_TOKENS_RESERVADOS}."
             )
-        selecionados = limitar_ao_orcamento(fundidos, int(tokens_livres * _CARACTERES_POR_TOKEN))
+        selecionados = limitar_ao_orcamento(ranqueados, int(tokens_livres * _CARACTERES_POR_TOKEN))
         fontes_brutas = [
             Fonte(
                 caminho=doc.caminho or "",
