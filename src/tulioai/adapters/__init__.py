@@ -6,8 +6,11 @@ from tulioai.adapters.ollama import (
     OllamaIndisponivelError,
     OllamaLLM,
 )
+from tulioai.adapters.reranker import MODELO_RERANKER_PADRAO, FastEmbedReranker
 
 __all__ = [
+    "MODELO_RERANKER_PADRAO",
+    "FastEmbedReranker",
     "OllamaEmbedder",
     "OllamaError",
     "OllamaIndisponivelError",

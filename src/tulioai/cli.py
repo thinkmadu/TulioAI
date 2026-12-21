@@ -1,24 +1,36 @@
 """Interface de linha de comando unificada do TulioAI."""
 
+import json
 import subprocess
 import sys
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import asdict
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
+from rich.console import Console
+from rich.table import Table
 
 from tulioai.adapters.ollama import OllamaEmbedder, OllamaError, OllamaLLM
+from tulioai.adapters.reranker import FastEmbedReranker
 from tulioai.bootstrap import criar_contexto
 from tulioai.config import Settings
 from tulioai.core.entities import Fonte
+from tulioai.hardware import detectar_hardware, selecionar_perfil
+from tulioai.services.eval_service import (
+    avaliar_conjunto,
+    carregar_golden,
+    formatar_relatorio_eval,
+)
 from tulioai.services.index_service import indexar_base
 from tulioai.services.rag_service import RagService
 from tulioai.storage.sqlite_store import IndiceIncompativelError, SqliteStore
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
+_DATASET_PADRAO = Path("tests/eval/golden_public.jsonl")
 
 
 def _sair_com_erro(exc: Exception) -> NoReturn:
@@ -32,6 +44,25 @@ def _mostrar_versao(valor: bool) -> None:
     if valor:
         typer.echo(f"tulioai {version('tulioai')}")
         raise typer.Exit(0)
+
+
+def _criar_reranker(settings: Settings) -> FastEmbedReranker | None:
+    """Cria o reranker ONNX respeitando ``settings.hardware_profile``."""
+    if not settings.reranker_enabled:
+        return None
+    info = detectar_hardware(
+        ollama_base_url=settings.ollama_base_url,
+        consultar_ollama=False,
+    )
+    perfil = selecionar_perfil(info, settings.hardware_profile)
+    if not perfil.usar_reranker:
+        return None
+    return FastEmbedReranker(
+        settings.reranker_model,
+        threads=perfil.threads_onnx,
+        providers=perfil.providers_onnx,
+        cuda=perfil.usar_cuda,
+    )
 
 
 @contextmanager
@@ -64,7 +95,52 @@ def criar_rag(settings: Settings) -> Iterator[RagService]:
                 base_url=settings.ollama_base_url,
             )
         )
-        yield RagService(store, embedder, llm, settings)
+        yield RagService(store, embedder, llm, settings, reranker=_criar_reranker(settings))
+
+
+@contextmanager
+def criar_avaliacao(
+    settings: Settings,
+    *,
+    usar_reranker: bool,
+    usar_llm: bool,
+) -> Iterator[tuple[SqliteStore, OllamaEmbedder, FastEmbedReranker | None, OllamaLLM | None]]:
+    """Abre banco e adaptadores necessários para o comando ``tulioai eval``.
+
+    Args:
+        settings: Configurações validadas da aplicação.
+        usar_reranker: Habilita o reranker ONNX se ``settings.reranker_enabled`` for ``True``.
+        usar_llm: Abre o cliente LLM para medir cobertura factual das respostas.
+
+    Yields:
+        Tupla ``(store, embedder, reranker, llm)`` gerenciada pelo contexto.
+    """
+    with ExitStack() as stack:
+        store = stack.enter_context(
+            SqliteStore(settings.db_path, settings.embedding_model, settings.embedding_dim)
+        )
+        embedder = stack.enter_context(
+            OllamaEmbedder(
+                settings.embedding_model,
+                settings.embedding_dim,
+                base_url=settings.ollama_base_url,
+            )
+        )
+        reranker = _criar_reranker(settings) if usar_reranker else None
+        llm = (
+            stack.enter_context(
+                OllamaLLM(
+                    settings.llm_model,
+                    temperatura=settings.temperature,
+                    max_tokens=settings.max_new_tokens,
+                    janela=settings.context_window,
+                    base_url=settings.ollama_base_url,
+                )
+            )
+            if usar_llm
+            else None
+        )
+        yield store, embedder, reranker, llm
 
 
 @contextmanager
@@ -247,3 +323,127 @@ def ui(
     ]
     resultado = subprocess.run(comando, check=False)
     raise typer.Exit(resultado.returncode)
+
+
+@app.command()
+def doctor(
+    como_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emite o diagnóstico completo em JSON."),
+    ] = False,
+) -> None:
+    """Diagnostica hardware, perfil ONNX, índice local e modelos no Ollama.
+
+    Args:
+        como_json: Quando verdadeiro, imprime o resultado estruturado em JSON.
+    """
+    try:
+        settings = criar_contexto().settings
+    except ValueError as exc:
+        _sair_com_erro(exc)
+
+    info = detectar_hardware(ollama_base_url=settings.ollama_base_url)
+    perfil = selecionar_perfil(info, settings.hardware_profile)
+    payload = {
+        "hardware": asdict(info),
+        "perfil": asdict(perfil),
+        "indice_existe": settings.db_path.exists(),
+        "db_path": str(settings.db_path),
+        "embedding_model": settings.embedding_model,
+        "llm_model": settings.llm_model,
+        "reranker_model": settings.reranker_model,
+        "reranker_enabled": settings.reranker_enabled,
+    }
+    if como_json:
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+
+    console = Console()
+    tabela = Table(title="Diagnóstico TulioAI")
+    tabela.add_column("Item", style="cyan")
+    tabela.add_column("Valor")
+    tabela.add_row("Sistema", f"{info.so} ({info.arquitetura})")
+    tabela.add_row("CPU", f"{info.cpu_threads} threads | SIMD: {', '.join(info.flags_simd) or '-'}")
+    tabela.add_row("RAM", f"{info.ram_disponivel_mib} / {info.ram_total_mib} MiB disponíveis")
+    if info.gpus:
+        for gpu in info.gpus:
+            status = f"ignorada ({gpu.motivo_exclusao})" if gpu.ignorada else "elegível"
+            tabela.add_row(
+                "GPU", f"{gpu.nome} ({gpu.vram_mib} MiB, CC {gpu.compute_cap}): {status}"
+            )
+    else:
+        tabela.add_row("GPU", "nenhuma GPU NVIDIA detectada")
+    tabela.add_row("Perfil", f"{perfil.nome} | ONNX: {', '.join(perfil.providers_onnx)}")
+    tabela.add_row(
+        "Índice SQLite", f"{settings.db_path} ({'ok' if settings.db_path.exists() else 'ausente'})"
+    )
+    if info.ollama_ativo:
+        modelos_txt = ", ".join(info.modelos_ollama) or "nenhum modelo baixado"
+        tabela.add_row("Ollama", f"ativo ({modelos_txt})")
+    else:
+        tabela.add_row("Ollama", f"inacessível em {settings.ollama_base_url}")
+    console.print(tabela)
+    for nota in perfil.notas:
+        typer.echo(f"Nota: {nota}")
+
+
+@app.command(name="eval")
+def eval_cmd(
+    dataset: Annotated[
+        Path,
+        typer.Option("--dataset", help="Caminho para o arquivo JSONL de avaliação."),
+    ] = _DATASET_PADRAO,
+    sem_reranker: Annotated[
+        bool,
+        typer.Option("--sem-reranker", help="Avalia apenas RRF sem aplicar o reranker ONNX."),
+    ] = False,
+    com_llm: Annotated[
+        bool,
+        typer.Option("--com-llm", help="Gera respostas no Ollama e mede cobertura factual."),
+    ] = False,
+    como_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emite o resultado detalhado em JSON."),
+    ] = False,
+) -> None:
+    """Executa avaliação offline sobre um conjunto golden em português.
+
+    Args:
+        dataset: Arquivo JSONL com as perguntas de referência.
+        sem_reranker: Desativa o reranker durante a medição.
+        com_llm: Habilita geração de respostas para calcular cobertura factual.
+        como_json: Imprime o resumo e itens avaliados em JSON.
+    """
+    try:
+        settings = criar_contexto().settings
+        if not settings.db_path.exists():
+            raise FileNotFoundError(
+                f"Índice não encontrado em {settings.db_path}. Rode: tulioai index"
+            )
+        itens = carregar_golden(dataset)
+        with criar_avaliacao(
+            settings,
+            usar_reranker=not sem_reranker,
+            usar_llm=com_llm,
+        ) as (store, embedder, reranker, llm):
+            resumo = avaliar_conjunto(
+                itens,
+                store,
+                embedder,
+                settings,
+                reranker=reranker,
+                llm=llm,
+            )
+    except (
+        OllamaError,
+        IndiceIncompativelError,
+        ValueError,
+        FileNotFoundError,
+        RuntimeError,
+    ) as exc:
+        _sair_com_erro(exc)
+
+    if como_json:
+        typer.echo(json.dumps(asdict(resumo), ensure_ascii=False, indent=2))
+        return
+    typer.echo(formatar_relatorio_eval(resumo))
