@@ -65,7 +65,7 @@ In a test with 26 notes from one course, on CPU, the first indexing took 130 s a
 The answer is streamed and ends with numbered sources (note path and section).
 
 > [!NOTE]
-> Abstention is not calibrated yet: with `embeddinggemma-2`, even off-topic questions pass the default threshold, and it is the model that refuses after reading the notes. Calibration is tracked in [issue #25](https://github.com/thinkmadu/TulioAI/issues/25).
+> The default abstention threshold (`MIN_RELEVANCE_SCORE=0.70`) was calibrated with `embeddinggemma-2` on the initial baseline (`N=12` and `N=40`, see [`docs/baseline-hardware.md`](docs/baseline-hardware.md)); you may want to tune it in `.env` for larger vaults or another embedding model.
 
 ## 🔧 Configuration
 

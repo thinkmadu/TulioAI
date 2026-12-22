@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=200, ge=0)
     top_k_retrieval: int = Field(default=30, ge=1)
     top_k_rerank: int = Field(default=5, ge=1)
-    min_relevance_score: float = Field(default=0.35, ge=0.0, le=1.0)
+    min_relevance_score: float = Field(default=0.70, ge=0.0, le=1.0)
 
     context_window: int = Field(default=4096, ge=512)
     max_history_tokens: int = Field(default=1000, gt=0)

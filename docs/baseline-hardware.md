@@ -55,7 +55,7 @@ Com `embeddinggemma-2` (`768`), o padrão `min_relevance_score=0.35` nunca abst�
 | `golden_ptbr.jsonl` (`N=40`) | `0,7347` / `0,7960` / `0,8745` | `0,6178` / `0,6561` / `0,7488` | `0,70`: abstenção `0,875` (`7/8`), falsa abstenção `0,000` (`0/32`); `0,75`: abstenção `1,000` (`8/8`), falsa abstenção `0,094` (`3/32`) |
 
 > [!NOTE]
-> A alteração do padrão `min_relevance_score` em `src/tulioai/config.py` (candidato `0.70`) não foi aplicada neste PR de documentação; fica recomendada para validação em um corpus maior (com dezenas/centenas de notas).
+> Com base nesta medição, o padrão `min_relevance_score` em `src/tulioai/config.py` e `.env.example` foi ajustado de `0.35` para `0.70`. Vale revalidar o limiar em cofres maiores (dezenas ou centenas de notas).
 
 ## Síntese do baseline
 
