@@ -14,6 +14,7 @@ def test_settings_defaults_sem_env_file() -> None:
     assert cfg.llm_model == "qwen3.5:4b"
     assert cfg.reranker_model == "BAAI/bge-reranker-v2-m3"
     assert cfg.context_window == 4096
+    assert cfg.min_relevance_score == 0.70
     assert cfg.max_history_tokens == 1000
     assert cfg.max_history_turns == 5
 

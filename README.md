@@ -65,7 +65,7 @@ Num teste com 26 notas de uma disciplina, em CPU, a primeira indexação levou 1
 A resposta sai em fluxo e termina com as fontes numeradas (caminho da nota e seção).
 
 > [!NOTE]
-> A abstenção ainda não está calibrada: com o `embeddinggemma-2`, até perguntas fora do assunto passam do limiar padrão, e quem recusa é o modelo, ao ler as notas. A calibração está na [issue #25](https://github.com/thinkmadu/TulioAI/issues/25).
+> O limiar padrão de abstenção (`MIN_RELEVANCE_SCORE=0.70`) foi calibrado com `embeddinggemma-2` sobre o baseline inicial (`N=12` e `N=40`, veja [`docs/baseline-hardware.md`](docs/baseline-hardware.md)); vale reajustar no `.env` em cofres maiores ou com outro modelo de embeddings.
 
 ## 🔧 Configuração
 
