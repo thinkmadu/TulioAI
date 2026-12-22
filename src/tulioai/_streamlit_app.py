@@ -24,7 +24,7 @@ def _renderizar_fontes(fontes: list[Fonte]) -> None:
             )
             st.text(f"[{indice}] {fonte.caminho}{secao}{score_txt}")
             if fonte.trecho:
-                st.caption(fonte.trecho)
+                st.text(fonte.trecho)
 
 
 def _renderizar_barra_lateral(sessoes_ids: list[str], titulos: dict[str, str]) -> str | None:
@@ -144,12 +144,18 @@ def renderizar() -> None:
                 if historico
                 else rag.responder_stream(pergunta)
             )
-            texto_bruto = st.write_stream(resposta.fragmentos)
-            texto_final = texto_bruto if isinstance(texto_bruto, str) else str(texto_bruto)
+            placeholder = st.empty()
+            partes: list[str] = []
+            for fragmento in resposta.fragmentos:
+                partes.append(fragmento)
+                placeholder.text("".join(partes))
+            texto_final = "".join(partes)
             validacao = validar_citacoes(texto_final, resposta.fontes)
+            placeholder.text(validacao.texto_validado)
             if validacao.citacoes_invalidas:
                 lista = ", ".join(validacao.citacoes_invalidas)
-                st.warning(f"Citações não verificadas: {lista}")
+                st.warning("Citações não verificadas detectadas.")
+                st.text(lista)
             _renderizar_fontes(resposta.fontes)
         novo_id = _persistir_turno(
             settings.db_path.exists(),
@@ -160,7 +166,8 @@ def renderizar() -> None:
         )
         st.session_state["sessao_id"] = novo_id
     except (OllamaError, IndiceIncompativelError, ValueError) as exc:
-        st.error(str(exc))
+        st.error("Erro ao processar a consulta.")
+        st.text(str(exc))
 
 
 if __name__ == "__main__":

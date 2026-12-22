@@ -53,7 +53,8 @@ tests/eval/local/
 
 # Variáveis de ambiente
 .env
-.env.local
+.env.*
+!.env.example
 
 # Jupyter Notebooks
 .ipynb_checkpoints/

@@ -401,8 +401,13 @@ def ui(
         str(caminho_app),
         "--server.port",
         str(porta),
+        "--server.address",
+        "127.0.0.1",
+        "--browser.gatherUsageStats",
+        "false",
     ]
-    resultado = subprocess.run(comando, check=False)
+    # Argumentos fixos: sys.executable, caminho interno, porta inteira e loopback.
+    resultado = subprocess.run(comando, check=False)  # noqa: S603
     raise typer.Exit(resultado.returncode)
 
 

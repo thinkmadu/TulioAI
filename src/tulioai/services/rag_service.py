@@ -3,6 +3,7 @@
 import html
 import math
 import re
+import unicodedata
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
@@ -30,8 +31,11 @@ PROMPT_SISTEMA = (
     "Se as notas não bastarem para responder com segurança, diga isso explicitamente."
 )
 
-_RE_ABERTURA_NOTA = re.compile(r"<(/?(?:notas?|historico))", re.IGNORECASE)
-_RE_PAPEL_INICIO_LINHA = re.compile(r"(?m)^(Usu[áa]rio|Assistente)\s*:")
+_RE_ABERTURA_NOTA = re.compile(r"<\s*(/?\s*(?:notas?|historico))", re.IGNORECASE)
+_RE_PAPEL_INICIO_LINHA = re.compile(
+    r"(?im)^[ \t>]*(Usu[áa]rio|Assistente|Sistema|System|User|Assistant|Pergunta)\s*:"
+)
+_RE_ZERO_WIDTH = re.compile(r"[\u200b\u200c\u200d\ufeff]")
 _TAMANHO_TRECHO = 300
 # Caracteres por token no pior caso: prosa em português rende mais, mas um desenho do
 # Excalidraw em compressed-json mediu cerca de 1,53 no qwen3.5 (8.773 caracteres, 5.728 tokens).
@@ -70,9 +74,14 @@ class _AcumuladorRRF:
     score_lexical: float | None = None
 
 
+def _normalizar_controle(texto: str) -> str:
+    """Normaliza para Unicode NFC e remove caracteres invisíveis de largura zero."""
+    return _RE_ZERO_WIDTH.sub("", unicodedata.normalize("NFC", texto))
+
+
 def _sanitizar_marcadores(texto: str) -> str:
     """Neutraliza marcadores ``<nota>``, ``<notas>`` e ``<historico>``."""
-    return _RE_ABERTURA_NOTA.sub(r"&lt;\1", texto)
+    return _RE_ABERTURA_NOTA.sub(r"&lt;\1", _normalizar_controle(texto))
 
 
 def _sanitizar_mensagem_historico(texto: str) -> str:
@@ -357,7 +366,14 @@ class RagService:
             int(cfg.max_history_tokens * _CARACTERES_POR_TOKEN),
         )
         tokens_hist = math.ceil(len(bloco_hist) / _CARACTERES_POR_TOKEN) if bloco_hist else 0
-        tokens_livres = cfg.context_window - cfg.max_new_tokens - _TOKENS_RESERVADOS - tokens_hist
+        tokens_pergunta = math.ceil(len(pergunta) / _CARACTERES_POR_TOKEN)
+        tokens_livres = (
+            cfg.context_window
+            - cfg.max_new_tokens
+            - _TOKENS_RESERVADOS
+            - tokens_hist
+            - tokens_pergunta
+        )
         if tokens_livres <= 0:
             raise ValueError(
                 "Janela de contexto insuficiente: ajuste CONTEXT_WINDOW acima de "

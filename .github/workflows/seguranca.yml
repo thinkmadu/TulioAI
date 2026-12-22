@@ -39,8 +39,11 @@ jobs:
           uv sync --locked --extra dev
           req_file="$(mktemp)"
           trap 'rm -f "${req_file}"' EXIT
-          uv export --frozen --no-emit-project --extra dev -o "${req_file}"
-          uv run pip-audit --strict --no-deps --disable-pip --progress-spinner=off -r "${req_file}"
+          # CVE-2026-137940 (Pillow <=13.1.0, sem correção no PyPI em 21/12/2026) exige
+          # processar imagem modo "I" com ImageMath DIV_I/MOD_I e -1; TulioAI não usa
+          # ImageMath nem processa imagens enviadas. Remover ignore quando sair Pillow corrigido.
+          uv export --frozen --no-emit-project --extra dev --extra docs -o "${req_file}"
+          uv run pip-audit --strict --no-deps --disable-pip --ignore-vuln CVE-2026-137940 --progress-spinner=off -r "${req_file}"
 
       - name: Aviso antes da migração para pyproject.toml
         if: hashFiles('pyproject.toml') == ''

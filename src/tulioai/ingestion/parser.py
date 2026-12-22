@@ -146,6 +146,33 @@ def _criar_parser() -> MarkdownIt:
 _PARSER = _criar_parser()
 
 
+_MAX_YAML_BYTES = 65_536
+_MAX_YAML_PROFUNDIDADE = 20
+
+
+class _FrontmatterLoader(yaml.SafeLoader):
+    """SafeLoader que recusa aliases YAML e limita profundidade de aninhamento."""
+
+    def __init__(self, stream: str) -> None:
+        super().__init__(stream)
+        self._profundidade = 0
+
+    def compose_node(self, parent: yaml.Node | None, index: int) -> yaml.Node | None:
+        if isinstance(self.peek_event(), yaml.AliasEvent):
+            raise yaml.constructor.ConstructorError(
+                None, None, "Aliases YAML não são permitidos no frontmatter."
+            )
+        if self._profundidade >= _MAX_YAML_PROFUNDIDADE:
+            raise yaml.constructor.ConstructorError(
+                None, None, "Frontmatter excedeu profundidade máxima permitida."
+            )
+        self._profundidade += 1
+        try:
+            return super().compose_node(parent, index)
+        finally:
+            self._profundidade -= 1
+
+
 def _extrair_frontmatter(texto: str, caminho: str) -> tuple[dict[str, Any], str]:
     """Separa e interpreta o frontmatter YAML quando presente no início."""
     linhas = texto.split("\n")
@@ -157,10 +184,13 @@ def _extrair_frontmatter(texto: str, caminho: str) -> tuple[dict[str, Any], str]
 
     yaml_bruto = "\n".join(linhas[1:fim])
     corpo = "\n".join(linhas[fim + 1 :])
+    if len(yaml_bruto.encode("utf-8")) > _MAX_YAML_BYTES:
+        logger.warning("frontmatter_grande_demais", caminho=caminho)
+        return {}, corpo
     try:
-        carregado = yaml.safe_load(yaml_bruto)
-    except (yaml.YAMLError, ValueError) as erro:  # ValueError: data inexistente
-        logger.warning("frontmatter_invalido", caminho=caminho, erro=str(erro))
+        carregado = yaml.load(yaml_bruto, Loader=_FrontmatterLoader)  # noqa: S506
+    except (yaml.YAMLError, ValueError, RecursionError) as erro:
+        logger.warning("frontmatter_invalido", caminho=caminho, tipo=type(erro).__name__)
         return {}, corpo
     if carregado is None:
         return {}, corpo
