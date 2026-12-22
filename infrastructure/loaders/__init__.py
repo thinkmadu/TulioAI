@@ -1,3 +1,0 @@
-"""
-Loaders - Carregadores de documentos
-"""

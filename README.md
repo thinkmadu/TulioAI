@@ -1,243 +1,112 @@
-# TúlioAI
-
-<div align="center">
-
-🎓 **Assistente de Estudos baseado em IA e RAG (Retrieval-Augmented Generation)**
-
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-
-</div>
-
-## 📋 Sobre
-
-TúlioAI é um assistente de estudos inteligente que responde perguntas com base em documentos Markdown usando RAG (Retrieval-Augmented Generation).
-
-## 🚀 Quick Start
-
-```bash
-# 1. Clone e entre no diretório
-git clone https://github.com/thinkmadu/TulioAI.git && cd TulioAI
-
-# 2. Execute o setup automático
-python3 setup_env.py
-```
-
-O script configura ambiente virtual, dependências, FAISS e inicia a interface escolhida. 🎉
-
-## ✨ Características
-
-- 🔍 **Busca Vetorial**: FAISS para recuperação rápida e precisa
-- 🧠 **LLM Local**: Modelos HuggingFace (TinyLlama, Mistral, etc.)
-- 💻 **Dupla Interface**: CLI (terminal) e Streamlit (web)
-- 🏗️ **Clean Architecture**: Domínio, serviços e infraestrutura separados
-- 📚 **Base Personalizável**: Indexe seus próprios arquivos Markdown
-
-## 🏗️ Arquitetura
-
-```
-tulioai/
-├── main.py                    # Ponto de entrada
-├── setup_env.py               # Configuração automática
-├── create_faiss_index.py      # Criação do índice vetorial
-├── core/                      # Domínio (entities, rules)
-├── services/                  # Aplicação (rag_service)
-├── infrastructure/            # Adapters (loaders, retrievers, generators)
-├── cli_interface.py           # Interface de terminal
-├── streamlit_interface.py     # Interface web
-└── data/
-    └── knowledge_base/        # Seus arquivos .md
-```
-
-## 📦 Instalação
-
-### Opção 1: Automática (Recomendado)
-
-```bash
-python3 setup_env.py
-```
-
-O script automaticamente:
-- ✅ Cria ambiente virtual
-- ✅ Instala dependências
-- ✅ Configura `.env`
-- ✅ Verifica/cria banco FAISS
-- ✅ Inicia interface escolhida
-
-### Opção 2: Manual
-
-```bash
-# Ambiente virtual
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-
-# Dependências
-pip install -r requirements.txt
-
-# Configuração
-cp .env.example .env  # Edite conforme necessário
-
-# Índice FAISS
-python create_faiss_index.py
-
-# Iniciar
-python main.py --interface cli
-```
-
-## 📖 Uso
-
-### 1. Adicionar Documentos
-
-```bash
-# Adicione seus arquivos .md
-cp seus_documentos/*.md data/knowledge_base/
-
-# Reindexe
-python create_faiss_index.py
-```
-
-### 2. Fazer Perguntas
-
-**Interface CLI:**
-```bash
-python main.py --interface cli
-```
-
-**Interface Web:**
-```bash
-python main.py --interface streamlit
-# Acesse http://localhost:8501
-```
-
-## ⚙️ Configuração
-
-### Arquivo `.env`
-
-```env
-# Índice FAISS
-FAISS_PATH=./models/faiss_index_tutorai
-
-# Embeddings (HuggingFace)
-EMBEDDINGS_MODEL=sentence-transformers/all-MiniLM-L6-v2
-
-# LLM (HuggingFace)
-MODEL_NAME=TinyLlama/TinyLlama-1.1B-Chat-v1.0
-
-# Documentos a indexar
-KNOWLEDGE_BASE_PATH=./data/knowledge_base
-```
-
-### Modelos Recomendados
-
-**Embeddings:**
-- `sentence-transformers/all-MiniLM-L6-v2` (padrão, 80MB)
-- `sentence-transformers/all-mpnet-base-v2` (melhor, 420MB)
-
-**LLM:**
-- `TinyLlama/TinyLlama-1.1B-Chat-v1.0` (padrão, 1.1GB)
-- `mistralai/Mistral-7B-Instruct-v0.2` (melhor, 7GB)
-
-### GPU (CUDA)
-
-```bash
-# Instale PyTorch com CUDA
-pip install torch --index-url https://download.pytorch.org/whl/cu118
-
-# Instale FAISS-GPU
-pip uninstall faiss-cpu && pip install faiss-gpu
-```
-
-## 🐛 Troubleshooting
-
-| Problema | Solução |
-|----------|---------|
-| Índice FAISS não encontrado | `python create_faiss_index.py` |
-| Out of memory | Use um modelo menor, como o TinyLlama |
-| Respostas ruins | Melhore os documentos e reindexe |
-| Indexação lenta | Use GPU ou reduza tamanho dos chunks |
-| Erro de importação | `pip install --upgrade -r requirements.txt` |
-
-## ❓ FAQ
-
-<details>
-<summary><b>Preciso rodar setup_env.py toda vez?</b></summary>
-
-Não! Execute apenas na primeira instalação. Depois use `python main.py --interface cli/streamlit`.
-</details>
-
-<details>
-<summary><b>Quando recriar o índice FAISS?</b></summary>
-
-Sempre que adicionar/modificar documentos ou trocar modelo de embeddings:
-```bash
-python create_faiss_index.py
-```
-</details>
-
-<details>
-<summary><b>Posso usar GPU?</b></summary>
-
-Sim! Se tem GPU NVIDIA:
-1. Instale PyTorch com CUDA
-2. Instale `faiss-gpu`
-
-O modelo de linguagem usa a GPU sozinho quando o PyTorch a encontra.
-</details>
-
-<details>
-<summary><b>Qual modelo é melhor?</b></summary>
-
-Depende do hardware:
-- **TinyLlama** (1.1GB): Rápido, qualquer PC
-- **Mistral-7B** (7GB): Melhor qualidade, precisa 16GB+ RAM
-</details>
-
-<details>
-<summary><b>Como limpar instalação?</b></summary>
-
-```bash
-rm -rf .venv .env models/ logs/
-# Mantenha data/ se tiver documentos importantes
-```
-</details>
-
-## 🔄 Fluxo RAG
-
-```
-Pergunta → Embedding → Busca FAISS (Top-K) → Contexto → LLM → Resposta + Fontes
-```
-
-## 🛠️ Desenvolvimento
-
-```bash
-# Testes
-pytest tests/
-
-# Formatação
-black . && isort . && flake8 .
-```
-
-## 🤝 Contribuindo
-
-1. Fork o projeto
-2. Crie branch: `git checkout -b feature/MinhaFeature`
-3. Commit: `git commit -m 'Add MinhaFeature'`
-4. Push: `git push origin feature/MinhaFeature`
-5. Abra Pull Request
-
-## 📝 Licença
-
-MIT License - veja [LICENSE](LICENSE)
-
-## 🙏 Agradecimentos
-
-- [HuggingFace](https://huggingface.co/) - Modelos e Transformers
-- [FAISS](https://github.com/facebookresearch/faiss) - Busca vetorial
-- [Sentence Transformers](https://www.sbert.net/) - Embeddings
-- [Streamlit](https://streamlit.io/) - Interface web
+<h1 align="center">TulioAI</h1>
+
+<p align="center">Assistente de estudos que responde a partir das suas notas em Markdown, no seu computador.</p>
+
+<p align="center">
+  <a href="https://github.com/thinkmadu/TulioAI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thinkmadu/TulioAI/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://www.python.org"><img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat&logo=python&logoColor=white"></a>
+  <a href="LICENSE"><img alt="Licença MITNC-1.0" src="https://img.shields.io/badge/licen%C3%A7a-MITNC--1.0-blue?style=flat"></a>
+</p>
+
+<p align="center">
+  <strong>Português</strong> · <a href="README.en.md" title="Read in English" aria-label="Read in English">English</a>
+</p>
+
+<p align="center">
+  <a href="#-preparar-o-ambiente">Preparar o ambiente</a> ·
+  <a href="#-usar">Usar</a> ·
+  <a href="#-configuração">Configuração</a> ·
+  <a href="#-documentação">Documentação</a>
+</p>
 
 ---
 
-<div align="center">
-Feito com ❤️ e ☕
-</div>
+As notas não saem da sua máquina: os modelos rodam no [Ollama](https://ollama.com), localmente.
+
+> [!WARNING]
+> **Em reconstrução para a v0.2.0.** Já dá para indexar as notas e perguntar pela linha de comando ou por uma página web simples. Faltam o reranker, a validação de citações, o histórico de conversas e a interface completa. O andamento está nas [issues da v0.2.0](https://github.com/thinkmadu/TulioAI/issues).
+
+## 🚀 Preparar o ambiente
+
+Você precisa do [uv](https://docs.astral.sh/uv/getting-started/installation/), que baixa o Python 3.12 se faltar.
+
+```bash
+git clone --branch develop https://github.com/thinkmadu/TulioAI.git
+cd TulioAI
+uv sync --extra dev --extra docs   # cria o .venv com as versões travadas
+uv run pytest                      # roda os testes
+```
+
+## 📖 Usar
+
+O TulioAI conversa com o [Ollama](https://ollama.com), que roda os modelos no seu computador. Baixe os dois modelos padrão e deixe o servidor aberto em outro terminal:
+
+```bash
+ollama pull embeddinggemma-2   # transforma os trechos das notas em vetores
+ollama pull qwen3.5:4b         # escreve as respostas
+ollama serve
+```
+
+Aponte `KNOWLEDGE_BASE_PATH` no `.env` para a pasta das notas (veja [Configuração](#-configuração)) e rode:
+
+```bash
+uv run tulioai index                              # indexa só as notas novas ou alteradas
+uv run tulioai chat "O que é o formalismo MAD?"   # pergunta única; sem pergunta, abre uma conversa
+uv run tulioai ui                                 # página web em http://localhost:8501
+```
+
+Num teste com 26 notas de uma disciplina, em CPU, a primeira indexação levou 130 s e a segunda, sem mudanças, menos de 1 s:
+
+```text
+1ª execução: Adicionadas: 26 | Atualizadas: 0 | Removidas: 0 | Inalteradas: 0
+2ª execução: Adicionadas: 0 | Atualizadas: 0 | Removidas: 0 | Inalteradas: 26
+```
+
+A resposta sai em fluxo e termina com as fontes numeradas (caminho da nota e seção).
+
+> [!NOTE]
+> O limiar padrão de abstenção (`MIN_RELEVANCE_SCORE=0.70`) foi calibrado com `embeddinggemma-2` sobre o baseline inicial (`N=12` e `N=40`, veja [`docs/baseline-hardware.md`](docs/baseline-hardware.md)); vale reajustar no `.env` em cofres maiores ou com outro modelo de embeddings.
+
+## 🔧 Configuração
+
+Todas as variáveis são opcionais. Para mudar algum padrão, copie o exemplo e edite:
+
+```bash
+cp .env.example .env
+```
+
+O significado e os limites de cada campo estão em [`src/tulioai/config.py`](src/tulioai/config.py).
+
+## 🧭 Organização
+
+| Caminho | Conteúdo |
+|---|---|
+| `src/tulioai/` | configuração, domínio, leitura de notas, banco SQLite, consulta e CLI |
+| `tests/` | testes unitários, de integração e perguntas de avaliação |
+| `docs/` | documentação, specs e baseline de hardware |
+
+## 📚 Documentação
+
+A referência da API é gerada das docstrings. Para ver o site localmente:
+
+```bash
+uv run zensical serve
+```
+
+As decisões de cada etapa estão em [`docs/specs/`](docs/specs/).
+
+## 🤝 Conferir antes de abrir um PR
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run pyright
+uv run pytest
+uv run zensical build --strict --clean
+```
+
+Os PRs vão para a branch `develop`.
+
+## 📄 Licença
+
+[MITNC-1.0](LICENSE) (MIT + NO CLAUDE): código disponível (*source-available*), não *open source*. Dá direitos no estilo MIT a todos, menos à Anthropic e a quem age por ela.

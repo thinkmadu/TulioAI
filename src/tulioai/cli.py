@@ -1,0 +1,535 @@
+"""Interface de linha de comando unificada do TulioAI."""
+
+import json
+import subprocess
+import sys
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
+from dataclasses import asdict
+from importlib.metadata import version
+from pathlib import Path
+from typing import Annotated, NoReturn
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from tulioai.adapters.ollama import OllamaEmbedder, OllamaError, OllamaLLM
+from tulioai.adapters.reranker import FastEmbedReranker
+from tulioai.bootstrap import criar_contexto
+from tulioai.config import Settings
+from tulioai.core.entities import Fonte, Mensagem
+from tulioai.hardware import detectar_hardware, selecionar_perfil
+from tulioai.services.citacoes import validar_citacoes
+from tulioai.services.eval_service import (
+    avaliar_conjunto,
+    carregar_golden,
+    formatar_relatorio_eval,
+)
+from tulioai.services.index_service import indexar_base
+from tulioai.services.rag_service import RagService
+from tulioai.storage.sqlite_store import IndiceIncompativelError, SqliteStore
+
+app = typer.Typer(no_args_is_help=True, add_completion=False)
+_DATASET_PADRAO = Path("tests/eval/golden_public.jsonl")
+
+
+def _sair_com_erro(exc: Exception) -> NoReturn:
+    """Imprime mensagem curta de erro em vermelho na saída de erro e encerra com 1."""
+    typer.echo(typer.style(str(exc), fg=typer.colors.RED), err=True)
+    raise typer.Exit(1)
+
+
+def _mostrar_versao(valor: bool) -> None:
+    """Exibe a versão instalada do pacote e encerra quando ``--version`` é usado."""
+    if valor:
+        typer.echo(f"tulioai {version('tulioai')}")
+        raise typer.Exit(0)
+
+
+def _criar_reranker(settings: Settings) -> FastEmbedReranker | None:
+    """Cria o reranker ONNX respeitando ``settings.hardware_profile``."""
+    if not settings.reranker_enabled:
+        return None
+    info = detectar_hardware(
+        ollama_base_url=settings.ollama_base_url,
+        consultar_ollama=False,
+    )
+    perfil = selecionar_perfil(info, settings.hardware_profile)
+    if not perfil.usar_reranker:
+        return None
+    return FastEmbedReranker(
+        settings.reranker_model,
+        threads=perfil.threads_onnx,
+        providers=perfil.providers_onnx,
+        cuda=perfil.usar_cuda,
+    )
+
+
+@contextmanager
+def criar_rag(settings: Settings) -> Iterator[RagService]:
+    """Abre banco e adaptadores do Ollama e entrega um ``RagService`` pronto.
+
+    Args:
+        settings: Configurações validadas da aplicação.
+
+    Yields:
+        Instância de ``RagService`` com recursos abertos até o fim do contexto.
+    """
+    with ExitStack() as stack:
+        store = stack.enter_context(
+            SqliteStore(settings.db_path, settings.embedding_model, settings.embedding_dim)
+        )
+        embedder = stack.enter_context(
+            OllamaEmbedder(
+                settings.embedding_model,
+                settings.embedding_dim,
+                base_url=settings.ollama_base_url,
+            )
+        )
+        llm = stack.enter_context(
+            OllamaLLM(
+                settings.llm_model,
+                temperatura=settings.temperature,
+                max_tokens=settings.max_new_tokens,
+                janela=settings.context_window,
+                base_url=settings.ollama_base_url,
+            )
+        )
+        yield RagService(store, embedder, llm, settings, reranker=_criar_reranker(settings))
+
+
+@contextmanager
+def criar_store_historico(settings: Settings) -> Iterator[SqliteStore]:
+    """Abre o banco SQLite para leitura ou gravação do histórico de sessões."""
+    with SqliteStore(settings.db_path, settings.embedding_model, settings.embedding_dim) as store:
+        yield store
+
+
+@contextmanager
+def criar_avaliacao(
+    settings: Settings,
+    *,
+    usar_reranker: bool,
+    usar_llm: bool,
+) -> Iterator[tuple[SqliteStore, OllamaEmbedder, FastEmbedReranker | None, OllamaLLM | None]]:
+    """Abre banco e adaptadores necessários para o comando ``tulioai eval``.
+
+    Args:
+        settings: Configurações validadas da aplicação.
+        usar_reranker: Habilita o reranker ONNX se ``settings.reranker_enabled`` for ``True``.
+        usar_llm: Abre o cliente LLM para medir cobertura factual das respostas.
+
+    Yields:
+        Tupla ``(store, embedder, reranker, llm)`` gerenciada pelo contexto.
+    """
+    with ExitStack() as stack:
+        store = stack.enter_context(
+            SqliteStore(settings.db_path, settings.embedding_model, settings.embedding_dim)
+        )
+        embedder = stack.enter_context(
+            OllamaEmbedder(
+                settings.embedding_model,
+                settings.embedding_dim,
+                base_url=settings.ollama_base_url,
+            )
+        )
+        reranker = _criar_reranker(settings) if usar_reranker else None
+        llm = (
+            stack.enter_context(
+                OllamaLLM(
+                    settings.llm_model,
+                    temperatura=settings.temperature,
+                    max_tokens=settings.max_new_tokens,
+                    janela=settings.context_window,
+                    base_url=settings.ollama_base_url,
+                )
+            )
+            if usar_llm
+            else None
+        )
+        yield store, embedder, reranker, llm
+
+
+@contextmanager
+def criar_indexacao(
+    settings: Settings,
+    reconstruir: bool,
+) -> Iterator[tuple[SqliteStore, OllamaEmbedder]]:
+    """Abre o banco SQLite e o embedder para indexação da base de notas.
+
+    Args:
+        settings: Configurações validadas da aplicação.
+        reconstruir: Quando ``True``, recria as tabelas do índice.
+
+    Yields:
+        Tupla ``(store, embedder)`` gerenciada até o encerramento do contexto.
+    """
+    with ExitStack() as stack:
+        store = stack.enter_context(
+            SqliteStore(
+                settings.db_path,
+                settings.embedding_model,
+                settings.embedding_dim,
+                reconstruir=reconstruir,
+            )
+        )
+        embedder = stack.enter_context(
+            OllamaEmbedder(
+                settings.embedding_model,
+                settings.embedding_dim,
+                base_url=settings.ollama_base_url,
+            )
+        )
+        yield store, embedder
+
+
+def _imprimir_fontes(fontes: list[Fonte]) -> None:
+    """Imprime a lista numerada de fontes com caminho e seção."""
+    if not fontes:
+        return
+    typer.echo("\nFontes:")
+    for indice, fonte in enumerate(fontes, start=1):
+        secao = f" ({fonte.secao})" if fonte.secao else ""
+        typer.echo(f"[{indice}] {fonte.caminho}{secao}")
+
+
+def _executar_pergunta(
+    rag: RagService,
+    pergunta: str,
+    *,
+    sem_stream: bool,
+    historico: list[Mensagem] | None = None,
+) -> tuple[str, list[Fonte]]:
+    """Consulta o ``RagService``, exibe a resposta e devolve texto validado e fontes."""
+    if sem_stream:
+        resposta = (
+            rag.responder(pergunta, historico=historico) if historico else rag.responder(pergunta)
+        )
+        typer.echo(resposta.texto)
+        _imprimir_fontes(resposta.fontes)
+        return resposta.texto, resposta.fontes
+
+    stream = (
+        rag.responder_stream(pergunta, historico=historico)
+        if historico
+        else rag.responder_stream(pergunta)
+    )
+    partes: list[str] = []
+    for fragmento in stream.fragmentos:
+        partes.append(fragmento)
+        typer.echo(fragmento, nl=False)
+    typer.echo("")
+    texto_bruto = "".join(partes)
+    validacao = validar_citacoes(texto_bruto, stream.fontes)
+    if validacao.citacoes_invalidas:
+        lista = ", ".join(validacao.citacoes_invalidas)
+        typer.echo(
+            typer.style(f"Citações não verificadas: {lista}", fg=typer.colors.YELLOW),
+            err=True,
+        )
+    _imprimir_fontes(stream.fontes)
+    return validacao.texto_validado, stream.fontes
+
+
+@app.callback()
+def main(
+    versao: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            callback=_mostrar_versao,
+            is_eager=True,
+            help="Exibe a versão instalada do TulioAI e encerra.",
+        ),
+    ] = False,
+) -> None:
+    """CLI do TulioAI para indexar e consultar notas locais."""
+
+
+@app.command()
+def index(
+    reconstruir: Annotated[
+        bool,
+        typer.Option("--reconstruir", help="Recria o índice do zero antes de indexar."),
+    ] = False,
+    base: Annotated[
+        Path | None,
+        typer.Option("--base", help="Diretório alternativo das notas Markdown."),
+    ] = None,
+) -> None:
+    """Indexa as notas Markdown no banco SQLite local.
+
+    Args:
+        reconstruir: Se verdadeiro, recria as tabelas do índice.
+        base: Caminho alternativo da base de notas.
+    """
+    try:
+        settings = criar_contexto().settings
+        raiz = base if base is not None else settings.knowledge_base_path
+        if not raiz.is_dir():
+            raise FileNotFoundError(f"Diretório base inexistente: {raiz}")
+        criar_contexto(criar_diretorios=True)
+        with criar_indexacao(settings, reconstruir) as (store, embedder):
+            resultado = indexar_base(
+                raiz,
+                store,
+                embedder,
+                chunk_size=settings.chunk_size,
+                chunk_overlap=settings.chunk_overlap,
+            )
+    except (OllamaError, IndiceIncompativelError, ValueError, FileNotFoundError) as exc:
+        _sair_com_erro(exc)
+
+    typer.echo(
+        f"Adicionadas: {resultado.adicionadas} | Atualizadas: {resultado.atualizadas} | "
+        f"Removidas: {resultado.removidas} | Inalteradas: {resultado.inalteradas}"
+    )
+    for falha in resultado.falhas:
+        typer.echo(f"Falha em {falha.caminho}: {falha.erro}", err=True)
+
+
+@app.command()
+def chat(
+    pergunta: Annotated[
+        str | None,
+        typer.Argument(help="Pergunta única; omita para entrar em modo interativo."),
+    ] = None,
+    sem_stream: Annotated[
+        bool,
+        typer.Option("--sem-stream", help="Aguarda a resposta completa antes de exibir."),
+    ] = False,
+    sessao: Annotated[
+        str | None,
+        typer.Option("--sessao", help="Identificador da sessão persistida no SQLite."),
+    ] = None,
+    listar_sessoes: Annotated[
+        bool,
+        typer.Option("--listar-sessoes", help="Lista as sessões salvas e encerra."),
+    ] = False,
+) -> None:
+    """Consulta as notas em modo pergunta única ou laço interativo.
+
+    Args:
+        pergunta: Texto da pergunta única, ou ``None`` para leitura contínua.
+        sem_stream: Desativa exibição incremental quando verdadeiro.
+        sessao: Identificador opcional para continuar ou criar sessão persistida.
+        listar_sessoes: Quando verdadeiro, lista as sessões no banco e sai.
+    """
+    try:
+        settings = criar_contexto().settings
+        if not settings.db_path.exists():
+            raise FileNotFoundError(
+                f"Índice não encontrado em {settings.db_path}. Rode: tulioai index"
+            )
+        if listar_sessoes:
+            with criar_store_historico(settings) as store:
+                sessoes = store.listar_sessoes()
+            if not sessoes:
+                typer.echo("Nenhuma sessão salva.")
+                return
+            for item in sessoes:
+                typer.echo(f"{item.id} | {item.modo} | {item.titulo}")
+            return
+
+        with ExitStack() as stack:
+            store_hist: SqliteStore | None = None
+            sessao_limpa: str | None = None
+            historico: list[Mensagem] = []
+            if sessao is not None:
+                sessao_limpa = sessao.strip()
+                if not sessao_limpa:
+                    raise ValueError("sessao_id não pode ser vazio.")
+                store_hist = stack.enter_context(criar_store_historico(settings))
+                if store_hist.obter_sessao(sessao_limpa) is not None:
+                    historico = store_hist.listar_mensagens(sessao_limpa)
+
+            rag = stack.enter_context(criar_rag(settings))
+
+            def _responder_e_salvar(texto_pergunta: str) -> None:
+                texto_resp, fontes_resp = _executar_pergunta(
+                    rag,
+                    texto_pergunta,
+                    sem_stream=sem_stream,
+                    historico=historico,
+                )
+                if store_hist is not None and sessao_limpa is not None:
+                    # Cria a sessão apenas após o primeiro turno concluir com sucesso.
+                    titulo_inicial = texto_pergunta.strip()[:60] or f"Sessão {sessao_limpa}"
+                    sessao_obj = store_hist.obter_ou_criar_sessao(sessao_limpa, titulo_inicial)
+                    msg_u = store_hist.adicionar_mensagem(sessao_obj.id, "user", texto_pergunta)
+                    msg_a = store_hist.adicionar_mensagem(
+                        sessao_obj.id, "assistant", texto_resp, fontes_resp
+                    )
+                    historico.extend([msg_u, msg_a])
+
+            if pergunta is not None:
+                _responder_e_salvar(pergunta)
+                return
+
+            while True:
+                typer.echo("Pergunta> ", nl=False)
+                linha = sys.stdin.readline()
+                if not linha:
+                    break
+                texto = linha.strip()
+                if not texto or texto.lower() == "sair":
+                    break
+                _responder_e_salvar(texto)
+    except (OllamaError, IndiceIncompativelError, ValueError, FileNotFoundError, KeyError) as exc:
+        _sair_com_erro(exc)
+
+
+@app.command()
+def ui(
+    porta: Annotated[
+        int,
+        typer.Option("--porta", min=1, max=65535, help="Porta do servidor Streamlit."),
+    ] = 8501,
+) -> None:
+    """Inicia a interface web mínima do TulioAI no Streamlit.
+
+    Args:
+        porta: Número da porta HTTP usada pelo Streamlit.
+    """
+    caminho_app = Path(__file__).with_name("_streamlit_app.py")
+    comando = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(caminho_app),
+        "--server.port",
+        str(porta),
+        "--server.address",
+        "127.0.0.1",
+        "--browser.gatherUsageStats",
+        "false",
+    ]
+    # Argumentos fixos: sys.executable, caminho interno, porta inteira e loopback.
+    resultado = subprocess.run(comando, check=False)  # noqa: S603
+    raise typer.Exit(resultado.returncode)
+
+
+@app.command()
+def doctor(
+    como_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emite o diagnóstico completo em JSON."),
+    ] = False,
+) -> None:
+    """Diagnostica hardware, perfil ONNX, índice local e modelos no Ollama.
+
+    Args:
+        como_json: Quando verdadeiro, imprime o resultado estruturado em JSON.
+    """
+    try:
+        settings = criar_contexto().settings
+    except ValueError as exc:
+        _sair_com_erro(exc)
+
+    info = detectar_hardware(ollama_base_url=settings.ollama_base_url)
+    perfil = selecionar_perfil(info, settings.hardware_profile)
+    payload = {
+        "hardware": asdict(info),
+        "perfil": asdict(perfil),
+        "indice_existe": settings.db_path.exists(),
+        "db_path": str(settings.db_path),
+        "embedding_model": settings.embedding_model,
+        "llm_model": settings.llm_model,
+        "reranker_model": settings.reranker_model,
+        "reranker_enabled": settings.reranker_enabled,
+    }
+    if como_json:
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+
+    console = Console()
+    tabela = Table(title="Diagnóstico TulioAI")
+    tabela.add_column("Item", style="cyan")
+    tabela.add_column("Valor")
+    tabela.add_row("Sistema", f"{info.so} ({info.arquitetura})")
+    tabela.add_row("CPU", f"{info.cpu_threads} threads | SIMD: {', '.join(info.flags_simd) or '-'}")
+    tabela.add_row("RAM", f"{info.ram_disponivel_mib} / {info.ram_total_mib} MiB disponíveis")
+    if info.gpus:
+        for gpu in info.gpus:
+            status = f"ignorada ({gpu.motivo_exclusao})" if gpu.ignorada else "elegível"
+            tabela.add_row(
+                "GPU", f"{gpu.nome} ({gpu.vram_mib} MiB, CC {gpu.compute_cap}): {status}"
+            )
+    else:
+        tabela.add_row("GPU", "nenhuma GPU NVIDIA detectada")
+    tabela.add_row("Perfil", f"{perfil.nome} | ONNX: {', '.join(perfil.providers_onnx)}")
+    tabela.add_row(
+        "Índice SQLite", f"{settings.db_path} ({'ok' if settings.db_path.exists() else 'ausente'})"
+    )
+    if info.ollama_ativo:
+        modelos_txt = ", ".join(info.modelos_ollama) or "nenhum modelo baixado"
+        tabela.add_row("Ollama", f"ativo ({modelos_txt})")
+    else:
+        tabela.add_row("Ollama", f"inacessível em {settings.ollama_base_url}")
+    console.print(tabela)
+    for nota in perfil.notas:
+        typer.echo(f"Nota: {nota}")
+
+
+@app.command(name="eval")
+def eval_cmd(
+    dataset: Annotated[
+        Path,
+        typer.Option("--dataset", help="Caminho para o arquivo JSONL de avaliação."),
+    ] = _DATASET_PADRAO,
+    sem_reranker: Annotated[
+        bool,
+        typer.Option("--sem-reranker", help="Avalia apenas RRF sem aplicar o reranker ONNX."),
+    ] = False,
+    com_llm: Annotated[
+        bool,
+        typer.Option("--com-llm", help="Gera respostas no Ollama e mede cobertura factual."),
+    ] = False,
+    como_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emite o resultado detalhado em JSON."),
+    ] = False,
+) -> None:
+    """Executa avaliação offline sobre um conjunto golden em português.
+
+    Args:
+        dataset: Arquivo JSONL com as perguntas de referência.
+        sem_reranker: Desativa o reranker durante a medição.
+        com_llm: Habilita geração de respostas para calcular cobertura factual.
+        como_json: Imprime o resumo e itens avaliados em JSON.
+    """
+    try:
+        settings = criar_contexto().settings
+        if not settings.db_path.exists():
+            raise FileNotFoundError(
+                f"Índice não encontrado em {settings.db_path}. Rode: tulioai index"
+            )
+        itens = carregar_golden(dataset)
+        with criar_avaliacao(
+            settings,
+            usar_reranker=not sem_reranker,
+            usar_llm=com_llm,
+        ) as (store, embedder, reranker, llm):
+            resumo = avaliar_conjunto(
+                itens,
+                store,
+                embedder,
+                settings,
+                reranker=reranker,
+                llm=llm,
+            )
+    except (
+        OllamaError,
+        IndiceIncompativelError,
+        ValueError,
+        FileNotFoundError,
+        RuntimeError,
+    ) as exc:
+        _sair_com_erro(exc)
+
+    if como_json:
+        typer.echo(json.dumps(asdict(resumo), ensure_ascii=False, indent=2))
+        return
+    typer.echo(formatar_relatorio_eval(resumo))
