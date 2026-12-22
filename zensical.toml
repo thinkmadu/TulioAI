@@ -27,6 +27,7 @@ nav = [
     { "004: banco SQLite e indexação" = "specs/004-sqlite-storage.md" },
     { "005: consulta, Ollama e CLI" = "specs/005-rag-ollama-cli.md" },
     { "006: reranker, hardware e avaliação" = "specs/006-reranker-hardware-eval.md" },
+    { "007: citações e histórico SQLite" = "specs/007-citacoes-e-historico.md" },
   ] },
   { "Baseline de hardware" = "baseline-hardware.md" },
 ]

@@ -7,14 +7,17 @@ import sqlite3
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from types import TracebackType
-from typing import Self
+from typing import Literal, Self, cast
+from uuid import uuid4
 
 import sqlite_vec
 import structlog
 
-from tulioai.core.entities import Chunk, Documento
+from tulioai.core.entities import Chunk, Documento, Fonte, Mensagem, ModoResposta, Sessao
+from tulioai.core.rules import RegrasDeDominio
 from tulioai.ingestion import Nota
 
 logger = structlog.get_logger(__name__)
@@ -22,6 +25,8 @@ logger = structlog.get_logger(__name__)
 VERSAO_ESQUEMA = 1
 _LIMITE_K_VEC = 4096
 _PALAVRA_RE = re.compile(r"[^\W_]+")
+_MODOS_VALIDOS = ("consulta", "socratico", "revisao")
+_PAPEIS_VALIDOS = ("user", "assistant")
 
 _DDL_HISTORICO = (
     "CREATE TABLE IF NOT EXISTS sessoes ("
@@ -507,3 +512,308 @@ class SqliteStore:
             (consulta_fts, k),
         ).fetchall()
         return [_linha_para_documento(r, float(r["score"])) for r in rows]
+
+    def _agora_iso(self) -> str:
+        """Retorna carimbo UTC em ISO 8601."""
+        return datetime.now(UTC).isoformat()
+
+    def criar_sessao(
+        self,
+        titulo: str,
+        modo: ModoResposta = "consulta",
+        *,
+        sessao_id: str | None = None,
+    ) -> Sessao:
+        """Cria e persiste uma nova sessão de conversa.
+
+        Args:
+            titulo: Título legível da sessão.
+            modo: Modo pedagógico padrão da sessão.
+            sessao_id: Identificador opcional; gera ``uuid4().hex`` se omitido.
+
+        Returns:
+            ``Sessao`` recém-persistida.
+
+        Raises:
+            ValueError: Se ``titulo`` for vazio ou ``modo`` inválido.
+        """
+        titulo_limpo = titulo.strip()
+        if not titulo_limpo:
+            raise ValueError("titulo da sessão não pode ser vazio.")
+        if modo not in _MODOS_VALIDOS:
+            raise ValueError(f"modo inválido: '{modo}'.")
+        identificador = sessao_id.strip() if sessao_id is not None else uuid4().hex
+        if not identificador:
+            raise ValueError("sessao_id não pode ser vazio.")
+        agora = self._agora_iso()
+        with self._transacao() as conn:
+            conn.execute(
+                "INSERT INTO sessoes (id, titulo, modo, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (identificador, titulo_limpo, modo, agora, agora),
+            )
+        return Sessao(
+            id=identificador,
+            titulo=titulo_limpo,
+            modo=modo,
+            created_at=agora,
+            updated_at=agora,
+        )
+
+    def listar_sessoes(self, limite: int = 50) -> list[Sessao]:
+        """Lista as sessões mais recentes por ``updated_at`` decrescente.
+
+        Args:
+            limite: Quantidade máxima de sessões retornadas.
+
+        Returns:
+            Lista de ``Sessao``.
+        """
+        _validar_k(limite)
+        rows = self._conn.execute(
+            "SELECT id, titulo, modo, created_at, updated_at FROM sessoes "
+            "ORDER BY updated_at DESC, id ASC LIMIT ?",
+            (limite,),
+        ).fetchall()
+        return [
+            Sessao(
+                id=str(r["id"]),
+                titulo=str(r["titulo"]),
+                modo=cast(ModoResposta, str(r["modo"])),
+                created_at=str(r["created_at"]),
+                updated_at=str(r["updated_at"]),
+            )
+            for r in rows
+        ]
+
+    def obter_sessao(self, sessao_id: str) -> Sessao | None:
+        """Busca uma sessão pelo identificador.
+
+        Args:
+            sessao_id: Identificador da sessão.
+
+        Returns:
+            ``Sessao`` encontrada ou ``None``.
+        """
+        row = self._conn.execute(
+            "SELECT id, titulo, modo, created_at, updated_at FROM sessoes WHERE id = ?",
+            (sessao_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return Sessao(
+            id=str(row["id"]),
+            titulo=str(row["titulo"]),
+            modo=cast(ModoResposta, str(row["modo"])),
+            created_at=str(row["created_at"]),
+            updated_at=str(row["updated_at"]),
+        )
+
+    def renomear_sessao(self, sessao_id: str, titulo: str) -> bool:
+        """Atualiza o título e ``updated_at`` de uma sessão existente.
+
+        Args:
+            sessao_id: Identificador da sessão.
+            titulo: Novo título não vazio.
+
+        Returns:
+            ``True`` se a sessão existia e foi renomeada.
+        """
+        titulo_limpo = titulo.strip()
+        if not titulo_limpo:
+            raise ValueError("titulo da sessão não pode ser vazio.")
+        agora = self._agora_iso()
+        with self._transacao() as conn:
+            cur = conn.execute(
+                "UPDATE sessoes SET titulo = ?, updated_at = ? WHERE id = ?",
+                (titulo_limpo, agora, sessao_id),
+            )
+            return cur.rowcount > 0
+
+    def remover_sessao(self, sessao_id: str) -> bool:
+        """Remove uma sessão e suas mensagens em cascata.
+
+        Args:
+            sessao_id: Identificador da sessão.
+
+        Returns:
+            ``True`` se a sessão existia e foi removida.
+        """
+        with self._transacao() as conn:
+            cur = conn.execute("DELETE FROM sessoes WHERE id = ?", (sessao_id,))
+            return cur.rowcount > 0
+
+    def _score_finito(self, valor: object) -> float | None:
+        """Retorna ``float`` finito (excluindo ``bool``) ou ``None``."""
+        if isinstance(valor, bool) or not isinstance(valor, int | float):
+            return None
+        numero = float(valor)
+        return numero if math.isfinite(numero) else None
+
+    def obter_ou_criar_sessao(
+        self,
+        sessao_id: str,
+        titulo: str,
+        modo: ModoResposta = "consulta",
+    ) -> Sessao:
+        """Obtém uma sessão existente ou cria atomicamente usando ``INSERT OR IGNORE``.
+
+        Args:
+            sessao_id: Identificador desejado da sessão.
+            titulo: Título inicial usado caso a sessão ainda não exista.
+            modo: Modo pedagógico inicial caso a sessão seja criada.
+
+        Returns:
+            ``Sessao`` existente ou recém-criada.
+
+        Raises:
+            ValueError: Se ``sessao_id`` ou ``titulo`` forem vazios ou ``modo`` inválido.
+        """
+        identificador = sessao_id.strip()
+        titulo_limpo = titulo.strip()
+        if not identificador:
+            raise ValueError("sessao_id não pode ser vazio.")
+        if not titulo_limpo:
+            raise ValueError("titulo da sessão não pode ser vazio.")
+        if modo not in _MODOS_VALIDOS:
+            raise ValueError(f"modo inválido: '{modo}'.")
+        agora = self._agora_iso()
+        with self._transacao() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO sessoes (id, titulo, modo, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (identificador, titulo_limpo, modo, agora, agora),
+            )
+            row = conn.execute(
+                "SELECT id, titulo, modo, created_at, updated_at FROM sessoes WHERE id = ?",
+                (identificador,),
+            ).fetchone()
+        if row is None:
+            raise RuntimeError(f"Falha ao obter ou criar sessão '{identificador}'.")
+        return Sessao(
+            id=str(row["id"]),
+            titulo=str(row["titulo"]),
+            modo=cast(ModoResposta, str(row["modo"])),
+            created_at=str(row["created_at"]),
+            updated_at=str(row["updated_at"]),
+        )
+
+    def adicionar_mensagem(
+        self,
+        sessao_id: str,
+        role: Literal["user", "assistant"],
+        content: str,
+        fontes: Sequence[Fonte] = (),
+    ) -> Mensagem:
+        """Persiste uma mensagem em uma sessão deduplicando suas fontes.
+
+        Args:
+            sessao_id: Identificador da sessão existente.
+            role: Papel do autor (``user`` ou ``assistant``).
+            content: Conteúdo textual da mensagem.
+            fontes: Fontes associadas (deduplicadas antes da gravação).
+
+        Returns:
+            ``Mensagem`` persistida com carimbo ISO 8601.
+
+        Raises:
+            ValueError: Se ``role`` for inválido.
+            KeyError: Se ``sessao_id`` não existir no banco.
+        """
+        if role not in _PAPEIS_VALIDOS:
+            raise ValueError(f"role inválido: '{role}'.")
+        fontes_saneadas = [
+            Fonte(
+                caminho=f.caminho,
+                secao=f.secao,
+                trecho=f.trecho,
+                relevancia_score=self._score_finito(f.relevancia_score),
+            )
+            for f in fontes
+        ]
+        fontes_unicas = RegrasDeDominio.deduplicar_fontes(fontes_saneadas)
+        fontes_json = json.dumps(
+            [
+                {
+                    "caminho": f.caminho,
+                    "secao": f.secao,
+                    "trecho": f.trecho,
+                    "relevancia_score": f.relevancia_score,
+                }
+                for f in fontes_unicas
+            ],
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        agora = self._agora_iso()
+        with self._transacao() as conn:
+            existe = conn.execute("SELECT 1 FROM sessoes WHERE id = ?", (sessao_id,)).fetchone()
+            if existe is None:
+                raise KeyError(f"Sessão não encontrada: {sessao_id}")
+            conn.execute(
+                "INSERT INTO mensagens (sessao_id, role, content, fontes, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (sessao_id, role, content, fontes_json, agora),
+            )
+            conn.execute(
+                "UPDATE sessoes SET updated_at = ? WHERE id = ?",
+                (agora, sessao_id),
+            )
+        return Mensagem(
+            role=role,
+            content=content,
+            fontes=fontes_unicas,
+            created_at=agora,
+        )
+
+    def _deserializar_fontes(self, raw_json: str) -> list[Fonte]:
+        """Converte coluna JSON de fontes em ``list[Fonte]`` validando tipos."""
+        try:
+            brutas = json.loads(raw_json)
+        except json.JSONDecodeError:
+            logger.warning("fontes_json_invalido")
+            return []
+        if not isinstance(brutas, list):
+            return []
+        fontes: list[Fonte] = []
+        for item in brutas:
+            if not isinstance(item, dict):
+                continue
+            caminho = item.get("caminho")
+            if not isinstance(caminho, str) or not caminho.strip():
+                continue
+            secao = item.get("secao")
+            trecho = item.get("trecho")
+            fontes.append(
+                Fonte(
+                    caminho=caminho,
+                    secao=secao if isinstance(secao, str) else None,
+                    trecho=trecho if isinstance(trecho, str) else None,
+                    relevancia_score=self._score_finito(item.get("relevancia_score")),
+                )
+            )
+        return RegrasDeDominio.deduplicar_fontes(fontes)
+
+    def listar_mensagens(self, sessao_id: str) -> list[Mensagem]:
+        """Recupera as mensagens de uma sessão em ordem cronológica.
+
+        Args:
+            sessao_id: Identificador da sessão.
+
+        Returns:
+            Lista de ``Mensagem`` com fontes desserializadas e deduplicadas.
+        """
+        rows = self._conn.execute(
+            "SELECT role, content, fontes, created_at FROM mensagens "
+            "WHERE sessao_id = ? ORDER BY id ASC",
+            (sessao_id,),
+        ).fetchall()
+        return [
+            Mensagem(
+                role=cast(Literal["user", "assistant"], str(row["role"])),
+                content=str(row["content"]),
+                fontes=self._deserializar_fontes(str(row["fontes"])),
+                created_at=str(row["created_at"]),
+            )
+            for row in rows
+        ]
