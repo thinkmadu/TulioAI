@@ -21,6 +21,7 @@ from tulioai.storage.sqlite_store import SqliteStore
 logger = structlog.get_logger(__name__)
 
 VERSAO_INGESTAO = 1
+_MAX_NOTA_BYTES = 10 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -160,7 +161,10 @@ def indexar_base(
         caminho = rel.as_posix()
         anterior = indexadas.get(caminho)
         try:
-            dados = resolver_na_base(raiz, rel).read_bytes()
+            caminho_real = resolver_na_base(raiz, rel)
+            if caminho_real.stat().st_size > _MAX_NOTA_BYTES:
+                raise ValueError(f"Nota excede limite máximo de {_MAX_NOTA_BYTES} bytes.")
+            dados = caminho_real.read_bytes()
             sha256 = hashlib.sha256(dados).hexdigest()
             if (
                 anterior is not None
@@ -170,15 +174,20 @@ def indexar_base(
                 inalteradas += 1
                 continue
             texto = dados.decode("utf-8")
-        except (OSError, UnicodeDecodeError, CaminhoInseguroError) as exc:
-            logger.warning("falha_leitura_nota", caminho=caminho, erro=str(exc))
+        except (OSError, UnicodeDecodeError, CaminhoInseguroError, ValueError) as exc:
+            logger.warning("falha_leitura_nota", caminho=caminho, erro=type(exc).__name__)
             falhas.append(FalhaIndexacao(caminho=caminho, erro=str(exc)))
             continue
         nota = parsear_nota(texto, caminho)
         chunks = gerar_chunks(nota, chunk_size, chunk_overlap)
         grupos = [textos_para_embedding(chunk, chunk_size) for chunk in chunks]
         vetores = _gerar_vetores_em_lotes(embedder, grupos, tamanho_lote)
-        store.gravar_nota(nota, chunks, vetores, sha256=sha256, assinatura=assinatura)
+        try:
+            store.gravar_nota(nota, chunks, vetores, sha256=sha256, assinatura=assinatura)
+        except ValueError as exc:
+            logger.warning("falha_gravacao_nota", caminho=caminho, erro=type(exc).__name__)
+            falhas.append(FalhaIndexacao(caminho=caminho, erro=str(exc)))
+            continue
         if anterior is None:
             adicionadas += 1
         else:

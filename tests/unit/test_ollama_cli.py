@@ -360,7 +360,14 @@ def test_cli_index_e_ui(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None
     assert res_ui.exit_code == 0
     assert chamados[0][:4] == [sys.executable, "-m", "streamlit", "run"]
     assert chamados[0][4].endswith("_streamlit_app.py")
-    assert chamados[0][5:] == ["--server.port", "9000"]
+    assert chamados[0][5:] == [
+        "--server.port",
+        "9000",
+        "--server.address",
+        "127.0.0.1",
+        "--browser.gatherUsageStats",
+        "false",
+    ]
 
 
 def test_cli_chat_sem_indice_e_index_sem_base(

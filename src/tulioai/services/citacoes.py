@@ -10,7 +10,7 @@ from pathlib import PurePosixPath
 from tulioai.core.entities import Documento, Fonte
 
 _RE_CITACAO = re.compile(
-    r"(?P<antes>[ \t]*)(?<!\[)\[([^\[\]\n>]+?\.md(?:\s*>\s*[^\s\[\]\n][^\[\]\n]*)?)\](?!\()",
+    r"(?<!\[)\[([^\[\]\n>]+?\.md(?:\s*>\s*[^\s\[\]\n][^\[\]\n]*)?)\](?!\()",
     re.IGNORECASE,
 )
 _SUFIXO_NAO_VERIFICADA = " (não verificada)"
@@ -124,8 +124,8 @@ def validar_citacoes(
     """Verifica citações ``[arquivo.md > Seção]`` contra as fontes recuperadas.
 
     Ignora links Markdown (``[rotulo](url)``) e wikilinks (``[[nota.md]]``).
-    Citações que apontam para arquivos ou seções ausentes são sinalizadas
-    inline ou removidas preservando indentação de código fora do trecho.
+    Usa regex linear (sem backtracking quadrático) e preserva a indentação de
+    código fora da vizinhança imediata de citações removidas.
 
     Args:
         texto: Resposta gerada pelo modelo.
@@ -140,10 +140,12 @@ def validar_citacoes(
     invalidas: list[str] = []
     vistas_validas: set[str] = set()
     vistas_invalidas: set[str] = set()
+    pedacos: list[str] = []
+    cursor = 0
 
-    def _substituir(match: re.Match[str]) -> str:
-        antes = match.group("antes")
-        bruto = match.group(2).strip()
+    for match in _RE_CITACAO.finditer(texto):
+        inicio, fim = match.span()
+        bruto = match.group(1).strip()
         if ">" in bruto:
             arquivo, secao_bruta = (parte.strip() for parte in bruto.split(">", 1))
             secao: str | None = secao_bruta
@@ -161,18 +163,28 @@ def validar_citacoes(
             if bruto not in vistas_validas:
                 vistas_validas.add(bruto)
                 validas.append(bruto)
-            return match.group(0)
+            pedacos.append(texto[cursor:fim])
+        else:
+            if chave not in vistas_invalidas:
+                vistas_invalidas.add(chave)
+                invalidas.append(chave)
+            if remover_invalidas:
+                prefixo = texto[cursor:inicio]
+                # Remove apenas espaços/tabs imediatamente antes da citação apagada,
+                # sem tocar na indentação inicial de linhas de código.
+                sem_espacos = prefixo.rstrip(" \t")
+                if sem_espacos and not sem_espacos.endswith("\n"):
+                    pedacos.append(sem_espacos)
+                else:
+                    pedacos.append(prefixo)
+            else:
+                pedacos.append(texto[cursor:inicio])
+                pedacos.append(f"[{chave}{_SUFIXO_NAO_VERIFICADA}]")
+        cursor = fim
 
-        if chave not in vistas_invalidas:
-            vistas_invalidas.add(chave)
-            invalidas.append(chave)
-        if remover_invalidas:
-            return ""
-        return f"{antes}[{chave}{_SUFIXO_NAO_VERIFICADA}]"
-
-    texto_validado = _RE_CITACAO.sub(_substituir, texto)
+    pedacos.append(texto[cursor:])
     return CitacaoResultado(
-        texto_validado=texto_validado,
+        texto_validado="".join(pedacos),
         citacoes_validas=tuple(validas),
         citacoes_invalidas=tuple(invalidas),
     )

@@ -21,7 +21,7 @@ _RAM_LOW_AVAIL_MIB = 4096
 _RAM_GPU_HIGH_MIB = 8192
 _FLAGS_SIMD = ("avx2", "avx512f", "avx512_vnni")
 _RE_MEMINFO = re.compile(r"^(MemTotal|MemAvailable):\s+(\d+)\s+kB$", re.MULTILINE)
-_RE_VRAM_MIB = re.compile(r"(\d+)\s*MiB", re.IGNORECASE)
+_RE_VRAM_MIB = re.compile(r"\b(\d+)\s*MiB", re.IGNORECASE)
 
 
 @dataclass(frozen=True)

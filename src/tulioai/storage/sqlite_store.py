@@ -2,10 +2,11 @@
 
 import json
 import math
+import os
 import re
 import sqlite3
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +25,8 @@ logger = structlog.get_logger(__name__)
 
 VERSAO_ESQUEMA = 1
 _LIMITE_K_VEC = 4096
+_MAX_FLOAT32 = 3.4028234663852886e38
+_MAX_FRONTMATTER_BYTES = 262_144
 _PALAVRA_RE = re.compile(r"[^\W_]+")
 _MODOS_VALIDOS = ("consulta", "socratico", "revisao")
 _PAPEIS_VALIDOS = ("user", "assistant")
@@ -117,9 +120,12 @@ def _validar_vetor(vetor: Sequence[float], dimensao: int) -> list[float]:
     for valor in vetor:
         if isinstance(valor, bool) or not isinstance(valor, int | float):
             raise ValueError("O vetor deve conter apenas números reais.")
-        numero = float(valor)
-        if not math.isfinite(numero):
-            raise ValueError("O vetor contém valor não finito.")
+        try:
+            numero = float(valor)
+        except OverflowError as exc:
+            raise ValueError("O vetor contém valor fora da faixa numérica.") from exc
+        if not math.isfinite(numero) or abs(numero) > _MAX_FLOAT32:
+            raise ValueError("O vetor contém valor não finito ou fora da faixa float32.")
         valores.append(numero)
     if all(v == 0.0 for v in valores):
         raise ValueError("Vetor nulo não é permitido na busca por cosseno.")
@@ -132,7 +138,11 @@ def _montar_consulta_fts(query: str) -> str:
 
 
 def _linha_para_documento(row: sqlite3.Row, score: float) -> Documento:
-    metadados = json.loads(str(row["metadados"]))
+    try:
+        bruto = json.loads(str(row["metadados"]))
+    except json.JSONDecodeError:
+        bruto = {}
+    metadados = bruto if isinstance(bruto, dict) else {}
     metadados["chunk_id"] = int(row["id"])
     metadados["indice"] = int(row["indice"])
     metadados["texto_contextual"] = str(row["texto_contextual"])
@@ -182,7 +192,11 @@ class SqliteStore:
         self._embedding_model = embedding_model
         self._embedding_dim = embedding_dim
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
+        with suppress(OSError):
+            os.chmod(self._db_path.parent, 0o700)
         self._conn = sqlite3.connect(self._db_path, isolation_level=None)
+        with suppress(OSError):
+            os.chmod(self._db_path, 0o600)
         self._conn.row_factory = sqlite3.Row
         pronto = False
         try:
@@ -363,6 +377,10 @@ class SqliteStore:
                 ]
             )
         frontmatter_json = json.dumps(nota.frontmatter, ensure_ascii=False, default=str)
+        if len(frontmatter_json.encode("utf-8")) > _MAX_FRONTMATTER_BYTES:
+            raise ValueError(
+                f"Frontmatter serializado excede o limite de {_MAX_FRONTMATTER_BYTES} bytes."
+            )
         tags_json = json.dumps(list(nota.tags), ensure_ascii=False)
         metas_json = [json.dumps(c.metadados, ensure_ascii=False, default=str) for c in chunks]
         with self._transacao() as conn:
@@ -455,7 +473,11 @@ class SqliteStore:
             ).fetchall()
             if not vec_rows:
                 return []
-            dist_por_vetor = {int(r["rowid"]): float(r["distance"]) for r in vec_rows}
+            dist_por_vetor = {
+                int(r["rowid"]): float(r["distance"]) for r in vec_rows if r["distance"] is not None
+            }
+            if not dist_por_vetor:
+                return []
             v_rows = self._conn.execute(
                 "SELECT id, chunk_id FROM vetores WHERE id IN (SELECT value FROM json_each(?))",
                 (json.dumps(list(dist_por_vetor)),),
@@ -647,7 +669,10 @@ class SqliteStore:
         """Retorna ``float`` finito (excluindo ``bool``) ou ``None``."""
         if isinstance(valor, bool) or not isinstance(valor, int | float):
             return None
-        numero = float(valor)
+        try:
+            numero = float(valor)
+        except OverflowError:
+            return None
         return numero if math.isfinite(numero) else None
 
     def obter_ou_criar_sessao(

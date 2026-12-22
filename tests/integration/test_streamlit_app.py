@@ -80,9 +80,10 @@ def test_streamlit_envio_streaming_fontes_persistencia_e_sessoes(
 
     at.chat_input(key="chat_input_principal").set_value("Como funciona TCP?").run(timeout=10)
     assert not at.exception
-    assert any("fantasma.md > X" in warn.value for warn in at.warning)
+    assert any("não verificadas" in warn.value for warn in at.warning)
+    assert any("fantasma.md > X" in txt.value for txt in at.text)
     assert any("redes/tcp.md (Handshake) | score: 0.88" in txt.value for txt in at.text)
-    assert any("SYN, SYN-ACK e ACK" in cap.value for cap in at.caption)
+    assert any("SYN, SYN-ACK e ACK" in txt.value for txt in at.text)
 
     with SqliteStore(banco, "embeddinggemma-2", 768) as store:
         sessoes = store.listar_sessoes()
@@ -129,6 +130,7 @@ def test_streamlit_erro_ollama_nao_cria_sessao_vazia(
     at = AppTest.from_file(str(APP_PATH)).run(timeout=10)
     at.chat_input(key="chat_input_principal").set_value("Pergunta?").run(timeout=10)
     assert not at.exception
-    assert any("ollama serve" in err.value for err in at.error)
+    assert any("Erro ao processar a consulta." in err.value for err in at.error)
+    assert any("ollama serve" in txt.value for txt in at.text)
     with SqliteStore(banco, "embeddinggemma-2", 768) as store:
         assert store.listar_sessoes() == []

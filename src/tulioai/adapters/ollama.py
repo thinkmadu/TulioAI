@@ -11,6 +11,7 @@ _URL_PADRAO = "http://127.0.0.1:11434"
 _TIMEOUT_PADRAO = httpx.Timeout(300.0, connect=10.0)
 _PREFIXO_CONSULTA_GEMMA = "task: search result | query: "
 _PREFIXO_DOCUMENTO_GEMMA = "title: none | text: "
+_MAX_FLOAT32 = 3.4028234663852886e38
 
 
 class OllamaError(RuntimeError):
@@ -155,10 +156,16 @@ class OllamaEmbedder:
             if not isinstance(vetor, list) or len(vetor) != self._dimensao:
                 raise OllamaError(f"Dimensão de embedding inválida: esperado {self._dimensao}.")
             if not all(
-                isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v)
+                isinstance(v, int | float)
+                and not isinstance(v, bool)
+                and math.isfinite(v)
+                and abs(v) <= _MAX_FLOAT32
                 for v in vetor
             ):
-                raise OllamaError("Vetor de embedding contém valores não numéricos ou não finitos.")
+                raise OllamaError(
+                    "Vetor de embedding contém valores não numéricos, não finitos "
+                    "ou fora da faixa float32."
+                )
             resultado.append([float(v) for v in vetor])
         return resultado
 

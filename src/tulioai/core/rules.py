@@ -4,23 +4,26 @@ from collections.abc import Sequence
 
 from tulioai.core.entities import Fonte, Resposta
 
+MAX_PERGUNTA_CHARS = 4000
+
 
 class RegrasDeDominio:
     """Regras de domínio aplicáveis a perguntas, fontes e respostas."""
 
     @staticmethod
     def validar_pergunta(texto: str) -> bool:
-        """Valida se uma pergunta contém conteúdo mínimo utilizável.
+        """Valida se uma pergunta contém conteúdo mínimo e dentro do limite.
 
         Args:
             texto: Texto informado pelo usuário.
 
         Returns:
-            ``True`` quando o texto limpo possui ao menos 3 caracteres.
+            ``True`` quando o texto limpo tem entre 3 e ``4000`` caracteres.
         """
         if not texto:
             return False
-        return len(texto.strip()) >= 3
+        limpo = texto.strip()
+        return 3 <= len(limpo) <= MAX_PERGUNTA_CHARS
 
     @staticmethod
     def filtrar_fontes_relevantes(
