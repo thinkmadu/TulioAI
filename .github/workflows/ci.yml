@@ -13,55 +13,39 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  quality:
-    name: quality
+  # Lint, formatação, tipagem e testes pelo workflow reutilizável do
+  # thinkmadu/automacoes. O check aparece como "ci / python".
+  ci:
+    name: ci
+    permissions:
+      contents: read # ler o código
+    uses: thinkmadu/automacoes/.github/workflows/ci-python.yml@main
+    with:
+      install: uv lock --check && uv sync --locked --extra dev
+      typecheck: uv run pyright
+      test: uv run pytest -q tests/unit tests/integration
+
+  # O build do Zensical fica local: o ci-python não tem etapa para ele.
+  docs:
+    name: docs
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read
+      contents: read # ler o código
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Instalar uv
-        if: hashFiles('pyproject.toml') != ''
-        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
-      - name: Conferir lockfile e instalar dependências
-        if: hashFiles('pyproject.toml') != ''
-        run: |
-          uv lock --check
-          uv sync --locked --extra dev
-
-      - name: Lint (Ruff)
-        if: hashFiles('pyproject.toml') != ''
-        run: uv run ruff check .
-
-      - name: Formatação (Ruff)
-        if: hashFiles('pyproject.toml') != ''
-        run: uv run ruff format --check .
-
-      - name: Tipagem (Pyright)
-        if: hashFiles('pyproject.toml') != ''
-        run: uv run pyright
-
-      - name: Testes (pytest)
-        if: hashFiles('pyproject.toml') != ''
-        run: uv run pytest -q tests/unit tests/integration
-
       - name: Validar build de documentação (Zensical)
-        if: hashFiles('zensical.toml') != ''
         run: |
           uv sync --locked --extra docs
           uv run --no-sync zensical build --strict --clean
-
-      - name: Aviso antes da migração para pyproject.toml
-        if: hashFiles('pyproject.toml') == ''
-        run: |
-          echo "::notice::pyproject.toml ainda não existe (entra na #20); checagens Python serão ativadas automaticamente assim que o arquivo existir."
 
   # Check agregador único para usar nos rulesets de main e develop.
   # Não renomear sem atualizar os rulesets do repositório.
@@ -69,15 +53,16 @@ jobs:
     name: ci-ok
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [quality]
+    needs: [ci, docs]
     if: always()
     permissions: {}
     steps:
       - name: Verificar resultado dos jobs obrigatórios
         env:
-          QUALITY_RESULT: ${{ needs.quality.result }}
+          CI_RESULT: ${{ needs.ci.result }}
+          DOCS_RESULT: ${{ needs.docs.result }}
         run: |
-          if [ "${QUALITY_RESULT}" != "success" ]; then
-            echo "Job quality terminou com estado: ${QUALITY_RESULT}"
+          if [ "${CI_RESULT}" != "success" ] || [ "${DOCS_RESULT}" != "success" ]; then
+            echo "ci terminou com ${CI_RESULT}; docs terminou com ${DOCS_RESULT}"
             exit 1
           fi
