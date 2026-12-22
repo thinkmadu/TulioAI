@@ -18,8 +18,9 @@ from tulioai.adapters.ollama import OllamaEmbedder, OllamaError, OllamaLLM
 from tulioai.adapters.reranker import FastEmbedReranker
 from tulioai.bootstrap import criar_contexto
 from tulioai.config import Settings
-from tulioai.core.entities import Fonte
+from tulioai.core.entities import Fonte, Mensagem
 from tulioai.hardware import detectar_hardware, selecionar_perfil
+from tulioai.services.citacoes import validar_citacoes
 from tulioai.services.eval_service import (
     avaliar_conjunto,
     carregar_golden,
@@ -96,6 +97,13 @@ def criar_rag(settings: Settings) -> Iterator[RagService]:
             )
         )
         yield RagService(store, embedder, llm, settings, reranker=_criar_reranker(settings))
+
+
+@contextmanager
+def criar_store_historico(settings: Settings) -> Iterator[SqliteStore]:
+    """Abre o banco SQLite para leitura ou gravação do histórico de sessões."""
+    with SqliteStore(settings.db_path, settings.embedding_model, settings.embedding_dim) as store:
+        yield store
 
 
 @contextmanager
@@ -186,19 +194,42 @@ def _imprimir_fontes(fontes: list[Fonte]) -> None:
         typer.echo(f"[{indice}] {fonte.caminho}{secao}")
 
 
-def _executar_pergunta(rag: RagService, pergunta: str, *, sem_stream: bool) -> None:
-    """Consulta o ``RagService`` e exibe a resposta e as fontes."""
+def _executar_pergunta(
+    rag: RagService,
+    pergunta: str,
+    *,
+    sem_stream: bool,
+    historico: list[Mensagem] | None = None,
+) -> tuple[str, list[Fonte]]:
+    """Consulta o ``RagService``, exibe a resposta e devolve texto validado e fontes."""
     if sem_stream:
-        resposta = rag.responder(pergunta)
+        resposta = (
+            rag.responder(pergunta, historico=historico) if historico else rag.responder(pergunta)
+        )
         typer.echo(resposta.texto)
         _imprimir_fontes(resposta.fontes)
-        return
+        return resposta.texto, resposta.fontes
 
-    stream = rag.responder_stream(pergunta)
+    stream = (
+        rag.responder_stream(pergunta, historico=historico)
+        if historico
+        else rag.responder_stream(pergunta)
+    )
+    partes: list[str] = []
     for fragmento in stream.fragmentos:
+        partes.append(fragmento)
         typer.echo(fragmento, nl=False)
     typer.echo("")
+    texto_bruto = "".join(partes)
+    validacao = validar_citacoes(texto_bruto, stream.fontes)
+    if validacao.citacoes_invalidas:
+        lista = ", ".join(validacao.citacoes_invalidas)
+        typer.echo(
+            typer.style(f"Citações não verificadas: {lista}", fg=typer.colors.YELLOW),
+            err=True,
+        )
     _imprimir_fontes(stream.fontes)
+    return validacao.texto_validado, stream.fontes
 
 
 @app.callback()
@@ -268,12 +299,22 @@ def chat(
         bool,
         typer.Option("--sem-stream", help="Aguarda a resposta completa antes de exibir."),
     ] = False,
+    sessao: Annotated[
+        str | None,
+        typer.Option("--sessao", help="Identificador da sessão persistida no SQLite."),
+    ] = None,
+    listar_sessoes: Annotated[
+        bool,
+        typer.Option("--listar-sessoes", help="Lista as sessões salvas e encerra."),
+    ] = False,
 ) -> None:
     """Consulta as notas em modo pergunta única ou laço interativo.
 
     Args:
         pergunta: Texto da pergunta única, ou ``None`` para leitura contínua.
         sem_stream: Desativa exibição incremental quando verdadeiro.
+        sessao: Identificador opcional para continuar ou criar sessão persistida.
+        listar_sessoes: Quando verdadeiro, lista as sessões no banco e sai.
     """
     try:
         settings = criar_contexto().settings
@@ -281,9 +322,49 @@ def chat(
             raise FileNotFoundError(
                 f"Índice não encontrado em {settings.db_path}. Rode: tulioai index"
             )
-        with criar_rag(settings) as rag:
+        if listar_sessoes:
+            with criar_store_historico(settings) as store:
+                sessoes = store.listar_sessoes()
+            if not sessoes:
+                typer.echo("Nenhuma sessão salva.")
+                return
+            for item in sessoes:
+                typer.echo(f"{item.id} | {item.modo} | {item.titulo}")
+            return
+
+        with ExitStack() as stack:
+            store_hist: SqliteStore | None = None
+            sessao_limpa: str | None = None
+            historico: list[Mensagem] = []
+            if sessao is not None:
+                sessao_limpa = sessao.strip()
+                if not sessao_limpa:
+                    raise ValueError("sessao_id não pode ser vazio.")
+                store_hist = stack.enter_context(criar_store_historico(settings))
+                if store_hist.obter_sessao(sessao_limpa) is not None:
+                    historico = store_hist.listar_mensagens(sessao_limpa)
+
+            rag = stack.enter_context(criar_rag(settings))
+
+            def _responder_e_salvar(texto_pergunta: str) -> None:
+                texto_resp, fontes_resp = _executar_pergunta(
+                    rag,
+                    texto_pergunta,
+                    sem_stream=sem_stream,
+                    historico=historico,
+                )
+                if store_hist is not None and sessao_limpa is not None:
+                    # Cria a sessão apenas após o primeiro turno concluir com sucesso.
+                    titulo_inicial = texto_pergunta.strip()[:60] or f"Sessão {sessao_limpa}"
+                    sessao_obj = store_hist.obter_ou_criar_sessao(sessao_limpa, titulo_inicial)
+                    msg_u = store_hist.adicionar_mensagem(sessao_obj.id, "user", texto_pergunta)
+                    msg_a = store_hist.adicionar_mensagem(
+                        sessao_obj.id, "assistant", texto_resp, fontes_resp
+                    )
+                    historico.extend([msg_u, msg_a])
+
             if pergunta is not None:
-                _executar_pergunta(rag, pergunta, sem_stream=sem_stream)
+                _responder_e_salvar(pergunta)
                 return
 
             while True:
@@ -294,8 +375,8 @@ def chat(
                 texto = linha.strip()
                 if not texto or texto.lower() == "sair":
                     break
-                _executar_pergunta(rag, texto, sem_stream=sem_stream)
-    except (OllamaError, IndiceIncompativelError, ValueError, FileNotFoundError) as exc:
+                _responder_e_salvar(texto)
+    except (OllamaError, IndiceIncompativelError, ValueError, FileNotFoundError, KeyError) as exc:
         _sair_com_erro(exc)
 
 

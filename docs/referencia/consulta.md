@@ -4,6 +4,8 @@ Responde perguntas com busca densa e lexical fundidas por RRF, gera a resposta p
 
 ::: tulioai.services.rag_service
 
+::: tulioai.services.citacoes
+
 ::: tulioai.adapters.ollama
 
 ::: tulioai.cli
