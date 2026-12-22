@@ -1,14 +1,32 @@
-# TulioAI
+<h1 align="center">TulioAI</h1>
 
-Assistente de estudos que responde perguntas a partir das suas notas em Markdown e roda no seu computador, sem enviar as notas para um serviço externo.
+<p align="center">Assistente de estudos que responde a partir das suas notas em Markdown, no seu computador.</p>
 
-[![CI](https://github.com/thinkmadu/TulioAI/actions/workflows/ci.yml/badge.svg)](https://github.com/thinkmadu/TulioAI/actions/workflows/ci.yml)
-[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/thinkmadu/TulioAI/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/thinkmadu/TulioAI/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://www.python.org"><img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776AB?style=flat&logo=python&logoColor=white"></a>
+  <a href="LICENSE"><img alt="Licença MITNC-1.0" src="https://img.shields.io/badge/licen%C3%A7a-MITNC--1.0-blue?style=flat"></a>
+</p>
+
+<p align="center">
+  <strong>Português</strong> · <a href="README.en.md" title="Read in English" aria-label="Read in English">English</a>
+</p>
+
+<p align="center">
+  <a href="#-preparar-o-ambiente">Preparar o ambiente</a> ·
+  <a href="#-usar">Usar</a> ·
+  <a href="#-configuração">Configuração</a> ·
+  <a href="#-documentação">Documentação</a>
+</p>
+
+---
+
+As notas não saem da sua máquina: os modelos rodam no [Ollama](https://ollama.com), localmente.
 
 > [!WARNING]
 > **Em reconstrução para a v0.2.0.** Já dá para indexar as notas e perguntar pela linha de comando ou por uma página web simples. Faltam o reranker, a validação de citações, o histórico de conversas e a interface completa. O andamento está nas [issues da v0.2.0](https://github.com/thinkmadu/TulioAI/issues).
 
-## Preparar o ambiente
+## 🚀 Preparar o ambiente
 
 Você precisa do [uv](https://docs.astral.sh/uv/getting-started/installation/), que baixa o Python 3.12 se faltar.
 
@@ -19,7 +37,7 @@ uv sync --extra dev --extra docs   # cria o .venv com as versões travadas
 uv run pytest                      # roda os testes
 ```
 
-## Usar
+## 📖 Usar
 
 O TulioAI conversa com o [Ollama](https://ollama.com), que roda os modelos no seu computador. Baixe os dois modelos padrão e deixe o servidor aberto em outro terminal:
 
@@ -29,7 +47,7 @@ ollama pull qwen3.5:4b         # escreve as respostas
 ollama serve
 ```
 
-Aponte `KNOWLEDGE_BASE_PATH` no `.env` para a pasta das notas (veja [Configuração](#configuração)) e rode:
+Aponte `KNOWLEDGE_BASE_PATH` no `.env` para a pasta das notas (veja [Configuração](#-configuração)) e rode:
 
 ```bash
 uv run tulioai index                              # indexa só as notas novas ou alteradas
@@ -49,7 +67,7 @@ A resposta sai em fluxo e termina com as fontes numeradas (caminho da nota e se�
 > [!NOTE]
 > A abstenção ainda não está calibrada: com o `embeddinggemma-2`, até perguntas fora do assunto passam do limiar padrão, e quem recusa é o modelo, ao ler as notas. A calibração está na [issue #25](https://github.com/thinkmadu/TulioAI/issues/25).
 
-## Configuração
+## 🔧 Configuração
 
 Todas as variáveis são opcionais. Para mudar algum padrão, copie o exemplo e edite:
 
@@ -59,7 +77,7 @@ cp .env.example .env
 
 O significado e os limites de cada campo estão em [`src/tulioai/config.py`](src/tulioai/config.py).
 
-## Organização
+## 🧭 Organização
 
 | Caminho | Conteúdo |
 |---|---|
@@ -67,7 +85,7 @@ O significado e os limites de cada campo estão em [`src/tulioai/config.py`](src
 | `tests/` | testes unitários, de integração e perguntas de avaliação |
 | `docs/` | documentação, specs e baseline de hardware |
 
-## Documentação
+## 📚 Documentação
 
 A referência da API é gerada das docstrings. Para ver o site localmente:
 
@@ -77,7 +95,7 @@ uv run zensical serve
 
 As decisões de cada etapa estão em [`docs/specs/`](docs/specs/).
 
-## Conferir antes de abrir um PR
+## 🤝 Conferir antes de abrir um PR
 
 ```bash
 uv run ruff check .
@@ -89,6 +107,6 @@ uv run zensical build --strict --clean
 
 Os PRs vão para a branch `develop`.
 
-## Licença
+## 📄 Licença
 
-[MIT](LICENSE)
+[MITNC-1.0](LICENSE) (MIT + NO CLAUDE): código disponível (*source-available*), não *open source*. Dá direitos no estilo MIT a todos, menos à Anthropic e a quem age por ela.
