@@ -1,4 +1,4 @@
-# Conjuntos de avaliação RAG (`tests/eval/`)
+<h1 align="center">Conjuntos de avaliação RAG (<code>tests/eval/</code>)</h1>
 
 Este diretório armazena os conjuntos de referência (*golden sets*) em português usados para medir recuperação, citações, cobertura factual e abstenção sem depender de frameworks pesados.
 
