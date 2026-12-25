@@ -5,6 +5,7 @@ Este diretório armazena os conjuntos de referência (*golden sets*) em portugu�
 ## Separação entre público e local
 
 - `golden_public.jsonl`: conjunto mínimo versionado no repositório, construído apenas sobre `data/knowledge_base/python_basico.md` (12 perguntas: 5 `exata`, 4 `semantica` e 3 `sem_resposta`). Garante reprodutibilidade para qualquer pessoa que clonar o projeto.
+- `golden_corpus.jsonl` e `corpus/`: conjunto principal, com 160 perguntas sobre 24 notas de estudo escritas para este projeto (40 `exata`, 40 `semantica`, 24 `multi_hop`, 16 `seguimento` e 40 `sem_resposta`). Metade é `desenvolvimento` e metade é `teste`. As notas e as perguntas foram redigidas com IA; o teste `tests/unit/test_eval_corpus.py` confere se cada evidência existe literalmente na nota.
 - `tests/eval/local/`: pasta ignorada pelo `.gitignore` para notas reais e perguntas estendidas do mantenedor (`corpus/` + `golden_ptbr.jsonl`), permitindo benchmarks completos com múltiplas notas e perguntas `multi_hop` sem publicar material pessoal ou de terceiros.
 
 ## Schema de cada linha JSONL
