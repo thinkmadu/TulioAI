@@ -21,7 +21,14 @@ from tulioai.config import Settings
 from tulioai.core.entities import Fonte, Mensagem
 from tulioai.hardware import detectar_hardware, selecionar_perfil
 from tulioai.services.citacoes import validar_citacoes
-from tulioai.services.eval_rodada import criar_rodada, montar_manifesto, serializar_rodada
+from tulioai.services.eval_comparacao import comparar_rodadas
+from tulioai.services.eval_relatorio import formatar_comparacao, gravar_relatorio
+from tulioai.services.eval_rodada import (
+    carregar_rodada,
+    criar_rodada,
+    montar_manifesto,
+    serializar_rodada,
+)
 from tulioai.services.eval_service import (
     avaliar_conjunto,
     carregar_golden,
@@ -438,8 +445,13 @@ def doctor(
         typer.echo(f"Nota: {nota}")
 
 
-@app.command(name="eval")
+eval_app = typer.Typer(help="Mede a qualidade do sistema e compara rodadas.")
+app.add_typer(eval_app, name="eval")
+
+
+@eval_app.callback(invoke_without_command=True)
 def eval_cmd(
+    ctx: typer.Context,
     dataset: Annotated[
         Path,
         typer.Option("--dataset", help="Caminho para o arquivo JSONL de avaliação."),
@@ -475,6 +487,7 @@ def eval_cmd(
     """Mede a busca, a abstenção e as respostas sobre um conjunto de perguntas.
 
     Args:
+        ctx: Contexto do Typer, que informa se um subcomando foi chamado.
         dataset: Arquivo JSONL com as perguntas de referência.
         sem_reranker: Desativa o reranker durante a medição.
         com_llm: Habilita geração de respostas para calcular cobertura factual.
@@ -483,6 +496,8 @@ def eval_cmd(
         saida: Arquivo em que a rodada é gravada.
         como_json: Imprime a rodada em JSON no lugar do resumo.
     """
+    if ctx.invoked_subcommand is not None:
+        return
 
     def _progresso(feitas: int, total: int) -> None:
         if sys.stderr.isatty():
@@ -542,3 +557,30 @@ def eval_cmd(
         _sair_com_erro(exc)
 
     typer.echo(rodada if como_json else formatar_relatorio_eval(resumo))
+
+
+@eval_app.command()
+def comparar(
+    rodada_a: Annotated[Path, typer.Argument(help="Rodada de referência (A), em JSON.")],
+    rodada_b: Annotated[Path, typer.Argument(help="Rodada candidata (B), em JSON.")],
+    relatorio: Annotated[
+        Path | None,
+        typer.Option("--relatorio", help="Grava o relatório Markdown e os gráficos SVG."),
+    ] = None,
+) -> None:
+    """Diz se B melhorou, piorou ou equivale a A, com a incerteza da medição.
+
+    Args:
+        rodada_a: Arquivo gravado por ``tulioai eval --saida``.
+        rodada_b: Arquivo da rodada a comparar com a primeira.
+        relatorio: Caminho do Markdown; os gráficos ficam na mesma pasta.
+    """
+    try:
+        comparacao = comparar_rodadas(carregar_rodada(rodada_a), carregar_rodada(rodada_b))
+        gravados = gravar_relatorio(comparacao, relatorio) if relatorio is not None else []
+    except (ValueError, OSError) as exc:
+        _sair_com_erro(exc)
+
+    typer.echo(formatar_comparacao(comparacao))
+    if gravados:
+        typer.echo(f"Relatório gravado em {gravados[0]} ({len(gravados) - 1} gráficos).")

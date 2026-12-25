@@ -89,6 +89,8 @@ Fora: nota única agregada (esconde a causa), BLEU/ROUGE, UDCG (exige probabilid
 
 4. **Lista do que mudou:** perguntas que passaram a acertar e a errar, com o desfecho antes e depois.
 
+O intervalo recebe a correção de Agresti e Min para pares: duas diferenças fictícias opostas por grupo de perguntas. Sem ela, dez perguntas sem nenhuma mudança dariam um intervalo de largura zero e um `equivalente` falso.
+
 **O que cada tamanho enxerga** (menor diferença detectável com 80% de poder e 5% de erro, supondo que 20% das perguntas mudem de resultado; o ajuste para três métricas aumenta um pouco estes valores):
 
 | Perguntas pareadas | Diferença mínima |
@@ -140,7 +142,7 @@ Gráficos em SVG gerados por código próprio, sem dependência nova. No termina
 - **CA-1 Mesmo sistema:** o avaliador usa `RagService`; em perguntas únicas, os trechos selecionados são idênticos aos da v0.2.0.
 - **CA-2 Erros separados:** busca errada e abstenção indevida aparecem em métricas diferentes.
 - **CA-3 Conjuntos antigos:** arquivos sem `evidencias` continuam carregando, e as métricas de evidência ficam ausentes, não zero.
-- **CA-4 Comparação:** uma rodada contra ela mesma dá `equivalente`; melhora, piora e amostra insuficiente simuladas dão o veredito esperado.
+- **CA-4 Comparação:** uma rodada contra ela mesma dá diferença zero e `equivalente`, desde que haja perguntas suficientes (com poucas, o certo é `inconclusivo`); melhora, piora e amostra insuficiente simuladas dão o veredito esperado.
 - **CA-5 Falso alarme:** em simulação sem diferença real, a taxa de vereditos de mudança fica perto da nominal.
 - **CA-6 Recusa:** corpus, perguntas ou avaliador diferentes impedem a comparação, com o motivo na mensagem.
 - **CA-7 Validador:** o CI falha se uma evidência não existir literalmente na nota, se houver ID repetido ou distribuição errada.

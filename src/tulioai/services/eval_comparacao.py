@@ -1,0 +1,360 @@
+"""Comparação pareada entre duas rodadas de avaliação, com incerteza e veredito."""
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any, Literal
+
+import numpy as np
+
+from tulioai.services.eval_rodada import Rodada
+
+Veredito = Literal["equivalente", "melhorou", "piorou", "inconclusivo"]
+
+METRICAS_PRINCIPAIS = ("evidencia_completa", "resposta_correta", "decisao_certa")
+METRICAS_DIAGNOSTICO = (
+    "evidencia_recall",
+    "evidencia_mrr",
+    "evidencia_perdida_no_corte",
+    "precisao_contexto",
+    "recall_fonte",
+    "cobertura_factual",
+    "abstencao_indevida",
+    "resposta_indevida",
+)
+MARGEM_EQUIVALENCIA = 0.05
+"""Diferença de até 5 pontos é tratada como irrelevante na prática."""
+
+CONFIANCA = 1 - 0.05 / len(METRICAS_PRINCIPAIS)
+"""95% repartidos entre as métricas principais (Bonferroni), fixos mesmo se faltar alguma."""
+
+DESFECHOS_CERTOS = frozenset({"correta", "evidencia_completa", "abstencao_correta"})
+_REAMOSTRAS = 10_000
+_MAX_ENUMERACAO = 14
+_SEMENTE = 20261225
+_Z_CONFIANCA = 2.394
+_Z_PODER = 0.842
+
+
+class RodadasIncompativeisError(ValueError):
+    """Sinaliza rodadas que não mediram a mesma coisa."""
+
+
+@dataclass(frozen=True)
+class DiferencaMetrica:
+    """Diferença de uma métrica entre as rodadas A e B, sempre como B menos A.
+
+    Attributes:
+        nome: Nome da métrica.
+        principal: Se ela gera veredito.
+        n: Perguntas pareadas em que a métrica se aplica nas duas rodadas.
+        valor_a: Média na rodada A, sobre as perguntas pareadas.
+        valor_b: Média na rodada B, sobre as perguntas pareadas.
+        diferenca: ``valor_b - valor_a``.
+        inferior: Limite inferior do intervalo da diferença.
+        superior: Limite superior do intervalo da diferença.
+        p_valor: Teste de aleatorização bilateral.
+        veredito: Conclusão, ou ``None`` nas métricas de diagnóstico.
+        perguntas_necessarias: Estimativa de perguntas para enxergar a margem com
+            80% de poder, informada quando o resultado é inconclusivo.
+    """
+
+    nome: str
+    principal: bool
+    n: int
+    valor_a: float
+    valor_b: float
+    diferenca: float
+    inferior: float
+    superior: float
+    p_valor: float
+    veredito: Veredito | None = None
+    perguntas_necessarias: int | None = None
+
+
+@dataclass(frozen=True)
+class MudancaItem:
+    """Pergunta cujo desfecho mudou entre certo e errado."""
+
+    id: str
+    categoria: str
+    antes: str
+    depois: str
+
+
+@dataclass(frozen=True)
+class Comparacao:
+    """Resultado completo da comparação entre duas rodadas."""
+
+    rodada_a: Rodada
+    rodada_b: Rodada
+    mudancas_configuracao: dict[str, tuple[Any, Any]]
+    avisos: tuple[str, ...]
+    metricas: tuple[DiferencaMetrica, ...]
+    pioraram: tuple[MudancaItem, ...]
+    melhoraram: tuple[MudancaItem, ...]
+
+
+def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
+    """Recusa rodadas com avaliador, perguntas ou corpus diferentes."""
+    ma, mb = a.manifesto, b.manifesto
+    motivos = []
+    if ma.get("versao_avaliador") != mb.get("versao_avaliador"):
+        motivos.append("versão do avaliador")
+    for campo, chave, motivo in (
+        ("dataset", "sha256", "conjunto de perguntas"),
+        ("dataset", "parte", "parte do conjunto"),
+        ("corpus", "sha256", "corpus indexado"),
+    ):
+        if ma.get(campo, {}).get(chave) != mb.get(campo, {}).get(chave):
+            motivos.append(motivo)
+    if not motivos and {i["id"] for i in a.resumo["itens"]} != {i["id"] for i in b.resumo["itens"]}:
+        motivos.append("perguntas avaliadas")
+    if motivos:
+        raise RodadasIncompativeisError(
+            f"As rodadas não são comparáveis: diferem em {', '.join(motivos)}. "
+            "Rode as duas de novo nas mesmas condições."
+        )
+
+
+def _listar_mudancas(a: Rodada, b: Rodada) -> dict[str, tuple[Any, Any]]:
+    """Lista o que mudou de propósito entre as rodadas: código, modelos e configuração."""
+    ma, mb = a.manifesto, b.manifesto
+    mudancas: dict[str, tuple[Any, Any]] = {}
+    if ma.get("commit") != mb.get("commit"):
+        mudancas["commit"] = (ma.get("commit"), mb.get("commit"))
+    for grupo in ("configuracao", "modelos"):
+        ga, gb = ma.get(grupo, {}), mb.get(grupo, {})
+        for chave in sorted(ga.keys() | gb.keys()):
+            # Modelo ausente de um lado já aparece como mudança de configuração.
+            if grupo == "modelos" and not (chave in ga and chave in gb):
+                continue
+            if ga.get(chave) != gb.get(chave):
+                nome = f"pesos de {chave}" if grupo == "modelos" else chave
+                mudancas[nome] = (ga.get(chave), gb.get(chave))
+    return mudancas
+
+
+def _listar_avisos(a: Rodada, b: Rodada, mudancas: dict[str, tuple[Any, Any]]) -> tuple[str, ...]:
+    """Reúne ameaças à interpretação do resultado."""
+    avisos = []
+    causas = [m for m in mudancas if m != "com_llm"]
+    if len(causas) > 1:
+        avisos.append(
+            f"Mudaram {len(causas)} coisas ao mesmo tempo ({', '.join(causas)}): "
+            "não dá para atribuir a diferença a uma delas."
+        )
+    if a.manifesto.get("codigo_alterado") or b.manifesto.get("codigo_alterado"):
+        avisos.append("Ao menos uma rodada usou código com mudança não commitada.")
+    if a.manifesto.get("hardware") != b.manifesto.get("hardware"):
+        avisos.append("Máquina ou versão do Python diferente entre as rodadas: ignore os tempos.")
+    return tuple(avisos)
+
+
+def _estratos(nome: str, pares: Sequence[tuple[Any, Any]]) -> list[list[tuple[float, float]]]:
+    """Separa os valores pareados da métrica; ``decisao_certa`` pesa as duas classes igual."""
+    if nome == "decisao_certa":
+        grupos = [
+            [
+                (float(a["absteve"] != r), float(b["absteve"] != r))
+                for a, b in pares
+                if a["answerable"] is r
+            ]
+            for r in (True, False)
+        ]
+        return grupos if all(grupos) else []
+    valores = [
+        (float(va), float(vb))
+        for a, b in pares
+        if (va := a["metricas"].get(nome)) is not None
+        and (vb := b["metricas"].get(nome)) is not None
+    ]
+    return [valores] if valores else []
+
+
+def _intervalo(estratos: Sequence[np.ndarray], rng: np.random.Generator) -> tuple[float, float]:
+    """Bootstrap pareado da média dos estratos; devolve os limites do intervalo.
+
+    Cada estrato recebe duas diferenças fictícias opostas, de tamanho ``sqrt(1/2)``.
+    É o equivalente, para médias, da correção de Agresti e Min para pares binários:
+    sem ela, poucas perguntas sem nenhuma mudança dariam um intervalo de largura zero.
+    """
+    medias = np.zeros(_REAMOSTRAS)
+    for dif in estratos:
+        ampliado = np.concatenate([dif, [math.sqrt(0.5), -math.sqrt(0.5)]])
+        n = len(ampliado)
+        medias += ampliado[rng.integers(0, n, size=(_REAMOSTRAS, n))].mean(axis=1)
+    medias /= len(estratos)
+    cauda = (1 - CONFIANCA) / 2
+    inferior, superior = np.quantile(medias, [cauda, 1 - cauda])
+    return float(inferior), float(superior)
+
+
+def _estimar_perguntas(estratos: Sequence[np.ndarray]) -> int:
+    """Estima quantas perguntas enxergariam a margem com 80% de poder.
+
+    Mantém a variação observada e a proporção entre os estratos. As duas diferenças
+    fictícias do intervalo entram uma vez só: elas não crescem com a amostra.
+    """
+    alvo = (MARGEM_EQUIVALENCIA / (_Z_CONFIANCA + _Z_PODER)) ** 2
+    atual = sum(len(d) for d in estratos)
+    total = atual + 1
+    while True:
+        variancia = 0.0
+        for dif in estratos:
+            n = len(dif) * total / atual
+            variancia += (float(dif.var()) * n + 1) / (n + 2) ** 2
+        if variancia / len(estratos) ** 2 <= alvo:
+            return total
+        total += max(1, total // 100)
+
+
+def _testar_aleatorizacao(estratos: Sequence[np.ndarray], rng: np.random.Generator) -> float:
+    """Teste bilateral que troca ao acaso qual rodada é A e qual é B em cada pergunta.
+
+    Com até 14 perguntas diferentes, enumera todas as trocas. Para métrica sim ou não,
+    isso coincide com o teste de McNemar exato.
+    """
+    contribuicoes = np.concatenate([d / (len(d) * len(estratos)) for d in estratos])
+    contribuicoes = contribuicoes[contribuicoes != 0]
+    m = len(contribuicoes)
+    if m == 0:
+        return 1.0
+    observado = abs(float(contribuicoes.sum())) - 1e-12
+    if m <= _MAX_ENUMERACAO:
+        bits = (np.arange(2**m)[:, None] >> np.arange(m)) & 1
+        return float((np.abs((1 - 2 * bits) @ contribuicoes) >= observado).mean())
+    sinais = 1 - 2 * rng.integers(0, 2, size=(_REAMOSTRAS, m))
+    extremos = int((np.abs(sinais @ contribuicoes) >= observado).sum())
+    return (extremos + 1) / (_REAMOSTRAS + 1)
+
+
+def decidir_veredito(inferior: float, superior: float) -> Veredito:
+    """Aplica a regra da spec 010 ao intervalo da diferença, nesta ordem."""
+    if inferior >= -MARGEM_EQUIVALENCIA and superior <= MARGEM_EQUIVALENCIA:
+        return "equivalente"
+    if inferior > 0:
+        return "melhorou"
+    if superior < 0:
+        return "piorou"
+    return "inconclusivo"
+
+
+def comparar_valores(
+    nome: str, estratos: Sequence[Sequence[tuple[float, float]]]
+) -> DiferencaMetrica:
+    """Compara valores pareados ``(A, B)`` de uma métrica.
+
+    Args:
+        nome: Nome da métrica, que define se há veredito.
+        estratos: Grupos de pares; o resultado é a média das médias dos grupos.
+
+    Returns:
+        Diferença com intervalo, teste e, nas métricas principais, veredito.
+    """
+    rng = np.random.default_rng(_SEMENTE)
+    matrizes = [np.asarray(e, dtype=float) for e in estratos]
+    diferencas = [m[:, 1] - m[:, 0] for m in matrizes]
+    valor_a = float(np.mean([m[:, 0].mean() for m in matrizes]))
+    valor_b = float(np.mean([m[:, 1].mean() for m in matrizes]))
+    inferior, superior = _intervalo(diferencas, rng)
+    n = sum(len(d) for d in diferencas)
+    principal = nome in METRICAS_PRINCIPAIS
+    veredito = decidir_veredito(inferior, superior) if principal else None
+    necessarias = _estimar_perguntas(diferencas) if veredito == "inconclusivo" else None
+    return DiferencaMetrica(
+        nome=nome,
+        principal=principal,
+        n=n,
+        valor_a=valor_a,
+        valor_b=valor_b,
+        diferenca=valor_b - valor_a,
+        inferior=inferior,
+        superior=superior,
+        p_valor=_testar_aleatorizacao(diferencas, rng),
+        veredito=veredito,
+        perguntas_necessarias=necessarias,
+    )
+
+
+def comparar_rodadas(a: Rodada, b: Rodada) -> Comparacao:
+    """Compara duas rodadas pergunta a pergunta.
+
+    Args:
+        a: Rodada de referência.
+        b: Rodada candidata; diferença positiva significa que ela é maior.
+
+    Returns:
+        ``Comparacao`` com métricas, avisos e perguntas que mudaram de lado.
+
+    Raises:
+        RodadasIncompativeisError: Se avaliador, perguntas ou corpus forem diferentes.
+    """
+    _conferir_compatibilidade(a, b)
+    itens_b = {item["id"]: item for item in b.resumo["itens"]}
+    pares = [(item, itens_b[item["id"]]) for item in a.resumo["itens"]]
+
+    metricas = [
+        comparar_valores(nome, estratos)
+        for nome in (*METRICAS_PRINCIPAIS, *METRICAS_DIAGNOSTICO)
+        if (estratos := _estratos(nome, pares))
+    ]
+
+    pioraram: list[MudancaItem] = []
+    melhoraram: list[MudancaItem] = []
+    # Desfecho de busca e desfecho de resposta não se comparam entre si.
+    mesma_etapa = a.manifesto["configuracao"].get("com_llm") == b.manifesto["configuracao"].get(
+        "com_llm"
+    )
+    for item_a, item_b in pares if mesma_etapa else ():
+        antes, depois = item_a["desfecho"], item_b["desfecho"]
+        if "sem_gabarito" in (antes, depois):
+            continue
+        if (antes in DESFECHOS_CERTOS) == (depois in DESFECHOS_CERTOS):
+            continue
+        mudanca = MudancaItem(item_a["id"], item_a["category"], antes, depois)
+        (pioraram if antes in DESFECHOS_CERTOS else melhoraram).append(mudanca)
+
+    mudancas = _listar_mudancas(a, b)
+    return Comparacao(
+        rodada_a=a,
+        rodada_b=b,
+        mudancas_configuracao=mudancas,
+        avisos=_listar_avisos(a, b, mudancas),
+        metricas=tuple(metricas),
+        pioraram=tuple(pioraram),
+        melhoraram=tuple(melhoraram),
+    )
+
+
+def intervalo_wilson(acertos: int, total: int, z: float = 1.96) -> tuple[float, float]:
+    """Intervalo de Wilson para uma proporção, que não sai de [0, 1] com poucos casos."""
+    if total <= 0:
+        raise ValueError("O total deve ser positivo.")
+    p = acertos / total
+    denominador = 1 + z**2 / total
+    centro = (p + z**2 / (2 * total)) / denominador
+    raio = z * math.sqrt(p * (1 - p) / total + z**2 / (4 * total**2)) / denominador
+    return max(0.0, centro - raio), min(1.0, centro + raio)
+
+
+def curva_risco_cobertura(itens: Sequence[dict[str, Any]]) -> list[tuple[float, float, float]]:
+    """Calcula risco e cobertura para cada limiar possível de abstenção.
+
+    Cobertura é a fração das perguntas que seriam respondidas. Risco é a fração, entre as
+    respondidas, sem resposta nas notas ou com evidência incompleta.
+
+    Returns:
+        Lista de ``(limiar, cobertura, risco)``, do limiar mais alto ao mais baixo.
+    """
+    casos = [
+        (i["melhor_score"], not i["answerable"] or i["metricas"]["evidencia_completa"] < 1)
+        for i in itens
+        if i["melhor_score"] is not None
+        and (not i["answerable"] or i["metricas"].get("evidencia_completa") is not None)
+    ]
+    pontos = []
+    for limiar in sorted({score for score, _ in casos}, reverse=True):
+        erros = [erro for score, erro in casos if score >= limiar]
+        pontos.append((limiar, len(erros) / len(casos), sum(erros) / len(erros)))
+    return pontos
