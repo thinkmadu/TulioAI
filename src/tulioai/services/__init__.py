@@ -17,6 +17,7 @@ from tulioai.services.eval_service import (
 )
 from tulioai.services.index_service import (
     VERSAO_INGESTAO,
+    BaseDivergenteError,
     FalhaIndexacao,
     ResultadoIndexacao,
     indexar_base,
@@ -36,6 +37,7 @@ __all__ = [
     "MENSAGEM_ABSTENCAO",
     "PROMPT_SISTEMA",
     "VERSAO_INGESTAO",
+    "BaseDivergenteError",
     "CitacaoResultado",
     "EvalCategoriaResumo",
     "EvalItem",

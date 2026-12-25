@@ -257,12 +257,20 @@ def index(
         Path | None,
         typer.Option("--base", help="Diretório alternativo das notas Markdown."),
     ] = None,
+    trocar_base: Annotated[
+        bool,
+        typer.Option(
+            "--trocar-base",
+            help="Autoriza remover do índice as notas da pasta indexada antes.",
+        ),
+    ] = False,
 ) -> None:
     """Indexa as notas Markdown no banco SQLite local.
 
     Args:
         reconstruir: Se verdadeiro, recria as tabelas do índice.
         base: Caminho alternativo da base de notas.
+        trocar_base: Se verdadeiro, permite substituir as notas de outra pasta.
     """
     try:
         settings = criar_contexto().settings
@@ -277,6 +285,7 @@ def index(
                 embedder,
                 chunk_size=settings.chunk_size,
                 chunk_overlap=settings.chunk_overlap,
+                permitir_troca=trocar_base,
             )
     except (OllamaError, IndiceIncompativelError, ValueError, FileNotFoundError) as exc:
         _sair_com_erro(exc)
