@@ -5,18 +5,32 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
+import httpx
 import pytest
 from typer.testing import CliRunner
 
 from tulioai import cli
 from tulioai.config import Settings
-from tulioai.core.entities import Documento
+from tulioai.core.entities import Documento, Mensagem
+from tulioai.hardware import HardwareInfo
+from tulioai.ingestion import gerar_chunks, parsear_nota
+from tulioai.services import eval_rodada
+from tulioai.services.eval_rodada import (
+    carregar_rodada,
+    criar_rodada,
+    montar_manifesto,
+    serializar_rodada,
+)
 from tulioai.services.eval_service import (
     EvalItem,
+    TrechoEsperado,
     avaliar_conjunto,
+    calcular_auroc,
     carregar_golden,
     formatar_relatorio_eval,
 )
+from tulioai.services.rag_service import MENSAGEM_ABSTENCAO, RagService
+from tulioai.storage.sqlite_store import SqliteStore
 
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -51,16 +65,25 @@ class _EmbedderRastreador:
 
 
 class _FakeLLM:
+    def __init__(self) -> None:
+        self.prompts: list[str] = []
+
     def gerar(self, sistema: str, usuario: str, *, think: bool = False) -> str:
+        self.prompts.append(usuario)
         return "Python foi criado por Guido van Rossum em 1991, com funcao def."
 
     def gerar_stream(self, sistema: str, usuario: str, *, think: bool = False) -> Iterator[str]:
         return iter([self.gerar(sistema, usuario, think=think)])
 
 
-def _doc(chunk_id: int, caminho: str, score: float) -> Documento:
+def _rag(store: _StorePorPergunta, cfg: Settings) -> tuple[RagService, _EmbedderRastreador]:
+    embedder = _EmbedderRastreador(store)
+    return RagService(store, embedder, _FakeLLM(), cfg), embedder  # type: ignore[arg-type]
+
+
+def _doc(chunk_id: int, caminho: str, score: float, conteudo: str = "") -> Documento:
     return Documento(
-        conteudo=f"trecho {caminho}",
+        conteudo=conteudo or f"trecho {caminho}",
         caminho=caminho,
         secao="Intro",
         score=score,
@@ -119,7 +142,7 @@ def test_carregar_golden_publico_e_validar_schema(tmp_path: Path) -> None:
 
 
 def test_avaliar_conjunto_metricas_recuperacao_e_cobertura() -> None:
-    """CA-5: mede Recall@5, MRR@10, abstenção correta e cobertura factual sem acentos."""
+    """Mede recall de nota, decisão de abster e cobertura factual sem acentos."""
     itens = [
         EvalItem(
             id="q1",
@@ -161,94 +184,285 @@ def test_avaliar_conjunto_metricas_recuperacao_e_cobertura() -> None:
         "Qual a capital de Marte?": [_doc(5, "x.md", 0.10)],
     }
     store = _StorePorPergunta(denso, {})
-    embedder = _EmbedderRastreador(store)
-    cfg = Settings(min_relevance_score=0.35)
+    rag, embedder = _rag(store, Settings(min_relevance_score=0.35))
 
-    res_rec = avaliar_conjunto(itens, store, embedder, cfg)
-    assert res_rec.recall_at_5 == pytest.approx(0.75)  # (1.0 + 0.5) / 2
-    assert res_rec.mrr_at_10 == pytest.approx(0.75)  # (0.5 + 1.0) / 2
-    assert res_rec.abstencao_correta == pytest.approx(1.0)
-    assert res_rec.cobertura_factual is None
+    res_rec = avaliar_conjunto(itens, rag)
+    assert res_rec.metricas["recall_fonte"] == pytest.approx(0.75)  # (1.0 + 0.5) / 2
+    assert res_rec.metricas["decisao_certa"] == pytest.approx(1.0)
+    assert res_rec.metricas["cobertura_factual"] is None
+    # CA-3: sem evidências anotadas, a métrica fica ausente, não zero.
+    assert res_rec.metricas["evidencia_completa"] is None
 
-    res_llm = avaliar_conjunto(itens, store, embedder, cfg, llm=_FakeLLM())
-    assert res_llm.cobertura_factual == pytest.approx(1.0)
+    res_llm = avaliar_conjunto(itens, rag, com_llm=True)
+    assert res_llm.metricas["cobertura_factual"] == pytest.approx(1.0)
+    assert res_llm.itens[2].resposta == MENSAGEM_ABSTENCAO
     # Com llm, cada item é recuperado exatamente uma vez (sem duplicar busca/embedding).
     assert embedder.chamadas == len(itens) * 2
     texto = formatar_relatorio_eval(res_llm)
-    assert "Recall@5: 0.750" in texto
+    assert "Recall de nota: 0.750" in texto
     assert "Cobertura factual: 1.000" in texto
 
 
-def test_avaliar_conjunto_deduplica_apos_multi_chunk_e_fontes_repetidas() -> None:
-    """CA-5: 10+ chunks da mesma nota não escondem o 2º arquivo; caminho vazio é ignorado."""
-    item = EvalItem(
-        id="m1",
-        category="multi_hop",
-        question="Como funciona?",
-        answerable=True,
-        expected_sources=("alvo.md", "alvo.md", "outra.md"),
-        expected_headings=(),
-        expected_facts=(),
-    )
-    chunks_repetidos = [_doc(i, "ruido.md", 0.9 - i * 0.01) for i in range(1, 12)]
-    denso = [
-        _doc(99, "", 0.95),
-        *chunks_repetidos,
-        _doc(100, "alvo.md", 0.50),
+def _item(**campos: object) -> EvalItem:
+    base: dict[str, object] = {
+        "id": "e1",
+        "category": "exata",
+        "question": "Qual é?",
+        "answerable": True,
+        "expected_sources": (),
+        "expected_headings": (),
+        "expected_facts": (),
+    }
+    return EvalItem(**(base | campos))  # type: ignore[arg-type]
+
+
+def _evidencia(fonte: str, *trechos: str) -> tuple[TrechoEsperado, ...]:
+    return tuple(TrechoEsperado(fonte=fonte, trecho=t) for t in trechos)
+
+
+def test_evidencia_ignora_marcacao_e_exige_a_nota_certa() -> None:
+    """A evidência casa apesar de Markdown e quebra de linha, mas só na nota esperada."""
+    docs = [
+        _doc(1, "outra.md", 0.95, "A média é sensível a valores extremos."),
+        _doc(2, "media.md", 0.90, "A **média** é\nsensível a `valores` extremos."),
+        _doc(3, "media.md", 0.85, "Nada aqui."),
+        _doc(4, "media.md", 0.80, "A mediana resiste."),
     ]
-    store = _StorePorPergunta({"Como funciona?": denso}, {})
-    res = avaliar_conjunto([item], store, _EmbedderRastreador(store), Settings(top_k_retrieval=20))
-    assert res.itens[0].fontes_recuperadas == ("ruido.md", "alvo.md")
-    assert res.recall_at_5 == pytest.approx(0.5)
-    assert res.mrr_at_10 == pytest.approx(0.5)
+    item = _item(
+        evidencias=(
+            _evidencia("media.md", "média é sensível a valores extremos"),
+            _evidencia("media.md", "forma que não existe", "mediana resiste"),
+        )
+    )
+    rag, _ = _rag(_StorePorPergunta({"Qual é?": docs}, {}), Settings())
+    m = avaliar_conjunto([item], rag).metricas
+    assert m["evidencia_completa"] == 1.0
+    assert m["evidencia_mrr"] == pytest.approx(0.5)
+    assert m["precisao_contexto"] == pytest.approx(0.5)
+
+    rag_curto, _ = _rag(_StorePorPergunta({"Qual é?": docs}, {}), Settings(top_k_rerank=2))
+    m = avaliar_conjunto([item], rag_curto).metricas
+    assert m["evidencia_completa"] == 0.0
+    assert m["evidencia_recall"] == pytest.approx(0.5)
+
+
+def test_evidencia_perdida_no_corte_de_tamanho() -> None:
+    """Trecho recuperado que não cabe no contexto conta como perda do corte."""
+    docs = [
+        _doc(1, "a.md", 0.9, "palavra " * 400),
+        _doc(2, "a.md", 0.8, "o fato procurado"),
+    ]
+    rag, _ = _rag(
+        _StorePorPergunta({"Qual é?": docs}, {}), Settings(context_window=1400, max_new_tokens=768)
+    )
+    item = _item(evidencias=(_evidencia("a.md", "o fato procurado"),))
+    m = avaliar_conjunto([item], rag).metricas
+    assert m["evidencia_completa"] == 0.0
+    assert m["evidencia_perdida_no_corte"] == 1.0
+
+
+def test_abstencao_indevida_nao_conta_como_erro_de_busca() -> None:
+    """CA-2: abaixo do limiar, a busca é medida e o erro vai para a decisão."""
+    denso = {"Qual é?": [_doc(1, "a.md", 0.5, "o fato")], "Não há?": [_doc(2, "a.md", 0.9)]}
+    itens = [
+        _item(evidencias=(_evidencia("a.md", "o fato"),), expected_facts=("def",)),
+        _item(id="e2", category="sem_resposta", question="Não há?", answerable=False),
+    ]
+    rag, _ = _rag(_StorePorPergunta(denso, {}), Settings(min_relevance_score=0.7))
+    res = avaliar_conjunto(itens, rag, com_llm=True)
+    assert res.metricas["evidencia_completa"] == 1.0
+    assert res.metricas["abstencao_indevida"] == 1.0
+    assert res.metricas["resposta_indevida"] == 1.0
+    assert res.metricas["decisao_certa"] == 0.0
+    assert res.metricas["cobertura_factual"] == 0.0
+    assert res.metricas["auroc_abstencao"] == 0.0
+
+
+def test_seguimento_usa_historico_ou_pergunta_autonoma() -> None:
+    """A pergunta reescrita substitui a original e dispensa o histórico."""
+    item = _item(
+        category="seguimento",
+        question="E ela?",
+        historico=(Mensagem("user", "O que é média?"), Mensagem("assistant", "É a soma.")),
+        pergunta_autonoma="E a mediana?",
+    )
+    store = _StorePorPergunta(
+        {"E ela?": [_doc(1, "a.md", 0.9)], "E a mediana?": [_doc(2, "b.md", 0.9)]}, {}
+    )
+    llm = _FakeLLM()
+    rag = RagService(store, _EmbedderRastreador(store), llm, Settings())  # type: ignore[arg-type]
+    assert avaliar_conjunto([item], rag, com_llm=True).itens[0].chunks == (1,)
+    res = avaliar_conjunto([item], rag, com_llm=True, pergunta_autonoma=True)
+    assert res.itens[0].chunks == (2,)
+    assert "O que é média?" in llm.prompts[0]
+    assert "O que é média?" not in llm.prompts[1]
+
+
+def test_auroc_por_calculo_manual() -> None:
+    """Quatro pares: dois acertos, um empate e um erro dão 2,5/4."""
+    assert calcular_auroc([0.9, 0.6], [0.6, 0.7]) == pytest.approx(2.5 / 4)
+    assert calcular_auroc([], [0.1]) is None
+
+
+@pytest.mark.parametrize(
+    ("campos", "erro"),
+    [
+        ({"evidencias": [{"fonte": "a.md", "trecho": "x" * 201}]}, "passa de 200"),
+        ({"evidencias": [{"fonte": "", "trecho": "x"}]}, "sem 'fonte'"),
+        ({"evidencias": [{"fonte": "a.md", "trecho": "**"}]}, "sem 'trecho'"),
+        ({"evidencias": [[]]}, "evidência vazia"),
+        ({"category": "seguimento"}, "exige 'historico'"),
+        ({"parte": "treino"}, "parte inválida"),
+        ({"historico": [{"role": "system", "content": "x"}]}, "mensagem inválida"),
+        ({"expected_facts": [[]]}, "expected_facts"),
+        (
+            {
+                "category": "sem_resposta",
+                "answerable": False,
+                "evidencias": [{"fonte": "a.md", "trecho": "x"}],
+            },
+            "não pode ter 'evidencias'",
+        ),
+    ],
+)
+def test_schema_novo_recusa_linha_invalida(
+    tmp_path: Path, campos: dict[str, object], erro: str
+) -> None:
+    """Campo novo inválido é recusado com o motivo."""
+    base = {"id": "1", "category": "exata", "question": "Qual é?", "answerable": True}
+    arquivo = tmp_path / "g.jsonl"
+    arquivo.write_text(json.dumps(base | campos) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=erro):
+        carregar_golden(arquivo)
+
+
+def test_manifesto_sem_caminho_pessoal_e_rodada_ida_e_volta(tmp_path: Path) -> None:
+    """O manifesto não expõe caminhos do computador e a rodada sobrevive ao JSON."""
+    dataset = tmp_path / "g.jsonl"
+    dataset.write_text("{}", encoding="utf-8")
+    cfg = Settings(
+        db_path=tmp_path / "privado.db",
+        knowledge_base_path=tmp_path,
+        ollama_base_url="http://127.0.0.1:9",
+    )
+    hardware = HardwareInfo("Linux", "x86_64", 8, 16000, 8000, (), (), False, ())
+
+    def _manifesto(notas: dict[str, str]) -> dict[str, object]:
+        return montar_manifesto(
+            cfg,
+            dataset,
+            notas,
+            hardware,
+            usa_reranker=False,
+            com_llm=False,
+            pergunta_autonoma=False,
+            parte=None,
+        )
+
+    manifesto = _manifesto({"a.md": "1", "b.md": "2"})
+    assert str(tmp_path) not in json.dumps(manifesto)
+    assert manifesto["modelos"] == {"embeddinggemma-2": None}
+    assert manifesto["corpus"] == _manifesto({"b.md": "2", "a.md": "1"})["corpus"]
+    assert manifesto["corpus"] != _manifesto({"a.md": "1", "b.md": "3"})["corpus"]
+
+    rag, _ = _rag(_StorePorPergunta({"Qual é?": [_doc(1, "a.md", 0.9)]}, {}), Settings())
+    rodada = criar_rodada(manifesto, avaliar_conjunto([_item()], rag))
+    arquivo = tmp_path / "r.json"
+    arquivo.write_text(serializar_rodada(rodada), encoding="utf-8")
+    assert serializar_rodada(carregar_rodada(arquivo)) == arquivo.read_text(encoding="utf-8")
+    for invalido in ("[]", '{"manifesto": [], "resumo": [["a", 1]]}'):
+        arquivo.write_text(invalido, encoding="utf-8")
+        with pytest.raises(ValueError, match="não é uma rodada"):
+            carregar_rodada(arquivo)
 
 
 def test_cli_eval_com_dubles_e_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """CA-6: tulioai eval aceita --dataset, --sem-reranker e --json sem rede."""
-    banco = tmp_path / "idx.db"
-    banco.touch()
+    """CA-6: tulioai eval aceita --dataset, --sem-reranker, --parte, --saida e --json sem rede."""
     dataset = tmp_path / "mini.jsonl"
-    dataset.write_text(
-        json.dumps(
-            {
-                "id": "t1",
-                "category": "exata",
-                "question": "Quem criou Python?",
-                "answerable": True,
-                "expected_sources": ["python_basico.md"],
-                "expected_headings": [],
-                "expected_facts": [],
-            }
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("DB_PATH", str(banco))
-    store = _StorePorPergunta(
-        {"Quem criou Python?": [_doc(1, "python_basico.md", 0.9)]},
-        {},
-    )
-    embedder = _EmbedderRastreador(store)
+    linhas = [
+        {
+            "id": f"t{n}",
+            "category": "exata",
+            "question": "Quem criou Python?",
+            "answerable": True,
+            "expected_sources": ["python_basico.md"],
+            "parte": parte,
+        }
+        for n, parte in enumerate(("desenvolvimento", "teste"))
+    ]
+    dataset.write_text("\n".join(json.dumps(x) for x in linhas), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "idx.db"))
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    runner = CliRunner()
+    sem_indice = runner.invoke(cli.app, ["eval", "--dataset", str(dataset)])
+    assert sem_indice.exit_code == 1
+    assert not (tmp_path / "idx.db").exists()
+    with SqliteStore(tmp_path / "idx.db", "embeddinggemma-2", 768):
+        pass
+    store = _StorePorPergunta({"Quem criou Python?": [_doc(1, "python_basico.md", 0.9)]}, {})
 
     @contextmanager
-    def _eval_falso(
-        _settings: Settings,
-        *,
-        usar_reranker: bool,
-        usar_llm: bool,
-    ) -> Iterator[tuple[_StorePorPergunta, _EmbedderRastreador, None, None]]:
-        assert usar_reranker is False
-        assert usar_llm is False
-        yield store, embedder, None, None
+    def _rag_falso(settings: Settings) -> Iterator[RagService]:
+        assert settings.reranker_enabled is False
+        yield _rag(store, settings)[0]
 
-    monkeypatch.setattr(cli, "criar_avaliacao", _eval_falso)
-    runner = CliRunner()
-    res = runner.invoke(
-        cli.app,
-        ["eval", "--dataset", str(dataset), "--sem-reranker", "--json"],
-    )
-    assert res.exit_code == 0
+    monkeypatch.setattr(cli, "criar_rag", _rag_falso)
+    saida = tmp_path / "rodadas" / "a.json"
+    args = ["eval", "--dataset", str(dataset), "--sem-reranker", "--parte", "teste"]
+    res = runner.invoke(cli.app, [*args, "--saida", str(saida), "--json"])
+    assert res.exit_code == 0, res.output
     dados = json.loads(res.output)
-    assert dados["total"] == 1
-    assert dados["recall_at_5"] == pytest.approx(1.0)
-    assert dados["mrr_at_10"] == pytest.approx(1.0)
+    assert dados == json.loads(saida.read_text(encoding="utf-8"))
+    assert [i["id"] for i in dados["resumo"]["itens"]] == ["t1"]
+    assert dados["resumo"]["metricas"]["recall_fonte"] == pytest.approx(1.0)
+    assert dados["manifesto"]["configuracao"]["usa_reranker"] is False
+
+    vazio = runner.invoke(cli.app, [*args[:-1], "inexistente"])
+    assert vazio.exit_code == 1
+    assert "Nenhuma pergunta" in vazio.output
+
+    with SqliteStore(tmp_path / "idx.db", "embeddinggemma-2", 768) as real:
+        nota = parsear_nota("# T\n\ntexto", "a.md")
+        chunks = gerar_chunks(nota, 1000, 200)
+        real.gravar_nota(nota, chunks, [[[1.0] + [0.0] * 767]], sha256="x", assinatura="1:9:9")
+    defasado = runner.invoke(cli.app, args)
+    assert defasado.exit_code == 1
+    assert "outro tamanho de chunk" in defasado.output
+
+
+@pytest.mark.parametrize(
+    ("corpo", "esperado"),
+    [
+        ({"models": [{"name": "embeddinggemma-2:latest", "digest": "abc"}]}, "abc"),
+        ({"models": None}, None),
+        ({"models": ["x"]}, None),
+    ],
+)
+def test_digests_do_ollama(
+    monkeypatch: pytest.MonkeyPatch, corpo: dict[str, object], esperado: str | None
+) -> None:
+    cliente = httpx.Client(
+        base_url="http://teste",
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json=corpo)),
+    )
+    monkeypatch.setattr(eval_rodada, "criar_cliente_ollama", lambda *_: cliente)
+
+    assert eval_rodada._consultar_digests(Settings(), usar_llm=False) == {
+        "embeddinggemma-2": esperado
+    }
+
+
+def test_fonte_respeita_pasta_e_auroc_conta_busca_vazia() -> None:
+    doc = _doc(1, "redes/resumo.md", 0.9, "o fato")
+    rag, _ = _rag(_StorePorPergunta({"Qual é?": [doc], "Não há?": [doc]}, {}), Settings())
+    certa = _item(id="a", expected_sources=("resumo.md",))
+    errada = _item(id="b", expected_sources=("estatistica/resumo.md",))
+    vazia = _item(id="c", question="Sumiu?")
+    negativa = _item(id="d", category="sem_resposta", question="Não há?", answerable=False)
+
+    resumo = avaliar_conjunto([certa, errada, vazia, negativa], rag)
+
+    assert [i.metricas.get("recall_fonte") for i in resumo.itens[:2]] == [1.0, 0.0]
+    # Dois empates (0,5 cada) e uma respondível sem candidatos, abaixo da negativa.
+    assert resumo.metricas["auroc_abstencao"] == pytest.approx(1 / 3)

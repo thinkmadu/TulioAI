@@ -21,12 +21,13 @@ from tulioai.config import Settings
 from tulioai.core.entities import Fonte, Mensagem
 from tulioai.hardware import detectar_hardware, selecionar_perfil
 from tulioai.services.citacoes import validar_citacoes
+from tulioai.services.eval_rodada import criar_rodada, montar_manifesto, serializar_rodada
 from tulioai.services.eval_service import (
     avaliar_conjunto,
     carregar_golden,
     formatar_relatorio_eval,
 )
-from tulioai.services.index_service import indexar_base
+from tulioai.services.index_service import indexar_base, montar_assinatura
 from tulioai.services.rag_service import RagService
 from tulioai.storage.sqlite_store import IndiceIncompativelError, SqliteStore
 
@@ -104,51 +105,6 @@ def criar_store_historico(settings: Settings) -> Iterator[SqliteStore]:
     """Abre o banco SQLite para leitura ou gravação do histórico de sessões."""
     with SqliteStore(settings.db_path, settings.embedding_model, settings.embedding_dim) as store:
         yield store
-
-
-@contextmanager
-def criar_avaliacao(
-    settings: Settings,
-    *,
-    usar_reranker: bool,
-    usar_llm: bool,
-) -> Iterator[tuple[SqliteStore, OllamaEmbedder, FastEmbedReranker | None, OllamaLLM | None]]:
-    """Abre banco e adaptadores necessários para o comando ``tulioai eval``.
-
-    Args:
-        settings: Configurações validadas da aplicação.
-        usar_reranker: Habilita o reranker ONNX se ``settings.reranker_enabled`` for ``True``.
-        usar_llm: Abre o cliente LLM para medir cobertura factual das respostas.
-
-    Yields:
-        Tupla ``(store, embedder, reranker, llm)`` gerenciada pelo contexto.
-    """
-    with ExitStack() as stack:
-        store = stack.enter_context(
-            SqliteStore(settings.db_path, settings.embedding_model, settings.embedding_dim)
-        )
-        embedder = stack.enter_context(
-            OllamaEmbedder(
-                settings.embedding_model,
-                settings.embedding_dim,
-                base_url=settings.ollama_base_url,
-            )
-        )
-        reranker = _criar_reranker(settings) if usar_reranker else None
-        llm = (
-            stack.enter_context(
-                OllamaLLM(
-                    settings.llm_model,
-                    temperatura=settings.temperature,
-                    max_tokens=settings.max_new_tokens,
-                    janela=settings.context_window,
-                    base_url=settings.ollama_base_url,
-                )
-            )
-            if usar_llm
-            else None
-        )
-        yield store, embedder, reranker, llm
 
 
 @contextmanager
@@ -496,49 +452,93 @@ def eval_cmd(
         bool,
         typer.Option("--com-llm", help="Gera respostas no Ollama e mede cobertura factual."),
     ] = False,
+    parte: Annotated[
+        str | None,
+        typer.Option("--parte", help="Avalia só 'desenvolvimento' ou 'teste'."),
+    ] = None,
+    pergunta_autonoma: Annotated[
+        bool,
+        typer.Option(
+            "--pergunta-autonoma",
+            help="Usa a versão reescrita das perguntas de seguimento.",
+        ),
+    ] = False,
+    saida: Annotated[
+        Path | None,
+        typer.Option("--saida", help="Grava a rodada em JSON para comparar depois."),
+    ] = None,
     como_json: Annotated[
         bool,
-        typer.Option("--json", help="Emite o resultado detalhado em JSON."),
+        typer.Option("--json", help="Emite a rodada completa em JSON."),
     ] = False,
 ) -> None:
-    """Executa avaliação offline sobre um conjunto golden em português.
+    """Mede a busca, a abstenção e as respostas sobre um conjunto de perguntas.
 
     Args:
         dataset: Arquivo JSONL com as perguntas de referência.
         sem_reranker: Desativa o reranker durante a medição.
         com_llm: Habilita geração de respostas para calcular cobertura factual.
-        como_json: Imprime o resumo e itens avaliados em JSON.
+        parte: Divisão do conjunto a avaliar; sem ela, avalia tudo.
+        pergunta_autonoma: Troca as perguntas de seguimento pela versão reescrita.
+        saida: Arquivo em que a rodada é gravada.
+        como_json: Imprime a rodada em JSON no lugar do resumo.
     """
+
+    def _progresso(feitas: int, total: int) -> None:
+        if sys.stderr.isatty():
+            typer.echo(f"\r{feitas}/{total} perguntas", nl=feitas == total, err=True)
+
     try:
         settings = criar_contexto().settings
+        if sem_reranker:
+            settings = settings.model_copy(update={"reranker_enabled": False})
         if not settings.db_path.exists():
             raise FileNotFoundError(
                 f"Índice não encontrado em {settings.db_path}. Rode: tulioai index"
             )
         itens = carregar_golden(dataset)
-        with criar_avaliacao(
-            settings,
-            usar_reranker=not sem_reranker,
-            usar_llm=com_llm,
-        ) as (store, embedder, reranker, llm):
+        if parte is not None:
+            itens = [item for item in itens if item.parte == parte]
+        if not itens:
+            raise ValueError("Nenhuma pergunta para avaliar com esse conjunto e essa parte.")
+        with criar_store_historico(settings) as store:
+            indexadas = store.listar_indexadas()
+        assinatura = montar_assinatura(settings.chunk_size, settings.chunk_overlap)
+        if any(n.assinatura != assinatura for n in indexadas.values()):
+            raise ValueError(
+                "O índice foi criado com outro tamanho de chunk ou outra versão. "
+                "Rode: tulioai index"
+            )
+        notas = {caminho: n.sha256 for caminho, n in indexadas.items()}
+        with criar_rag(settings) as rag:
+            manifesto = montar_manifesto(
+                settings,
+                dataset,
+                notas,
+                detectar_hardware(consultar_ollama=False),
+                usa_reranker=rag.usa_reranker,
+                com_llm=com_llm,
+                pergunta_autonoma=pergunta_autonoma,
+                parte=parte,
+            )
             resumo = avaliar_conjunto(
                 itens,
-                store,
-                embedder,
-                settings,
-                reranker=reranker,
-                llm=llm,
+                rag,
+                com_llm=com_llm,
+                pergunta_autonoma=pergunta_autonoma,
+                ao_concluir=_progresso,
             )
+        rodada = serializar_rodada(criar_rodada(manifesto, resumo))
+        if saida is not None:
+            saida.parent.mkdir(parents=True, exist_ok=True)
+            saida.write_text(rodada, encoding="utf-8")
     except (
         OllamaError,
         IndiceIncompativelError,
         ValueError,
-        FileNotFoundError,
+        OSError,
         RuntimeError,
     ) as exc:
         _sair_com_erro(exc)
 
-    if como_json:
-        typer.echo(json.dumps(asdict(resumo), ensure_ascii=False, indent=2))
-        return
-    typer.echo(formatar_relatorio_eval(resumo))
+    typer.echo(rodada if como_json else formatar_relatorio_eval(resumo))

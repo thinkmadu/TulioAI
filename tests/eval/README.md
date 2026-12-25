@@ -17,19 +17,27 @@ Este diretório armazena os conjuntos de referência (*golden sets*) em portugu�
   "answerable": true,
   "expected_sources": ["python_basico.md"],
   "expected_headings": ["O que é Python?"],
-  "expected_facts": ["Guido van Rossum", "1991"]
+  "expected_facts": ["Guido van Rossum", "1991"],
+  "evidencias": [
+    {"fonte": "python_basico.md", "trecho": "Foi criada por Guido van Rossum e lançada em 1991."}
+  ]
 }
 ```
 
 | Campo | Descrição |
 | --- | --- |
 | `id` | Identificador único do item no arquivo. |
-| `category` | Uma de quatro categorias: `exata`, `semantica`, `multi_hop` ou `sem_resposta`. |
+| `category` | Uma de cinco categorias: `exata`, `semantica`, `multi_hop`, `seguimento` ou `sem_resposta`. |
 | `question` | Pergunta natural em português do Brasil. |
 | `answerable` | `true` se a resposta existe no corpus; `false` para perguntas `sem_resposta`. |
 | `expected_sources` | Lista de nomes de arquivos `.md` que sustentam a resposta (vazia se `answerable: false`). |
 | `expected_headings` | Seções esperadas para apoiar checagem de citação (vazia se `answerable: false`). |
-| `expected_facts` | Termos ou fatos essenciais esperados na resposta (vazia se `answerable: false`). |
+| `expected_facts` | Fatos esperados na resposta. Uma lista interna reúne formas equivalentes, como `["1991", "mil novecentos e noventa e um"]`. |
+| `evidencias` | Trechos literais (até 200 caracteres) sem os quais não dá para responder. Uma lista interna reúne trechos alternativos. Opcional: sem ela, as métricas de evidência não são calculadas. |
+| `historico` | Conversa anterior, como lista de `{"role", "content"}`. Obrigatório em `seguimento`. |
+| `pergunta_autonoma` | A pergunta reescrita para não depender do histórico. Obrigatório em `seguimento`. |
+| `parte` | `desenvolvimento` (para ajustar limiar e prompt) ou `teste` (só para fechar versão). Opcional. |
+| `subtipo` | Detalhe da categoria, como `premissa_falsa`. Opcional. |
 
 ## Categorias e alvo de distribuição
 
@@ -38,13 +46,19 @@ Este diretório armazena os conjuntos de referência (*golden sets*) em portugu�
 | `exata` | Valida busca lexical (FTS5/BM25) em siglas, comandos, fórmulas e nomes de funções. |
 | `semantica` | Valida busca densa e reranking em perguntas parafraseadas e conceituais. |
 | `multi_hop` | Exige reunir evidências de dois ou mais arquivos Markdown. |
+| `seguimento` | Mede perguntas que dependem da conversa anterior, como “e quando usar cada uma?”. |
 | `sem_resposta` | Mede abstenção correta quando a informação não está na base. |
 
 ## Execução
 
-Indexe antes a pasta que o conjunto avalia (`uv run tulioai index`). Sem opções, o comando usa `golden_public.jsonl`:
+Com o Ollama ativo e o corpus indexado:
 
 ```bash
-uv run tulioai eval --sem-reranker                                      # conjunto público, só a busca
-uv run tulioai eval --dataset tests/eval/local/golden_ptbr.jsonl        # conjunto local, com reranker
+tulioai eval                                  # só busca, no conjunto público
+tulioai eval --sem-reranker                   # sem o reranker, bem mais rápido
+tulioai eval --com-llm --saida rodada.json    # gera respostas e grava a rodada
 ```
+
+A busca é medida mesmo quando o limiar manda o sistema se abster. Assim, `evidencia_completa` mostra erro de busca, e `abstencao_indevida` mostra erro na decisão. As definições estão na [spec 010](../../docs/specs/010-avaliacao.md).
+
+O arquivo de `--saida` guarda perguntas, respostas e nomes de notas. Rodada feita sobre notas pessoais deve ficar em `tests/eval/local/`.
