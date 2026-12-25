@@ -2,8 +2,8 @@
 
 Assistente de estudos que responde perguntas a partir das suas notas em Markdown e roda no seu computador.
 
-!!! warning "Em reconstrução para a v0.2.0"
-    Já existem a configuração, o domínio, a leitura de notas e o banco de busca. Cliente do modelo local, geração de respostas e interfaces novas ainda não foram implementadas.
+!!! note "Situação do projeto"
+    A versão atual, o que já funciona e o que falta estão no [README do repositório](https://github.com/thinkmadu/TulioAI#readme).
 
 ## O que há aqui
 
