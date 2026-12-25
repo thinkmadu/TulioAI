@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tulioai"
-version = "0.2.0"
+version = "0.2.1"
 description = "Assistente de estudos local-first com RAG híbrido em Markdown"
 readme = "README.md"
 license = { file = "LICENSE" }
