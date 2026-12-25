@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 import numpy as np
 
-from tulioai.services.eval_rodada import Rodada
+from tulioai.services.eval_rodada import VERSAO_AVALIADOR, Rodada
 
 Veredito = Literal["equivalente", "melhorou", "piorou", "inconclusivo"]
 
@@ -56,7 +56,7 @@ class DiferencaMetrica:
         p_valor: Teste de aleatorização bilateral.
         veredito: Conclusão, ou ``None`` nas métricas de diagnóstico.
         perguntas_necessarias: Estimativa de perguntas para enxergar a margem com
-            80% de poder, informada quando o resultado é inconclusivo.
+            80% de poder, informada quando o resultado é inconclusivo por falta delas.
     """
 
     nome: str
@@ -96,11 +96,16 @@ class Comparacao:
 
 
 def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
-    """Recusa rodadas com avaliador, perguntas ou corpus diferentes."""
+    """Recusa rodadas de outro avaliador ou com perguntas ou corpus diferentes."""
     ma, mb = a.manifesto, b.manifesto
+    for nome, manifesto in (("A", ma), ("B", mb)):
+        versao = manifesto.get("versao_avaliador")
+        if versao != VERSAO_AVALIADOR:
+            raise RodadasIncompativeisError(
+                f"A rodada {nome} foi gravada com a versão {versao or 'desconhecida'} do "
+                f"avaliador, e a atual é a {VERSAO_AVALIADOR}. Rode tulioai eval de novo."
+            )
     motivos = []
-    if ma.get("versao_avaliador") != mb.get("versao_avaliador"):
-        motivos.append("versão do avaliador")
     for campo, chave, motivo in (
         ("dataset", "sha256", "conjunto de perguntas"),
         ("dataset", "parte", "parte do conjunto"),
@@ -190,22 +195,25 @@ def _intervalo(estratos: Sequence[np.ndarray], rng: np.random.Generator) -> tupl
     return float(inferior), float(superior)
 
 
-def _estimar_perguntas(estratos: Sequence[np.ndarray]) -> int:
+def _estimar_perguntas(estratos: Sequence[np.ndarray]) -> int | None:
     """Estima quantas perguntas enxergariam a margem com 80% de poder.
 
     Mantém a variação observada e a proporção entre os estratos. As duas diferenças
     fictícias do intervalo entram uma vez só: elas não crescem com a amostra.
+
+    Returns:
+        Total de perguntas, ou ``None`` se a amostra atual já basta para a margem.
     """
     alvo = (MARGEM_EQUIVALENCIA / (_Z_CONFIANCA + _Z_PODER)) ** 2
     atual = sum(len(d) for d in estratos)
-    total = atual + 1
+    total = atual
     while True:
         variancia = 0.0
         for dif in estratos:
             n = len(dif) * total / atual
             variancia += (float(dif.var()) * n + 1) / (n + 2) ** 2
         if variancia / len(estratos) ** 2 <= alvo:
-            return total
+            return total if total > atual else None
         total += max(1, total // 100)
 
 
@@ -342,19 +350,22 @@ def curva_risco_cobertura(itens: Sequence[dict[str, Any]]) -> list[tuple[float, 
     """Calcula risco e cobertura para cada limiar possível de abstenção.
 
     Cobertura é a fração das perguntas que seriam respondidas. Risco é a fração, entre as
-    respondidas, sem resposta nas notas ou com evidência incompleta.
+    respondidas, sem resposta nas notas ou com evidência incompleta. Pergunta sem score nunca
+    é respondida, mas conta no total.
 
     Returns:
-        Lista de ``(limiar, cobertura, risco)``, do limiar mais alto ao mais baixo.
+        Lista de ``(limiar, cobertura, risco)``, do limiar mais alto ao mais baixo. Vazia se
+        nenhuma pergunta respondível tiver evidência anotada.
     """
+    if not any(i["metricas"].get("evidencia_completa") is not None for i in itens):
+        return []
     casos = [
         (i["melhor_score"], not i["answerable"] or i["metricas"]["evidencia_completa"] < 1)
         for i in itens
-        if i["melhor_score"] is not None
-        and (not i["answerable"] or i["metricas"].get("evidencia_completa") is not None)
+        if not i["answerable"] or i["metricas"].get("evidencia_completa") is not None
     ]
     pontos = []
-    for limiar in sorted({score for score, _ in casos}, reverse=True):
-        erros = [erro for score, erro in casos if score >= limiar]
+    for limiar in sorted({s for s, _ in casos if s is not None}, reverse=True):
+        erros = [erro for score, erro in casos if score is not None and score >= limiar]
         pontos.append((limiar, len(erros) / len(casos), sum(erros) / len(erros)))
     return pontos

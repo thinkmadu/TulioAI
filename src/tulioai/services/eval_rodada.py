@@ -182,6 +182,8 @@ def carregar_rodada(caminho: Path) -> Rodada:
         manifesto, resumo = bruto["manifesto"], bruto["resumo"]
         if not isinstance(manifesto, dict) or not isinstance(resumo, dict):
             raise TypeError("manifesto e resumo devem ser objetos")
+        if not isinstance(resumo["itens"], list):
+            raise TypeError("itens deve ser uma lista")
         return Rodada(manifesto=manifesto, resumo=resumo)
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         raise ValueError(f"Arquivo não é uma rodada de avaliação: {caminho}") from exc
