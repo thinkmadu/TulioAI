@@ -29,6 +29,8 @@ nav = [
     { "006: reranker, hardware e avaliação" = "specs/006-reranker-hardware-eval.md" },
     { "007: citações e histórico SQLite" = "specs/007-citacoes-e-historico.md" },
     { "008: interface Streamlit e AppTest" = "specs/008-streamlit-ui.md" },
+    { "009: revisão ativa (proposta)" = "specs/009-revisao-ativa.md" },
+    { "010: avaliação e comparação" = "specs/010-avaliacao.md" },
   ] },
   { "Baseline de hardware" = "baseline-hardware.md" },
 ]
