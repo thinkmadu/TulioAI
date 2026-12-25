@@ -24,7 +24,7 @@
 Your notes never leave your machine: the models run locally in [Ollama](https://ollama.com).
 
 > [!NOTE]
-> **Status (2026-12-25): v0.2.0.** Indexing, search with a reranker, citation checking and conversation history already work, from the command line or from a web page. The check verifies that the cited note was retrieved, not that it supports the sentence. Study modes, note maps and the Docker package are still missing and are tracked in the [open issues](https://github.com/thinkmadu/TulioAI/issues).
+> **Status (2026-12-25): v0.2.1.** Indexing, search with a reranker, citation checking and conversation history already work, from the command line or from a web page. The check verifies that the cited note was retrieved, not that it supports the sentence. Study modes, note maps and the Docker package are still missing and are tracked in the [open issues](https://github.com/thinkmadu/TulioAI/issues). <!-- x-release-please-version -->
 
 ## 🚀 Set up the environment
 
