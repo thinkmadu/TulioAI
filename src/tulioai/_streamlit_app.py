@@ -31,6 +31,12 @@ def _renderizar_barra_lateral(sessoes_ids: list[str], titulos: dict[str, str]) -
     """Renderiza gestão de sessões na barra lateral e devolve a sessão ativa."""
     with st.sidebar:
         st.header("Conversas")
+        # A sessão criada no turno anterior só entra no seletor agora: o Streamlit não
+        # deixa mudar o valor de um widget depois de desenhá-lo.
+        recem_criada = st.session_state.pop("sessao_recem_criada", None)
+        if recem_criada is not None and not st.session_state.get("select_sessao"):
+            st.session_state["sessao_id"] = recem_criada
+            st.session_state["select_sessao"] = recem_criada
         if st.button("Nova conversa", key="btn_nova_conversa", use_container_width=True):
             st.session_state["sessao_id"] = None
             st.session_state["select_sessao"] = ""
@@ -165,6 +171,8 @@ def renderizar() -> None:
             resposta.fontes,
         )
         st.session_state["sessao_id"] = novo_id
+        if sessao_ativa is None:
+            st.session_state["sessao_recem_criada"] = novo_id
     except (OllamaError, IndiceIncompativelError, ValueError) as exc:
         st.error("Erro ao processar a consulta.")
         st.text(str(exc))

@@ -134,3 +134,50 @@ def test_streamlit_erro_ollama_nao_cria_sessao_vazia(
     assert any("ollama serve" in txt.value for txt in at.text)
     with SqliteStore(banco, "embeddinggemma-2", 768) as store:
         assert store.listar_sessoes() == []
+
+
+@pytest.mark.parametrize("com_sessao_previa", [False, True])
+def test_streamlit_conversa_nova_mantem_historico_entre_perguntas(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    com_sessao_previa: bool,
+) -> None:
+    """Perguntas seguidas ficam na mesma sessão, com ou sem conversas antigas salvas."""
+    banco = tmp_path / "tulioai.db"
+    monkeypatch.setenv("DB_PATH", str(banco))
+    antiga: str | None = None
+    with SqliteStore(banco, "embeddinggemma-2", 768) as store:
+        if com_sessao_previa:
+            antiga = store.criar_sessao("Conversa antiga").id
+    tamanhos_historico: list[int] = []
+
+    class _RagEspiao(_FakeRagUI):
+        def responder_stream(
+            self, pergunta: str, *, historico: Sequence[Mensagem] = ()
+        ) -> RespostaStream:
+            tamanhos_historico.append(len(historico))
+            return super().responder_stream(pergunta, historico=historico)
+
+    @contextmanager
+    def _rag_espiao(_settings: Settings) -> Iterator[_FakeRagUI]:
+        yield _RagEspiao()
+
+    monkeypatch.setattr(cli, "criar_rag", _rag_espiao)
+
+    at = AppTest.from_file(str(APP_PATH)).run(timeout=10)
+    for pergunta in ("Pergunta um", "Pergunta dois", "Pergunta três"):
+        at.chat_input(key="chat_input_principal").set_value(pergunta).run(timeout=10)
+        assert not at.exception
+    assert tamanhos_historico == [0, 2, 4]
+
+    # "Nova conversa" logo depois de uma resposta não pode voltar para a sessão anterior.
+    at.button(key="btn_nova_conversa").click().run(timeout=10)
+    at.chat_input(key="chat_input_principal").set_value("Outro assunto").run(timeout=10)
+    assert tamanhos_historico[-1] == 0
+
+    if antiga is not None:
+        # Escolher outra conversa logo após responder vence a sessão recém-criada.
+        at.selectbox(key="select_sessao").set_value(antiga).run(timeout=10)
+        assert at.selectbox(key="select_sessao").value == antiga
+    with SqliteStore(banco, "embeddinggemma-2", 768) as store:
+        assert len(store.listar_sessoes()) == 2 + int(com_sessao_previa)
