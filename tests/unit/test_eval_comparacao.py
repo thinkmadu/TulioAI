@@ -20,7 +20,11 @@ from tulioai.services.eval_comparacao import (
     decidir_veredito,
     intervalo_wilson,
 )
-from tulioai.services.eval_relatorio import montar_relatorio
+from tulioai.services.eval_relatorio import (
+    desenhar_desfechos,
+    desenhar_risco_cobertura,
+    montar_relatorio,
+)
 from tulioai.services.eval_rodada import Rodada, serializar_rodada
 
 
@@ -145,7 +149,7 @@ def test_decisao_certa_pesa_igual_respondiveis_e_sem_resposta() -> None:
 @pytest.mark.parametrize(
     ("caminho", "motivo"),
     [
-        (("versao_avaliador",), "versão do avaliador"),
+        (("versao_avaliador",), "versão outro do avaliador"),
         (("dataset", "sha256"), "conjunto de perguntas"),
         (("dataset", "parte"), "parte do conjunto"),
         (("corpus", "sha256"), "corpus indexado"),
@@ -235,3 +239,68 @@ def test_cli_comparar_grava_relatorio_e_recusa_incompativeis(tmp_path: Path) -> 
     assert destino.is_file()
     assert recusa.exit_code != 0
     assert "corpus indexado" in recusa.output
+
+
+def test_risco_cobertura_marca_os_dois_limiares_na_mesma_curva() -> None:
+    a, b = _rodada([True, False, True]), _rodada([True, False, True], min_relevance_score=0.602)
+    svg = desenhar_risco_cobertura(a, b)
+
+    assert svg is not None
+    assert svg.count("<polyline") == 1
+    assert svg.count("<circle") == 2
+    assert "33,3% em A e 0,0% em B" in svg
+
+    b.manifesto["configuracao"]["min_relevance_score"] = 0.9
+    assert "nenhuma resposta em B" in (desenhar_risco_cobertura(a, b) or "")
+
+
+def test_risco_cobertura_sem_evidencia_ou_sem_score() -> None:
+    negativa = {"melhor_score": 0.5, "answerable": False, "metricas": {}}
+    certa = {"melhor_score": 0.9, "answerable": True, "metricas": {"evidencia_completa": 1.0}}
+
+    assert curva_risco_cobertura([negativa, certa | {"metricas": {}}]) == []
+    assert curva_risco_cobertura([certa, negativa | {"melhor_score": None}]) == [(0.9, 0.5, 0.0)]
+
+
+@pytest.mark.parametrize("manifesto", [{}, {"versao_avaliador": 2}])
+def test_cli_recusa_rodada_antiga_sem_traceback(tmp_path: Path, manifesto: dict[str, Any]) -> None:
+    arquivo = tmp_path / "velha.json"
+    arquivo.write_text(
+        serializar_rodada(Rodada(manifesto=manifesto, resumo={"itens": [{"id": "x"}]})),
+        encoding="utf-8",
+    )
+    saida = CliRunner().invoke(app, ["eval", "comparar", str(arquivo), str(arquivo)])
+
+    assert isinstance(saida.exception, SystemExit)
+    assert "Rode tulioai eval de novo" in " ".join(saida.output.split())
+
+
+def test_nao_sugere_mais_perguntas_quando_a_amostra_basta() -> None:
+    pares = [(0.0, 1.0)] * 100 + [(1.0, 0.0)] * 78 + [(1.0, 1.0)] * 822
+    metrica = comparar_valores("evidencia_completa", [pares])
+
+    assert metrica.veredito == "inconclusivo"
+    assert metrica.perguntas_necessarias is None
+
+
+def test_desfechos_ignoram_abstencao_sem_gabarito_e_mostram_cada_total() -> None:
+    a, b = _rodada([True] * 10, com_llm=False), _rodada([True] * 10, com_llm=True)
+    for i, item in enumerate(a.resumo["itens"]):
+        item["metricas"] = {}
+        item["desfecho"] = "abstencao_indevida" if i < 2 else "sem_gabarito"
+    for item in b.resumo["itens"]:
+        item["metricas"] = {"resposta_correta": 1.0}
+        item["desfecho"] = "correta"
+    comparacao = comparar_rodadas(a, b)
+
+    assert "0 de 0 em A e 10 de 10 em B" in desenhar_desfechos(a, b)
+    assert "| `exata` | sem gabarito | 10/10" in montar_relatorio(comparacao, "r")[0]
+
+
+def test_relatorio_mostra_nome_longo_de_modelo_inteiro() -> None:
+    nomes = [f"sentence-transformers/ms-marco-MiniLM-L-{n}-v2" for n in (6, 12)]
+    a, b = (_rodada([True] * 5, reranker_model=nome) for nome in nomes)
+    texto, _ = montar_relatorio(comparar_rodadas(a, b), "r")
+
+    assert all(nome in texto for nome in nomes)
+    assert "a" * 40 not in texto

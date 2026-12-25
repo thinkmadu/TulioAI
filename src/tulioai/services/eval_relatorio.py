@@ -1,5 +1,6 @@
 """Relatório de uma comparação: texto do terminal, Markdown e gráficos SVG."""
 
+import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from html import escape
@@ -20,6 +21,7 @@ from tulioai.services.eval_service import ROTULOS
 
 _AZUL, _LARANJA, _AQUA, _AMARELO = "#257de0", "#f47230", "#00b894", "#f2a600"
 _FUNDO, _TINTA, _TINTA_FRACA, _GRADE = "#ffffff", "#191919", "#666666", "#e2e2e2"
+_RE_HASH = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _LARGURA = 720
 _LARGURA_CARACTERE = 6.6
 
@@ -149,8 +151,17 @@ def _legenda(itens: Sequence[tuple[str, str]], x: float, y: float) -> list[str]:
 
 
 def _com_gabarito(rodada: Rodada) -> list[dict[str, Any]]:
-    """Perguntas cujo desfecho dá para julgar."""
-    return [i for i in rodada.resumo["itens"] if i["desfecho"] != "sem_gabarito"]
+    """Perguntas cujo desfecho dá para julgar.
+
+    A abstenção numa pergunta sem gabarito também sai: se só os erros dela contassem, o
+    acerto pareceria menor do que é.
+    """
+    return [
+        i
+        for i in rodada.resumo["itens"]
+        if not i["answerable"]
+        or any(i["metricas"].get(m) is not None for m in ("resposta_correta", "evidencia_completa"))
+    ]
 
 
 def desenhar_desfechos(a: Rodada, b: Rodada) -> str:
@@ -196,11 +207,16 @@ def desenhar_desfechos(a: Rodada, b: Rodada) -> str:
                 x += largura
             y += 32
         y += 24
-    certos = [sum(i["desfecho"] in DESFECHOS_CERTOS for i in _com_gabarito(r)) for r in (a, b)]
-    total_geral = len(_com_gabarito(a))
+    julgadas = [_com_gabarito(r) for r in (a, b)]
+    certos = [sum(i["desfecho"] in DESFECHOS_CERTOS for i in itens) for itens in julgadas]
+    totais = [len(itens) for itens in julgadas]
+    if totais[0] == totais[1]:
+        resumo = f"{certos[0]} em A e {certos[1]} em B, de {totais[0]}"
+    else:
+        resumo = f"{certos[0]} de {totais[0]} em A e {certos[1]} de {totais[1]} em B"
     return _svg(
         y - 8,
-        f"Perguntas com desfecho certo: {certos[0]} em A e {certos[1]} em B, de {total_geral}",
+        f"Perguntas com desfecho certo: {resumo}",
         "Número de perguntas por desfecho; azul é sempre o desfecho certo",
         corpo,
     )
@@ -287,7 +303,9 @@ def desenhar_risco_cobertura(a: Rodada, b: Rodada) -> str | None:
     curvas = [curva_risco_cobertura(r.resumo["itens"]) for r in (a, b)]
     if not all(curvas):
         return None
-    iguais = curvas[0] == curvas[1]
+    limiares = [r.manifesto["configuracao"]["min_relevance_score"] for r in (a, b)]
+    mesma_curva = curvas[0] == curvas[1]
+    iguais = mesma_curva and limiares[0] == limiares[1]
     x0, x1, y0, y1 = 64.0, _LARGURA - 40.0, 96.0, 330.0
     teto = max(risco for curva in curvas for _, _, risco in curva)
     teto = min(1.0, max(0.2, -(-teto * 10 // 1) / 10))
@@ -298,7 +316,12 @@ def desenhar_risco_cobertura(a: Rodada, b: Rodada) -> str | None:
     def py(risco: float) -> float:
         return y1 - risco / teto * (y1 - y0)
 
-    nomes = ["A e B (iguais)"] if iguais else ["Rodada A", "Rodada B"]
+    if iguais:
+        nomes = ["A e B (iguais)"]
+    elif mesma_curva:
+        nomes = ["A e B (mesma curva), limiar de A", "Limiar de B"]
+    else:
+        nomes = ["Rodada A", "Rodada B"]
     corpo = _legenda(list(zip(nomes, (_AZUL, _LARANJA), strict=False)), 16, 68)
     for i in range(5):
         risco, cobertura = teto * i / 4, i / 4
@@ -318,14 +341,18 @@ def desenhar_risco_cobertura(a: Rodada, b: Rodada) -> str | None:
             )
         )
     pontos_atuais = []
-    for nome, rodada, curva, cor in zip("AB", (a, b), curvas, (_AZUL, _LARANJA), strict=True):
+    for nome, limiar, curva, cor in zip("AB", limiares, curvas, (_AZUL, _LARANJA), strict=True):
         if iguais and nome == "B":
             break
         pontos = " ".join(f"{px(c):.1f},{py(r):.1f}" for _, c, r in curva)
-        corpo.append(f'<polyline points="{pontos}" fill="none" stroke="{cor}" stroke-width="2"/>')
-        limiar = rodada.manifesto["configuracao"]["min_relevance_score"]
+        if nome == "A" or not mesma_curva:
+            corpo.append(
+                f'<polyline points="{pontos}" fill="none" stroke="{cor}" stroke-width="2"/>'
+            )
         atuais = [(c, r) for score, c, r in curva if score >= limiar]
-        if atuais:
+        if not atuais:
+            pontos_atuais.append(f"nenhuma resposta em {'A e B' if iguais else nome}")
+        else:
             c, r = atuais[-1]
             pontos_atuais.append(f"{_porcento(r)} em {'A e B' if iguais else nome}")
             corpo.append(
@@ -344,7 +371,7 @@ def desenhar_risco_cobertura(a: Rodada, b: Rodada) -> str | None:
     titulo = "Risco no limiar atual: " + " e ".join(pontos_atuais)
     return _svg(
         y1 + 50,
-        titulo if pontos_atuais else "O limiar atual não responde nenhuma pergunta",
+        titulo,
         "Risco: parte das respondidas sem base nas notas ou com evidência incompleta. "
         "Círculo: limiar atual",
         corpo,
@@ -428,7 +455,7 @@ def _valor(valor: Any) -> str:
     if valor is None:
         return "ausente"
     texto = str(valor)
-    return f"`{texto[:12]}`" if len(texto) >= 40 else f"`{texto}`"
+    return f"`{texto[:12]}`" if _RE_HASH.fullmatch(texto) else f"`{texto}`"
 
 
 def _secao_tempos(a: Rodada, b: Rodada) -> list[str]:
