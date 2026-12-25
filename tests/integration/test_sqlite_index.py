@@ -11,7 +11,7 @@ import sqlite_vec
 
 from tulioai.core.entities import Chunk
 from tulioai.ingestion import gerar_chunks, parsear_nota
-from tulioai.services import indexar_base, textos_para_embedding
+from tulioai.services import BaseDivergenteError, indexar_base, textos_para_embedding
 from tulioai.storage import IndiceIncompativelError, SqliteStore
 
 
@@ -331,3 +331,49 @@ def test_nota_sem_chunks_blocos_longos_vetores_invalidos_e_retomada(tmp_path: Pa
         assert (r_ok.adicionadas, r_ok.inalteradas) == (1, 1)
         assert len(emb_ok.textos) == 1 and "gama" in emb_ok.textos[0]
         assert [d.caminho for d in store.search_lexical("gama", k=5)] == ["02.md"]
+
+
+def _criar_base(raiz: Path, *nomes: str) -> Path:
+    raiz.mkdir(parents=True, exist_ok=True)
+    for nome in nomes:
+        (raiz / nome).write_text(f"# {nome}\n\nalfa em {nome}", encoding="utf-8")
+    return raiz
+
+
+def test_indexar_outra_base_ou_pasta_vazia_preserva_indice(tmp_path: Path) -> None:
+    """Trocar de pasta ou apontar para pasta vazia não apaga o índice sem autorização."""
+    base_a = _criar_base(tmp_path / "a", "n1.md", "comum.md")
+    # "comum.md" repete o nome: só a raiz registrada distingue as duas bases.
+    base_b = _criar_base(tmp_path / "b", "comum.md", "outra.md")
+    emb = EmbedderFalso()
+    with SqliteStore(tmp_path / "t.db", "emb-teste", 4) as store:
+        indexar_base(base_a, store, emb, chunk_size=200, chunk_overlap=20)
+        antes = store.listar_indexadas()
+
+        with pytest.raises(BaseDivergenteError, match="--trocar-base"):
+            indexar_base(base_b, store, emb, chunk_size=200, chunk_overlap=20)
+        assert store.listar_indexadas() == antes
+
+        for nota in base_a.iterdir():
+            nota.unlink()
+        with pytest.raises(BaseDivergenteError, match="--trocar-base"):
+            indexar_base(base_a, store, emb, chunk_size=200, chunk_overlap=20)
+        assert store.listar_indexadas() == antes
+
+        r = indexar_base(base_b, store, emb, chunk_size=200, chunk_overlap=20, permitir_troca=True)
+        assert (r.adicionadas, r.inalteradas, r.removidas) == (1, 1, 1)
+        assert set(store.listar_indexadas()) == {"comum.md", "outra.md"}
+
+
+def test_indexar_base_movida_ou_nota_apagada_segue_sem_aviso(tmp_path: Path) -> None:
+    """Mover a pasta inteira e apagar uma nota continuam funcionando sem opção extra."""
+    base = _criar_base(tmp_path / "a", "n1.md", "n2.md")
+    with SqliteStore(tmp_path / "t.db", "emb-teste", 4) as store:
+        indexar_base(base, store, EmbedderFalso(), chunk_size=200, chunk_overlap=20)
+        movida = base.rename(tmp_path / "movida")
+        r = indexar_base(movida, store, EmbedderFalso(), chunk_size=200, chunk_overlap=20)
+        assert (r.inalteradas, r.removidas) == (2, 0)
+
+        (movida / "n1.md").unlink()
+        r = indexar_base(movida, store, EmbedderFalso(), chunk_size=200, chunk_overlap=20)
+        assert (r.inalteradas, r.removidas) == (1, 1)

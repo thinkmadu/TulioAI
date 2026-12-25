@@ -1,5 +1,6 @@
 """Adaptadores HTTP para embeddings e geração de texto no Ollama."""
 
+import ipaddress
 import json
 import math
 from collections.abc import Iterator, Sequence
@@ -20,6 +21,33 @@ class OllamaError(RuntimeError):
 
 class OllamaIndisponivelError(OllamaError):
     """Indica falha de conexão com o servidor Ollama configurado."""
+
+
+def _eh_loopback(host: str) -> bool:
+    """Indica se o host aponta para o próprio computador."""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def criar_cliente_ollama(base_url: str, timeout: httpx.Timeout) -> httpx.Client:
+    """Cria o cliente HTTP do Ollama sem proxy quando o servidor é local.
+
+    O httpx aplica ``HTTP_PROXY`` até a ``127.0.0.1`` se ``NO_PROXY`` não estiver
+    definido, o que mandaria trechos das notas para fora da máquina.
+
+    Args:
+        base_url: URL base do servidor Ollama.
+        timeout: Limites de tempo das requisições.
+
+    Returns:
+        Cliente que só lê proxy do ambiente quando o servidor é remoto.
+    """
+    local = _eh_loopback(httpx.URL(base_url).host)
+    return httpx.Client(base_url=base_url, timeout=timeout, trust_env=not local)
 
 
 def _extrair_erro_corpo(response: httpx.Response) -> str | None:
@@ -102,7 +130,7 @@ class OllamaEmbedder:
         self._modelo = modelo
         self._dimensao = dimensao
         self._client_proprio = client is None
-        self._client = client or httpx.Client(base_url=base_url, timeout=_TIMEOUT_PADRAO)
+        self._client = client or criar_cliente_ollama(base_url, _TIMEOUT_PADRAO)
 
     def __enter__(self) -> Self:
         """Retorna o próprio adaptador ao entrar no gerenciador de contexto.
@@ -235,7 +263,7 @@ class OllamaLLM:
         self._max_tokens = max_tokens
         self._janela = janela
         self._client_proprio = client is None
-        self._client = client or httpx.Client(base_url=base_url, timeout=_TIMEOUT_PADRAO)
+        self._client = client or criar_cliente_ollama(base_url, _TIMEOUT_PADRAO)
 
     def __enter__(self) -> Self:
         """Retorna o próprio adaptador ao entrar no gerenciador de contexto.

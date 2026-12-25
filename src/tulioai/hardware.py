@@ -12,6 +12,7 @@ from pathlib import Path
 
 import httpx
 
+from tulioai.adapters.ollama import criar_cliente_ollama
 from tulioai.config import HardwareProfileName
 
 VRAM_MINIMA_MIB = 4096
@@ -210,7 +211,7 @@ def diagnosticar_ollama(
         Tupla ``(ativo, modelos)``. Retorna ``(False, ())`` em falha de conexão.
     """
     fechar = client is None
-    http = client or httpx.Client(base_url=base_url, timeout=httpx.Timeout(3.0, connect=2.0))
+    http = client or criar_cliente_ollama(base_url, httpx.Timeout(3.0, connect=2.0))
     try:
         resp = http.get("/api/tags")
         if resp.is_error:

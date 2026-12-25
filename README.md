@@ -23,15 +23,15 @@
 
 As notas não saem da sua máquina: os modelos rodam no [Ollama](https://ollama.com), localmente.
 
-> [!WARNING]
-> **Em reconstrução para a v0.2.0.** Já dá para indexar as notas e perguntar pela linha de comando ou por uma página web simples. Faltam o reranker, a validação de citações, o histórico de conversas e a interface completa. O andamento está nas [issues da v0.2.0](https://github.com/thinkmadu/TulioAI/issues).
+> [!NOTE]
+> **Situação (25/12/2026): v0.2.0.** Já funcionam a indexação, a busca com reranker, a conferência de citações e o histórico, pela linha de comando ou por uma página web. A conferência verifica se a nota citada foi recuperada, não se ela sustenta a frase. Faltam os modos de estudo, os mapas de notas e o pacote Docker, que estão nas [issues abertas](https://github.com/thinkmadu/TulioAI/issues).
 
 ## 🚀 Preparar o ambiente
 
 Você precisa do [uv](https://docs.astral.sh/uv/getting-started/installation/), que baixa o Python 3.12 se faltar.
 
 ```bash
-git clone --branch develop https://github.com/thinkmadu/TulioAI.git
+git clone https://github.com/thinkmadu/TulioAI.git
 cd TulioAI
 uv sync --extra dev --extra docs   # cria o .venv com as versões travadas
 uv run pytest                      # roda os testes
@@ -54,6 +54,8 @@ uv run tulioai index                              # indexa só as notas novas ou
 uv run tulioai chat "O que é o formalismo MAD?"   # pergunta única; sem pergunta, abre uma conversa
 uv run tulioai ui                                 # página web em http://localhost:8501
 ```
+
+Cada banco guarda uma pasta de notas. Se você apontar para outra, ou para uma pasta vazia, o `index` para antes de apagar o que já estava indexado; para trocar de propósito, use `uv run tulioai index --trocar-base`.
 
 Num teste com 26 notas de uma disciplina, em CPU, a primeira indexação levou 130 s e a segunda, sem mudanças, menos de 1 s:
 
@@ -105,7 +107,7 @@ uv run pytest
 uv run zensical build --strict --clean
 ```
 
-Os PRs vão para a branch `develop`.
+Os PRs vão para a branch `main`.
 
 ## 📄 Licença
 

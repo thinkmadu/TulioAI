@@ -328,6 +328,24 @@ class SqliteStore:
             )
         conn.execute("DELETE FROM notas WHERE id = ?", (nota_id,))
 
+    def obter_raiz(self) -> str | None:
+        """Devolve a pasta de notas registrada na última indexação.
+
+        Returns:
+            Caminho absoluto da raiz, ou ``None`` em índice novo ou anterior a esse registro.
+        """
+        row = self._conn.execute("SELECT valor FROM meta WHERE chave = 'raiz'").fetchone()
+        return str(row["valor"]) if row is not None else None
+
+    def registrar_raiz(self, raiz: str) -> None:
+        """Registra a pasta de notas que originou o índice.
+
+        Args:
+            raiz: Caminho absoluto da raiz das notas.
+        """
+        with self._transacao() as conn:
+            conn.execute("INSERT OR REPLACE INTO meta (chave, valor) VALUES ('raiz', ?)", (raiz,))
+
     def listar_indexadas(self) -> dict[str, NotaIndexada]:
         """Lista as notas presentes no índice com hash e assinatura.
 

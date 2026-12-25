@@ -1,7 +1,7 @@
 """Serviço de indexação incremental da base de notas."""
 
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +22,10 @@ logger = structlog.get_logger(__name__)
 
 VERSAO_INGESTAO = 1
 _MAX_NOTA_BYTES = 10 * 1024 * 1024
+
+
+class BaseDivergenteError(ValueError):
+    """Indica que indexar a pasta informada apagaria notas de outra base."""
 
 
 @dataclass(frozen=True)
@@ -120,6 +124,26 @@ def _gerar_vetores_em_lotes(
     return agrupados
 
 
+def _conferir_base(
+    raiz: Path,
+    raiz_anterior: str | None,
+    indexadas: Set[str],
+    atuais: Set[str],
+) -> None:
+    """Recusa a indexação que apagaria notas por troca de pasta ou pasta vazia."""
+    removidas = indexadas - atuais
+    if not removidas:
+        return
+    trocou_raiz = raiz_anterior is not None and raiz_anterior != str(raiz.resolve())
+    if trocou_raiz or not indexadas & atuais:
+        origem = f" (última pasta indexada: {raiz_anterior})" if raiz_anterior else ""
+        raise BaseDivergenteError(
+            f"Indexar {raiz} removeria {len(removidas)} de {len(indexadas)} notas do "
+            f"índice{origem}. Confira a pasta; se a troca é intencional, repita com "
+            "--trocar-base. Para manter as duas bases, use um DB_PATH para cada uma."
+        )
+
+
 def indexar_base(
     raiz: Path,
     store: SqliteStore,
@@ -128,6 +152,7 @@ def indexar_base(
     chunk_size: int,
     chunk_overlap: int,
     tamanho_lote: int = 32,
+    permitir_troca: bool = False,
 ) -> ResultadoIndexacao:
     """Sincroniza o diretório de notas Markdown com o índice SQLite.
 
@@ -138,11 +163,13 @@ def indexar_base(
         chunk_size: Tamanho máximo de caracteres por chunk.
         chunk_overlap: Sobreposição de caracteres entre chunks consecutivos.
         tamanho_lote: Quantidade máxima de textos por chamada ao embedder.
+        permitir_troca: Autoriza remover as notas de outra base ou de pasta esvaziada.
 
     Returns:
         Resumo com contagens de notas processadas e falhas de leitura.
 
     Raises:
+        BaseDivergenteError: Se a pasta parecer outra base e a troca não for autorizada.
         ValueError: Se os parâmetros de chunking, lote ou retorno do embedder forem inválidos.
     """
     if isinstance(chunk_size, bool) or chunk_size < 1:
@@ -155,6 +182,9 @@ def indexar_base(
     indexadas = store.listar_indexadas()
     caminhos_rel = listar_notas(raiz)
     atuais = {rel.as_posix() for rel in caminhos_rel}
+    if not permitir_troca:
+        _conferir_base(raiz, store.obter_raiz(), indexadas.keys(), atuais)
+    store.registrar_raiz(str(raiz.resolve()))
     adicionadas = atualizadas = inalteradas = 0
     falhas: list[FalhaIndexacao] = []
     for rel in caminhos_rel:

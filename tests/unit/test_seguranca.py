@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from tulioai.adapters.ollama import OllamaEmbedder, OllamaError
+from tulioai.adapters.ollama import OllamaEmbedder, OllamaError, criar_cliente_ollama
 from tulioai.core.entities import Chunk, Mensagem
 from tulioai.core.rules import MAX_PERGUNTA_CHARS, RegrasDeDominio
 from tulioai.hardware import parsear_nvidia_smi
@@ -103,3 +103,24 @@ def test_sanitizacao_historico_e_limite_pergunta() -> None:
 
     assert RegrasDeDominio.validar_pergunta("a" * MAX_PERGUNTA_CHARS) is True
     assert RegrasDeDominio.validar_pergunta("a" * (MAX_PERGUNTA_CHARS + 1)) is False
+
+
+@pytest.mark.parametrize(
+    ("base_url", "usa_proxy"),
+    [
+        ("http://127.0.0.1:11434", False),
+        ("http://localhost:11434", False),
+        ("http://[::1]:11434", False),
+        ("http://ollama.exemplo:11434", True),
+    ],
+)
+def test_cliente_ollama_local_ignora_proxy_do_ambiente(
+    monkeypatch: pytest.MonkeyPatch, base_url: str, usa_proxy: bool
+) -> None:
+    """Trechos das notas enviados ao Ollama local não passam pelo proxy do sistema."""
+    for nome in ("NO_PROXY", "no_proxy", "ALL_PROXY", "all_proxy", "http_proxy"):
+        monkeypatch.delenv(nome, raising=False)
+    monkeypatch.setenv("HTTP_PROXY", "http://proxy.exemplo:3128")
+    with criar_cliente_ollama(base_url, httpx.Timeout(1.0)) as cliente:
+        transporte = cliente._transport_for_url(httpx.URL(f"{base_url}/api/tags"))
+        assert (transporte is not cliente._transport) is usa_proxy
