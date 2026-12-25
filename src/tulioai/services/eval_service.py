@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Literal, cast, get_args
 
 from tulioai.core.entities import Documento, Mensagem
+from tulioai.services.citacoes import remover_citacoes
 from tulioai.services.rag_service import RagService
 
 EvalCategory = Literal["exata", "semantica", "multi_hop", "seguimento", "sem_resposta"]
@@ -30,6 +31,7 @@ Desfecho = Literal[
 _CATEGORIAS_VALIDAS = get_args(EvalCategory)
 _PARTES_VALIDAS = get_args(EvalParte)
 _RE_NAO_ALFANUMERICO = re.compile(r"[\W_]+")
+_MAX_FORMA_CURTA = 4
 MAX_CARACTERES_TRECHO = 200
 """Teto do trecho de evidência: igual ao ``CHUNK_OVERLAP`` padrão, para caber num chunk."""
 
@@ -389,16 +391,41 @@ def _medir_busca(
     return metricas
 
 
+def contem_fato(texto: str, fato: Fato) -> bool:
+    """Diz se alguma forma do fato aparece no texto, sem casar no meio de outra palavra.
+
+    Forma terminada em número precisa casar o número inteiro ("1" não casa em "1961" nem em
+    "1,5"). Forma com mais de quatro letras aceita sufixo ("ordenad" casa em "ordenadas").
+    """
+    alvo = _preparar_para_fato(texto)
+    return any(
+        re.search(_montar_padrao(_preparar_para_fato(forma)), alvo)
+        for forma in ((fato,) if isinstance(fato, str) else fato)
+    )
+
+
+def _preparar_para_fato(texto: str) -> str:
+    """Normaliza o texto e tira crases, negrito e espaços repetidos."""
+    return " ".join(normalizar_texto(texto).replace("`", "").replace("**", "").split())
+
+
+def _montar_padrao(forma: str) -> str:
+    """Monta a expressão que respeita os limites da palavra ou do número."""
+    inicio = r"(?<!\w)(?<!\d[.,])" if forma[0].isalnum() else ""
+    fim = ""
+    if forma[-1].isdigit():
+        fim = r"(?!\w|[.,]\d)"
+    elif forma[-1].isalpha() and len(forma) <= _MAX_FORMA_CURTA:
+        fim = r"(?!\w)"
+    return inicio + re.escape(forma) + fim
+
+
 def _calcular_cobertura_factual(texto: str, fatos: Sequence[Fato]) -> float | None:
     """Mede a fração de fatos esperados presentes no texto, em qualquer de suas formas."""
     if not fatos:
         return None
-    alvo = normalizar_texto(texto)
-    encontrados = 0
-    for fato in fatos:
-        formas = (fato,) if isinstance(fato, str) else fato
-        encontrados += any(normalizar_texto(forma) in alvo for forma in formas)
-    return encontrados / len(fatos)
+    sem_citacoes = remover_citacoes(texto)
+    return sum(contem_fato(sem_citacoes, fato) for fato in fatos) / len(fatos)
 
 
 def calcular_auroc(positivos: Sequence[float], negativos: Sequence[float]) -> float | None:
