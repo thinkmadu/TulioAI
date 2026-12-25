@@ -42,4 +42,9 @@ Este diretório armazena os conjuntos de referência (*golden sets*) em portugu�
 
 ## Execução
 
-O comando `tulioai eval` será entregue na issue #25 e aceitará tanto `tests/eval/golden_public.jsonl` quanto arquivos locais em `tests/eval/local/golden_ptbr.jsonl`.
+Indexe antes a pasta que o conjunto avalia (`uv run tulioai index`). Sem opções, o comando usa `golden_public.jsonl`:
+
+```bash
+uv run tulioai eval --sem-reranker                                      # conjunto público, só a busca
+uv run tulioai eval --dataset tests/eval/local/golden_ptbr.jsonl        # conjunto local, com reranker
+```

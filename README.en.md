@@ -23,15 +23,15 @@
 
 Your notes never leave your machine: the models run locally in [Ollama](https://ollama.com).
 
-> [!WARNING]
-> **Being rebuilt for v0.2.0.** You can already index your notes and ask questions from the command line or from a simple web page. The reranker, citation validation, conversation history and the full interface are still missing. Progress is tracked in the [v0.2.0 issues](https://github.com/thinkmadu/TulioAI/issues).
+> [!NOTE]
+> **Status (2026-12-25): v0.2.0.** Indexing, search with a reranker, citation checking and conversation history already work, from the command line or from a web page. The check verifies that the cited note was retrieved, not that it supports the sentence. Study modes, note maps and the Docker package are still missing and are tracked in the [open issues](https://github.com/thinkmadu/TulioAI/issues).
 
 ## 🚀 Set up the environment
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads Python 3.12 if it is missing.
 
 ```bash
-git clone --branch develop https://github.com/thinkmadu/TulioAI.git
+git clone https://github.com/thinkmadu/TulioAI.git
 cd TulioAI
 uv sync --extra dev --extra docs   # creates .venv with the locked versions
 uv run pytest                      # runs the tests
@@ -54,6 +54,8 @@ uv run tulioai index                              # indexes only new or changed 
 uv run tulioai chat "O que é o formalismo MAD?"   # single question; without one, opens a conversation
 uv run tulioai ui                                 # web page at http://localhost:8501
 ```
+
+Each database holds one notes folder. If you point to another one, or to an empty folder, `index` stops before deleting what was already indexed; to switch on purpose, use `uv run tulioai index --trocar-base`.
 
 In a test with 26 notes from one course, on CPU, the first indexing took 130 s and the second, with no changes, less than 1 s:
 
@@ -105,7 +107,7 @@ uv run pytest
 uv run zensical build --strict --clean
 ```
 
-PRs target the `develop` branch.
+PRs target the `main` branch.
 
 ## 📄 License
 
