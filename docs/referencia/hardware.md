@@ -1,9 +1,11 @@
 # Hardware e avaliação
 
-Detecção de hardware, seleção segura de perfil, reranker ONNX sem PyTorch e avaliação offline em Python puro.
+Detecção de hardware, seleção segura de perfil, reranker ONNX sem PyTorch e avaliação offline sobre o `RagService`, com registro de cada rodada.
 
 ::: tulioai.hardware
 
 ::: tulioai.adapters.reranker
 
 ::: tulioai.services.eval_service
+
+::: tulioai.services.eval_rodada

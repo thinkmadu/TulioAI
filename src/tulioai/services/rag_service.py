@@ -3,9 +3,10 @@
 import html
 import math
 import re
+import time
 import unicodedata
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from tulioai.config import Settings
@@ -61,6 +62,29 @@ class RespostaStream:
     confianca: float | None
     absteve: bool
     fragmentos: Iterator[str]
+
+
+@dataclass(frozen=True)
+class Recuperacao:
+    """Resultado da busca, antes da geração.
+
+    Attributes:
+        ranqueados: Trechos escolhidos, na ordem de relevância e sem corte de tamanho.
+        selecionados: Trechos que de fato entram no contexto, já no orçamento.
+        fontes: Fontes deduplicadas dos trechos selecionados.
+        confianca: Confiança agregada no intervalo [0.0, 1.0].
+        absteve: ``True`` quando a evidência ficou abaixo do limiar mínimo.
+        melhor_score: Maior score denso encontrado, ou ``None`` sem candidatos.
+        tempos: Segundos gastos em cada etapa executada.
+    """
+
+    ranqueados: list[Documento]
+    selecionados: list[Documento]
+    fontes: list[Fonte]
+    confianca: float
+    absteve: bool
+    melhor_score: float | None
+    tempos: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -332,31 +356,66 @@ class RagService:
         self._settings = settings
         self._reranker = reranker
 
-    def _preparar_consulta(
+    @property
+    def usa_reranker(self) -> bool:
+        """Indica se as consultas passam pela etapa de reranking."""
+        return self._reranker is not None and self._settings.reranker_enabled
+
+    def recuperar(
         self,
         pergunta: str,
         *,
         historico: Sequence[Mensagem] = (),
-    ) -> tuple[list[Documento], list[Fonte], float, bool]:
-        """Valida a pergunta, executa busca híbrida, verifica abstenção e monta fontes."""
+        ignorar_limiar: bool = False,
+    ) -> Recuperacao:
+        """Executa a busca híbrida e escolhe os trechos que iriam ao modelo.
+
+        Args:
+            pergunta: Pergunta formulada pelo usuário.
+            historico: Mensagens anteriores, que disputam espaço com as notas.
+            ignorar_limiar: Segue até a seleção mesmo abaixo do limiar. Serve ao
+                avaliador, para separar erro de busca de erro de abstenção; o campo
+                ``absteve`` continua informando a decisão real.
+
+        Returns:
+            ``Recuperacao`` com trechos, fontes, decisão de abstenção e tempos.
+
+        Raises:
+            ValueError: Se a pergunta for inválida ou a janela de contexto não bastar.
+        """
         if not RegrasDeDominio.validar_pergunta(pergunta):
             raise ValueError("Pergunta inválida ou vazia.")
 
+        cfg = self._settings
+        tempos: dict[str, float] = {}
+        inicio = time.perf_counter()
         vetor = self._embedder.embed_query(pergunta)
-        k = self._settings.top_k_retrieval
-        denso = self._store.search_dense(vetor, k)
-        lexical = self._store.search_lexical(pergunta, k)
+        tempos["embedding"] = time.perf_counter() - inicio
+
+        inicio = time.perf_counter()
+        denso = self._store.search_dense(vetor, cfg.top_k_retrieval)
+        lexical = self._store.search_lexical(pergunta, cfg.top_k_retrieval)
+        tempos["busca"] = time.perf_counter() - inicio
 
         # Busca lexical sozinha casa termos sem medir sentido; exige evidência densa.
         melhor_denso = melhor_score_denso(denso)
-        if not denso or melhor_denso is None or melhor_denso < self._settings.min_relevance_score:
-            return [], [], RegrasDeDominio.calcular_confianca_resposta([]), True
+        absteve = melhor_denso is None or melhor_denso < cfg.min_relevance_score
+        if melhor_denso is None or (absteve and not ignorar_limiar):
+            return Recuperacao(
+                ranqueados=[],
+                selecionados=[],
+                fontes=[],
+                confianca=RegrasDeDominio.calcular_confianca_resposta([]),
+                absteve=True,
+                melhor_score=melhor_denso,
+                tempos=tempos,
+            )
 
-        cfg = self._settings
-        usar_reranker = self._reranker is not None and cfg.reranker_enabled
-        if usar_reranker and self._reranker is not None:
+        if self._reranker is not None and self.usa_reranker:
             fundidos = fundir_rrf([denso, lexical], limite=cfg.top_k_retrieval)
+            inicio = time.perf_counter()
             ranqueados = self._reranker.rerank(pergunta, fundidos, top_k=cfg.top_k_rerank)
+            tempos["reranker"] = time.perf_counter() - inicio
         else:
             ranqueados = fundir_rrf([denso, lexical], limite=cfg.top_k_rerank)
 
@@ -380,18 +439,75 @@ class RagService:
                 f"MAX_NEW_TOKENS + {_TOKENS_RESERVADOS} + histórico."
             )
         selecionados = limitar_ao_orcamento(ranqueados, int(tokens_livres * _CARACTERES_POR_TOKEN))
-        fontes_brutas = [
-            Fonte(
-                caminho=doc.caminho or "",
-                secao=doc.secao,
-                trecho=doc.conteudo[:_TAMANHO_TRECHO],
-                relevancia_score=doc.metadados.get("score_denso"),
+        fontes = RegrasDeDominio.deduplicar_fontes(
+            [
+                Fonte(
+                    caminho=doc.caminho or "",
+                    secao=doc.secao,
+                    trecho=doc.conteudo[:_TAMANHO_TRECHO],
+                    relevancia_score=doc.metadados.get("score_denso"),
+                )
+                for doc in selecionados
+            ]
+        )
+        return Recuperacao(
+            ranqueados=ranqueados,
+            selecionados=selecionados,
+            fontes=fontes,
+            confianca=RegrasDeDominio.calcular_confianca_resposta(fontes),
+            absteve=absteve,
+            melhor_score=melhor_denso,
+            tempos=tempos,
+        )
+
+    def _montar_prompt(
+        self,
+        pergunta: str,
+        selecionados: Sequence[Documento],
+        historico: Sequence[Mensagem],
+    ) -> str:
+        """Ordena os trechos contra o Lost in the Middle e monta a mensagem ao modelo."""
+        return montar_contexto(
+            pergunta,
+            ordenar_anti_lost_in_middle(selecionados),
+            historico=historico,
+            max_history_turns=self._settings.max_history_turns,
+            max_history_tokens=self._settings.max_history_tokens,
+        )
+
+    def gerar_resposta(
+        self,
+        pergunta: str,
+        recuperacao: Recuperacao,
+        *,
+        historico: Sequence[Mensagem] = (),
+    ) -> Resposta:
+        """Gera a resposta a partir de uma busca já feita.
+
+        Args:
+            pergunta: Pergunta formulada pelo usuário.
+            recuperacao: Resultado de ``recuperar`` para a mesma pergunta.
+            historico: Mensagens anteriores opcionais da sessão atual.
+
+        Returns:
+            ``Resposta`` com citações validadas, ou a abstenção padrão.
+        """
+        if recuperacao.absteve:
+            return Resposta(
+                texto=MENSAGEM_ABSTENCAO,
+                fontes=[],
+                confianca=RegrasDeDominio.calcular_confianca_resposta([]),
+                absteve=True,
             )
-            for doc in selecionados
-        ]
-        fontes = RegrasDeDominio.deduplicar_fontes(fontes_brutas)
-        confianca = RegrasDeDominio.calcular_confianca_resposta(fontes)
-        return selecionados, fontes, confianca, False
+        contexto = self._montar_prompt(pergunta, recuperacao.selecionados, historico)
+        texto_bruto = self._llm.gerar(PROMPT_SISTEMA, contexto, think=False)
+        validado = validar_citacoes(texto_bruto, recuperacao.fontes)
+        return Resposta(
+            texto=validado.texto_validado,
+            fontes=recuperacao.fontes,
+            confianca=recuperacao.confianca,
+            absteve=False,
+        )
 
     def responder(
         self,
@@ -414,32 +530,8 @@ class RagService:
         Raises:
             ValueError: Se a pergunta falhar na validação de domínio.
         """
-        selecionados, fontes, confianca, absteve = self._preparar_consulta(
-            pergunta, historico=historico
-        )
-        if absteve:
-            return Resposta(
-                texto=MENSAGEM_ABSTENCAO,
-                fontes=[],
-                confianca=confianca,
-                absteve=True,
-            )
-        ordenados = ordenar_anti_lost_in_middle(selecionados)
-        contexto = montar_contexto(
-            pergunta,
-            ordenados,
-            historico=historico,
-            max_history_turns=self._settings.max_history_turns,
-            max_history_tokens=self._settings.max_history_tokens,
-        )
-        texto_bruto = self._llm.gerar(PROMPT_SISTEMA, contexto, think=False)
-        validado = validar_citacoes(texto_bruto, fontes)
-        return Resposta(
-            texto=validado.texto_validado,
-            fontes=fontes,
-            confianca=confianca,
-            absteve=False,
-        )
+        recuperacao = self.recuperar(pergunta, historico=historico)
+        return self.gerar_resposta(pergunta, recuperacao, historico=historico)
 
     def responder_stream(
         self,
@@ -459,28 +551,18 @@ class RagService:
         Raises:
             ValueError: Se a pergunta falhar na validação de domínio.
         """
-        selecionados, fontes, confianca, absteve = self._preparar_consulta(
-            pergunta, historico=historico
-        )
-        if absteve:
+        recuperacao = self.recuperar(pergunta, historico=historico)
+        if recuperacao.absteve:
             return RespostaStream(
                 fontes=[],
-                confianca=confianca,
+                confianca=recuperacao.confianca,
                 absteve=True,
                 fragmentos=iter([MENSAGEM_ABSTENCAO]),
             )
-        ordenados = ordenar_anti_lost_in_middle(selecionados)
-        contexto = montar_contexto(
-            pergunta,
-            ordenados,
-            historico=historico,
-            max_history_turns=self._settings.max_history_turns,
-            max_history_tokens=self._settings.max_history_tokens,
-        )
-        fragmentos = self._llm.gerar_stream(PROMPT_SISTEMA, contexto, think=False)
+        contexto = self._montar_prompt(pergunta, recuperacao.selecionados, historico)
         return RespostaStream(
-            fontes=fontes,
-            confianca=confianca,
+            fontes=recuperacao.fontes,
+            confianca=recuperacao.confianca,
             absteve=False,
-            fragmentos=fragmentos,
+            fragmentos=self._llm.gerar_stream(PROMPT_SISTEMA, contexto, think=False),
         )
