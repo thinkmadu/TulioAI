@@ -24,7 +24,7 @@
 As notas não saem da sua máquina: os modelos rodam no [Ollama](https://ollama.com), localmente.
 
 > [!NOTE]
-> **Situação (25/12/2026): v0.2.1.** Já funcionam a indexação, a busca com reranker, a conferência de citações e o histórico, pela linha de comando ou por uma página web. A conferência verifica se a nota citada foi recuperada, não se ela sustenta a frase. Faltam os modos de estudo, os mapas de notas e o pacote Docker, que estão nas [issues abertas](https://github.com/thinkmadu/TulioAI/issues).
+> **Situação (25/12/2026): v0.2.1.** Já funcionam a indexação, a busca com reranker, a conferência de citações e o histórico, pela linha de comando ou por uma página web. A conferência verifica se a nota citada foi recuperada, não se ela sustenta a frase. Faltam os modos de estudo, os mapas de notas e o pacote Docker, que estão nas [issues abertas](https://github.com/thinkmadu/TulioAI/issues). <!-- x-release-please-version -->
 
 ## 🚀 Preparar o ambiente
 
