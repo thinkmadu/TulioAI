@@ -61,4 +61,23 @@ tulioai eval --com-llm --saida rodada.json    # gera respostas e grava a rodada
 
 A busca é medida mesmo quando o limiar manda o sistema se abster. Assim, `evidencia_completa` mostra erro de busca, e `abstencao_indevida` mostra erro na decisão. As definições estão na [spec 010](../../docs/specs/010-avaliacao.md).
 
-O arquivo de `--saida` guarda perguntas, respostas e nomes de notas. Rodada feita sobre notas pessoais deve ficar em `tests/eval/local/`.
+O arquivo de `--saida` guarda respostas e nomes de notas. Rodada feita sobre notas pessoais deve ficar em `tests/eval/local/`.
+
+## Comparar duas rodadas
+
+```bash
+tulioai eval --saida a.json                                 # antes da mudança
+tulioai eval --saida b.json                                 # depois da mudança
+tulioai eval comparar a.json b.json --relatorio relatorio.md
+```
+
+O comando compara pergunta a pergunta e dá um veredito para cada métrica principal:
+
+| Veredito | Intervalo da diferença (B menos A) |
+| --- | --- |
+| `equivalente` | Inteiro dentro de 5 pontos para mais ou para menos |
+| `melhorou` | Inteiro acima de zero |
+| `piorou` | Inteiro abaixo de zero |
+| `inconclusivo` | Qualquer outro caso: faltam perguntas para saber |
+
+Rodadas com perguntas, notas ou versão do avaliador diferentes são recusadas. Se mudar mais de uma configuração, o comando avisa que não dá para atribuir a causa.

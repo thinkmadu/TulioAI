@@ -24,9 +24,11 @@ from tulioai.services.eval_rodada import (
 from tulioai.services.eval_service import (
     EvalItem,
     TrechoEsperado,
+    _calcular_cobertura_factual,
     avaliar_conjunto,
     calcular_auroc,
     carregar_golden,
+    contem_fato,
     formatar_relatorio_eval,
 )
 from tulioai.services.rag_service import MENSAGEM_ABSTENCAO, RagService
@@ -466,3 +468,28 @@ def test_fonte_respeita_pasta_e_auroc_conta_busca_vazia() -> None:
     assert [i.metricas.get("recall_fonte") for i in resumo.itens[:2]] == [1.0, 0.0]
     # Dois empates (0,5 cada) e uma respondível sem candidatos, abaixo da negativa.
     assert resumo.metricas["auroc_abstencao"] == pytest.approx(1 / 3)
+
+
+@pytest.mark.parametrize(
+    ("texto", "fato", "esperado"),
+    [
+        ("Foi proposta em 1961.", "1", False),
+        ("O valor é 1,5.", "1", False),
+        ("O valor é 0,5.", "5", False),
+        ("São 5 ou 10 partições.", "5", True),
+        ("Há alguma exceção.", "uma", False),
+        ("As entradas chegam ordenadas.", "ordenad", True),
+        ("O saldo é de **2** `ATP`.", "2 ATP", True),
+        ("Use d.get(k, 0).", "get(", True),
+        ("Custa O(n).", ("linear", "O(n)"), True),
+    ],
+)
+def test_fato_nao_casa_no_meio_de_palavra_ou_numero(
+    texto: str, fato: str | tuple[str, ...], esperado: bool
+) -> None:
+    assert contem_fato(texto, fato) is esperado
+
+
+def test_titulo_na_citacao_nao_conta_como_fato() -> None:
+    texto = "Não sei explicar [bd.md > Índice Hash]."
+    assert _calcular_cobertura_factual(texto, ["Hash"]) == 0.0

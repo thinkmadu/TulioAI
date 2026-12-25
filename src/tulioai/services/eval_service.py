@@ -11,20 +11,33 @@ from pathlib import Path
 from typing import Any, Literal, cast, get_args
 
 from tulioai.core.entities import Documento, Mensagem
+from tulioai.services.citacoes import remover_citacoes
 from tulioai.services.rag_service import RagService
 
 EvalCategory = Literal["exata", "semantica", "multi_hop", "seguimento", "sem_resposta"]
 EvalParte = Literal["desenvolvimento", "teste"]
 Fato = str | tuple[str, ...]
+Desfecho = Literal[
+    "correta",
+    "incompleta",
+    "evidencia_completa",
+    "evidencia_incompleta",
+    "abstencao_indevida",
+    "abstencao_correta",
+    "resposta_indevida",
+    "sem_gabarito",
+]
 
 _CATEGORIAS_VALIDAS = get_args(EvalCategory)
 _PARTES_VALIDAS = get_args(EvalParte)
 _RE_NAO_ALFANUMERICO = re.compile(r"[\W_]+")
+_MAX_FORMA_CURTA = 4
 MAX_CARACTERES_TRECHO = 200
 """Teto do trecho de evidência: igual ao ``CHUNK_OVERLAP`` padrão, para caber num chunk."""
 
 METRICAS_MEDIA = (
     "evidencia_completa",
+    "resposta_correta",
     "evidencia_recall",
     "evidencia_mrr",
     "evidencia_perdida_no_corte",
@@ -88,8 +101,9 @@ class EvalResultadoItem:
         answerable: Se a resposta existe no corpus.
         absteve: Decisão real do sistema, pelo limiar de relevância.
         melhor_score: Maior score denso, usado na curva de abstenção.
+        desfecho: Rótulo único do que aconteceu com a pergunta.
         metricas: Valor de cada métrica; ``None`` quando ela não se aplica.
-        tempos: Segundos por etapa.
+        tempos: Segundos por etapa; ``total`` é a espera de quem perguntou.
         fontes_recuperadas: Notas distintas dos trechos enviados ao modelo.
         chunks: Identificadores dos trechos enviados, na ordem de relevância.
         resposta: Texto gerado, ou ``None`` na medição só de busca.
@@ -100,6 +114,7 @@ class EvalResultadoItem:
     answerable: bool
     absteve: bool
     melhor_score: float | None
+    desfecho: Desfecho
     metricas: dict[str, float | None]
     tempos: dict[str, float]
     fontes_recuperadas: tuple[str, ...]
@@ -376,16 +391,41 @@ def _medir_busca(
     return metricas
 
 
+def contem_fato(texto: str, fato: Fato) -> bool:
+    """Diz se alguma forma do fato aparece no texto, sem casar no meio de outra palavra.
+
+    Forma terminada em número precisa casar o número inteiro ("1" não casa em "1961" nem em
+    "1,5"). Forma com mais de quatro letras aceita sufixo ("ordenad" casa em "ordenadas").
+    """
+    alvo = _preparar_para_fato(texto)
+    return any(
+        re.search(_montar_padrao(_preparar_para_fato(forma)), alvo)
+        for forma in ((fato,) if isinstance(fato, str) else fato)
+    )
+
+
+def _preparar_para_fato(texto: str) -> str:
+    """Normaliza o texto e tira crases, negrito e espaços repetidos."""
+    return " ".join(normalizar_texto(texto).replace("`", "").replace("**", "").split())
+
+
+def _montar_padrao(forma: str) -> str:
+    """Monta a expressão que respeita os limites da palavra ou do número."""
+    inicio = r"(?<!\w)(?<!\d[.,])" if forma[0].isalnum() else ""
+    fim = ""
+    if forma[-1].isdigit():
+        fim = r"(?!\w|[.,]\d)"
+    elif forma[-1].isalpha() and len(forma) <= _MAX_FORMA_CURTA:
+        fim = r"(?!\w)"
+    return inicio + re.escape(forma) + fim
+
+
 def _calcular_cobertura_factual(texto: str, fatos: Sequence[Fato]) -> float | None:
     """Mede a fração de fatos esperados presentes no texto, em qualquer de suas formas."""
     if not fatos:
         return None
-    alvo = normalizar_texto(texto)
-    encontrados = 0
-    for fato in fatos:
-        formas = (fato,) if isinstance(fato, str) else fato
-        encontrados += any(normalizar_texto(forma) in alvo for forma in formas)
-    return encontrados / len(fatos)
+    sem_citacoes = remover_citacoes(texto)
+    return sum(contem_fato(sem_citacoes, fato) for fato in fatos) / len(fatos)
 
 
 def calcular_auroc(positivos: Sequence[float], negativos: Sequence[float]) -> float | None:
@@ -461,6 +501,19 @@ def resumir(resultados: Sequence[EvalResultadoItem]) -> EvalResumo:
     )
 
 
+def _classificar(answerable: bool, absteve: bool, metricas: dict[str, float | None]) -> Desfecho:
+    """Resume a pergunta em um desfecho: pela resposta, se houve geração, ou pela busca."""
+    if not answerable:
+        return "abstencao_correta" if absteve else "resposta_indevida"
+    if absteve:
+        return "abstencao_indevida"
+    if (correta := metricas.get("resposta_correta")) is not None:
+        return "correta" if correta == 1.0 else "incompleta"
+    if (completa := metricas.get("evidencia_completa")) is not None:
+        return "evidencia_completa" if completa == 1.0 else "evidencia_incompleta"
+    return "sem_gabarito"
+
+
 def _avaliar_item(
     item: EvalItem, rag: RagService, *, com_llm: bool, pergunta_autonoma: bool
 ) -> EvalResultadoItem:
@@ -488,9 +541,14 @@ def _avaliar_item(
         if not absteve:
             tempos["geracao"] = time.perf_counter() - inicio
         if item.answerable:
-            metricas["cobertura_factual"] = _calcular_cobertura_factual(
-                "" if absteve else texto, item.expected_facts
-            )
+            cobertura = _calcular_cobertura_factual("" if absteve else texto, item.expected_facts)
+            metricas["cobertura_factual"] = cobertura
+            if cobertura is not None:
+                metricas["resposta_correta"] = float(cobertura == 1.0)
+
+    # Numa abstenção real, o sistema para antes de reordenar: a pessoa não espera por isso.
+    esperados = ("embedding", "busca") if absteve else tuple(tempos)
+    tempos["total"] = sum(tempos.get(etapa, 0.0) for etapa in esperados)
 
     return EvalResultadoItem(
         id=item.id,
@@ -498,6 +556,7 @@ def _avaliar_item(
         answerable=item.answerable,
         absteve=absteve,
         melhor_score=recuperacao.melhor_score,
+        desfecho=_classificar(item.answerable, absteve, metricas),
         metricas=metricas,
         tempos=tempos,
         fontes_recuperadas=tuple(
@@ -544,6 +603,7 @@ def avaliar_conjunto(
 
 ROTULOS = {
     "evidencia_completa": "Evidência completa",
+    "resposta_correta": "Resposta correta",
     "decisao_certa": "Decisão certa",
     "evidencia_recall": "Recall de evidência",
     "evidencia_mrr": "MRR de evidência",

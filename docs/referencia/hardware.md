@@ -9,3 +9,7 @@ Detecção de hardware, seleção segura de perfil, reranker ONNX sem PyTorch e 
 ::: tulioai.services.eval_service
 
 ::: tulioai.services.eval_rodada
+
+::: tulioai.services.eval_comparacao
+
+::: tulioai.services.eval_relatorio

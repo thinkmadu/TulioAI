@@ -188,3 +188,8 @@ def validar_citacoes(
         citacoes_validas=tuple(validas),
         citacoes_invalidas=tuple(invalidas),
     )
+
+
+def remover_citacoes(texto: str) -> str:
+    """Tira as citações, para que o título de uma seção não conte como resposta."""
+    return _RE_CITACAO.sub(" ", texto)
