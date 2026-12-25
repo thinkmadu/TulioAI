@@ -13,5 +13,4 @@ jobs:
       issues: write # etiquetas do pull request de release
       pull-requests: write # abrir e atualizar o pull request de release
     uses: thinkmadu/automacoes/.github/workflows/release-please.yml@main
-    with:
-      release-type: python
+    # sem release-type: a estratégia e o uv.lock estão em release-please-config.json
