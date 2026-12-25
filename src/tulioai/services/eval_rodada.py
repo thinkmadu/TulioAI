@@ -17,6 +17,7 @@ from tulioai.adapters.ollama import criar_cliente_ollama
 from tulioai.config import Settings
 from tulioai.hardware import HardwareInfo
 from tulioai.services.eval_service import EvalResumo
+from tulioai.services.index_service import VERSAO_INGESTAO
 
 VERSAO_AVALIADOR = 2
 """Muda quando o cálculo de alguma métrica muda: rodadas de versões distintas não se comparam."""
@@ -88,7 +89,9 @@ def _consultar_digests(settings: Settings, usar_llm: bool) -> dict[str, str | No
             modelos = client.get("/api/tags").raise_for_status().json().get("models", [])
     except (httpx.HTTPError, ValueError, AttributeError):
         return digests
-    for modelo in modelos:
+    for modelo in modelos if isinstance(modelos, list) else ():
+        if not isinstance(modelo, dict):
+            continue
         nome = str(modelo.get("name", ""))
         for usado in usados:
             if nome in (usado, f"{usado}:latest"):
@@ -126,6 +129,7 @@ def montar_manifesto(
     configuracao: dict[str, Any] = {
         campo: getattr(settings, campo) for campo in _CAMPOS_CONFIGURACAO
     }
+    configuracao["versao_ingestao"] = VERSAO_INGESTAO
     configuracao["usa_reranker"] = usa_reranker
     configuracao["com_llm"] = com_llm
     configuracao["pergunta_autonoma"] = pergunta_autonoma
@@ -175,6 +179,9 @@ def carregar_rodada(caminho: Path) -> Rodada:
         raise FileNotFoundError(f"Rodada não encontrada: {caminho}")
     try:
         bruto = json.loads(caminho.read_text(encoding="utf-8"))
-        return Rodada(manifesto=dict(bruto["manifesto"]), resumo=dict(bruto["resumo"]))
+        manifesto, resumo = bruto["manifesto"], bruto["resumo"]
+        if not isinstance(manifesto, dict) or not isinstance(resumo, dict):
+            raise TypeError("manifesto e resumo devem ser objetos")
+        return Rodada(manifesto=manifesto, resumo=resumo)
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         raise ValueError(f"Arquivo não é uma rodada de avaliação: {caminho}") from exc

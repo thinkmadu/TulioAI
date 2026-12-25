@@ -27,7 +27,7 @@ from tulioai.services.eval_service import (
     carregar_golden,
     formatar_relatorio_eval,
 )
-from tulioai.services.index_service import indexar_base
+from tulioai.services.index_service import indexar_base, montar_assinatura
 from tulioai.services.rag_service import RagService
 from tulioai.storage.sqlite_store import IndiceIncompativelError, SqliteStore
 
@@ -502,7 +502,14 @@ def eval_cmd(
         if not itens:
             raise ValueError("Nenhuma pergunta para avaliar com esse conjunto e essa parte.")
         with criar_store_historico(settings) as store:
-            notas = {caminho: n.sha256 for caminho, n in store.listar_indexadas().items()}
+            indexadas = store.listar_indexadas()
+        assinatura = montar_assinatura(settings.chunk_size, settings.chunk_overlap)
+        if any(n.assinatura != assinatura for n in indexadas.values()):
+            raise ValueError(
+                "O índice foi criado com outro tamanho de chunk ou outra versão. "
+                "Rode: tulioai index"
+            )
+        notas = {caminho: n.sha256 for caminho, n in indexadas.items()}
         with criar_rag(settings) as rag:
             manifesto = montar_manifesto(
                 settings,

@@ -60,6 +60,11 @@ class ResultadoIndexacao:
     falhas: tuple[FalhaIndexacao, ...]
 
 
+def montar_assinatura(chunk_size: int, chunk_overlap: int) -> str:
+    """Identifica os parâmetros de ingestão; nota com outra assinatura é reindexada."""
+    return f"{VERSAO_INGESTAO}:{chunk_size}:{chunk_overlap}"
+
+
 def textos_para_embedding(chunk: Chunk, chunk_size: int) -> list[str]:
     """Gera os textos enviados ao embedder para um chunk.
 
@@ -178,7 +183,7 @@ def indexar_base(
         raise ValueError("chunk_overlap deve estar entre 0 e chunk_size - 1.")
     if isinstance(tamanho_lote, bool) or tamanho_lote < 1:
         raise ValueError("tamanho_lote deve ser um inteiro positivo.")
-    assinatura = f"{VERSAO_INGESTAO}:{chunk_size}:{chunk_overlap}"
+    assinatura = montar_assinatura(chunk_size, chunk_overlap)
     indexadas = store.listar_indexadas()
     caminhos_rel = listar_notas(raiz)
     atuais = {rel.as_posix() for rel in caminhos_rel}

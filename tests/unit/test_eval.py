@@ -5,6 +5,7 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
+import httpx
 import pytest
 from typer.testing import CliRunner
 
@@ -12,6 +13,8 @@ from tulioai import cli
 from tulioai.config import Settings
 from tulioai.core.entities import Documento, Mensagem
 from tulioai.hardware import HardwareInfo
+from tulioai.ingestion import gerar_chunks, parsear_nota
+from tulioai.services import eval_rodada
 from tulioai.services.eval_rodada import (
     carregar_rodada,
     criar_rodada,
@@ -367,9 +370,10 @@ def test_manifesto_sem_caminho_pessoal_e_rodada_ida_e_volta(tmp_path: Path) -> N
     arquivo = tmp_path / "r.json"
     arquivo.write_text(serializar_rodada(rodada), encoding="utf-8")
     assert serializar_rodada(carregar_rodada(arquivo)) == arquivo.read_text(encoding="utf-8")
-    arquivo.write_text("[]", encoding="utf-8")
-    with pytest.raises(ValueError, match="não é uma rodada"):
-        carregar_rodada(arquivo)
+    for invalido in ("[]", '{"manifesto": [], "resumo": [["a", 1]]}'):
+        arquivo.write_text(invalido, encoding="utf-8")
+        with pytest.raises(ValueError, match="não é uma rodada"):
+            carregar_rodada(arquivo)
 
 
 def test_cli_eval_com_dubles_e_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -416,3 +420,49 @@ def test_cli_eval_com_dubles_e_json(monkeypatch: pytest.MonkeyPatch, tmp_path: P
 
     vazio = runner.invoke(cli.app, [*args[:-1], "inexistente"])
     assert vazio.exit_code == 1
+    assert "Nenhuma pergunta" in vazio.output
+
+    with SqliteStore(tmp_path / "idx.db", "embeddinggemma-2", 768) as real:
+        nota = parsear_nota("# T\n\ntexto", "a.md")
+        chunks = gerar_chunks(nota, 1000, 200)
+        real.gravar_nota(nota, chunks, [[[1.0] + [0.0] * 767]], sha256="x", assinatura="1:9:9")
+    defasado = runner.invoke(cli.app, args)
+    assert defasado.exit_code == 1
+    assert "outro tamanho de chunk" in defasado.output
+
+
+@pytest.mark.parametrize(
+    ("corpo", "esperado"),
+    [
+        ({"models": [{"name": "embeddinggemma-2:latest", "digest": "abc"}]}, "abc"),
+        ({"models": None}, None),
+        ({"models": ["x"]}, None),
+    ],
+)
+def test_digests_do_ollama(
+    monkeypatch: pytest.MonkeyPatch, corpo: dict[str, object], esperado: str | None
+) -> None:
+    cliente = httpx.Client(
+        base_url="http://teste",
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json=corpo)),
+    )
+    monkeypatch.setattr(eval_rodada, "criar_cliente_ollama", lambda *_: cliente)
+
+    assert eval_rodada._consultar_digests(Settings(), usar_llm=False) == {
+        "embeddinggemma-2": esperado
+    }
+
+
+def test_fonte_respeita_pasta_e_auroc_conta_busca_vazia() -> None:
+    doc = _doc(1, "redes/resumo.md", 0.9, "o fato")
+    rag, _ = _rag(_StorePorPergunta({"Qual é?": [doc], "Não há?": [doc]}, {}), Settings())
+    certa = _item(id="a", expected_sources=("resumo.md",))
+    errada = _item(id="b", expected_sources=("estatistica/resumo.md",))
+    vazia = _item(id="c", question="Sumiu?")
+    negativa = _item(id="d", category="sem_resposta", question="Não há?", answerable=False)
+
+    resumo = avaliar_conjunto([certa, errada, vazia, negativa], rag)
+
+    assert [i.metricas.get("recall_fonte") for i in resumo.itens[:2]] == [1.0, 0.0]
+    # Dois empates (0,5 cada) e uma respondível sem candidatos, abaixo da negativa.
+    assert resumo.metricas["auroc_abstencao"] == pytest.approx(1 / 3)

@@ -147,12 +147,17 @@ def _normalizar_fonte(caminho: str) -> str:
 
 
 def _fonte_bate(recuperada: str, esperada: str) -> bool:
-    """Verifica correspondência por caminho completo ou nome base do arquivo."""
+    """Verifica correspondência por caminho completo ou pelo final do caminho."""
     rec_norm = _normalizar_fonte(recuperada)
     esp_norm = _normalizar_fonte(esperada)
     if not rec_norm or not esp_norm:
         return False
-    return rec_norm == esp_norm or Path(rec_norm).name == Path(esp_norm).name
+    # A raiz indexada pode ficar acima ou abaixo da usada no gabarito; a pasta, quando dita, vale.
+    return (
+        rec_norm == esp_norm
+        or f"/{rec_norm}".endswith(f"/{esp_norm}")
+        or f"/{esp_norm}".endswith(f"/{rec_norm}")
+    )
 
 
 def _media(valores: Sequence[float | None]) -> float | None:
@@ -391,6 +396,11 @@ def calcular_auroc(positivos: Sequence[float], negativos: Sequence[float]) -> fl
     return pontos / (len(positivos) * len(negativos))
 
 
+def _score_ou_minimo(resultado: EvalResultadoItem) -> float:
+    """Sem candidato denso o sistema sempre se abstém: equivale ao menor score possível."""
+    return -math.inf if resultado.melhor_score is None else resultado.melhor_score
+
+
 def _percentil(valores: Sequence[float], fracao: float) -> float:
     """Percentil pelo método do posto mais próximo."""
     ordenados = sorted(valores)
@@ -411,8 +421,8 @@ def _agregar_metricas(itens: Sequence[EvalResultadoItem]) -> dict[str, float | N
     metricas = {nome: _media([r.metricas.get(nome) for r in itens]) for nome in METRICAS_MEDIA}
     metricas["decisao_certa"] = decisao_certa(itens)
     metricas["auroc_abstencao"] = calcular_auroc(
-        [r.melhor_score for r in itens if r.answerable and r.melhor_score is not None],
-        [r.melhor_score for r in itens if not r.answerable and r.melhor_score is not None],
+        [_score_ou_minimo(r) for r in itens if r.answerable],
+        [_score_ou_minimo(r) for r in itens if not r.answerable],
     )
     return metricas
 
