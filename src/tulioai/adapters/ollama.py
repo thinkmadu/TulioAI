@@ -1,5 +1,6 @@
 """Adaptadores HTTP para embeddings e geração de texto no Ollama."""
 
+import hashlib
 import ipaddress
 import json
 import math
@@ -105,6 +106,21 @@ def _decodificar_objeto_json(texto: str) -> dict[str, Any]:
         raise OllamaError(f"Resposta JSON inválida do Ollama: {exc}") from exc
     if not isinstance(dados, dict):
         raise OllamaError("Resposta inesperada do Ollama: esperado objeto JSON.")
+    return dados
+
+
+def _pedir_chat(client: httpx.Client, payload: dict[str, Any]) -> dict[str, Any]:
+    """Chama ``/api/chat`` sem streaming e devolve o JSON já conferido."""
+    try:
+        response = client.post("/api/chat", json=payload)
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+        raise _erro_conexao(client.base_url, exc) from exc
+    except httpx.HTTPError as exc:
+        raise OllamaError(f"Falha HTTP ao gerar resposta no Ollama: {exc}") from exc
+    _verificar_status(response, payload["model"])
+    dados = _decodificar_objeto_json(response.text)
+    if dados.get("error"):
+        raise OllamaError(f"Erro do Ollama: {dados['error']}")
     return dados
 
 
@@ -322,17 +338,7 @@ class OllamaLLM:
             OllamaError: Se o servidor devolver erro ou resposta malformada.
         """
         payload = self._montar_payload(sistema, usuario, think=think, stream=False)
-        try:
-            response = self._client.post("/api/chat", json=payload)
-        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
-            raise _erro_conexao(self._client.base_url, exc) from exc
-        except httpx.HTTPError as exc:
-            raise OllamaError(f"Falha HTTP ao gerar resposta no Ollama: {exc}") from exc
-
-        _verificar_status(response, self._modelo)
-        dados = _decodificar_objeto_json(response.text)
-        if dados.get("error"):
-            raise OllamaError(f"Erro do Ollama: {dados['error']}")
+        dados = _pedir_chat(self._client, payload)
         mensagem = dados.get("message")
         if isinstance(mensagem, dict) and isinstance(mensagem.get("content"), str):
             return mensagem["content"]
@@ -380,3 +386,106 @@ class OllamaLLM:
             raise _erro_conexao(self._client.base_url, exc) from exc
         except httpx.HTTPError as exc:
             raise OllamaError(f"Falha HTTP durante streaming do Ollama: {exc}") from exc
+
+
+MODELO_JUIZ = "qwen3.5:4b"
+_INSTRUCAO_JUIZ = """\
+Você confere se uma afirmação é sustentada por trechos de notas. Use só os trechos, nunca o que \
+você já sabe.
+Responda "sim" se tudo o que a afirmação diz está nos trechos ou decorre diretamente deles, \
+mesmo com outras palavras.
+Responda "não" se alguma parte falta nos trechos ou os contradiz: um número, um nome, uma causa \
+ou uma negação trocada já basta."""
+_PEDIDO_JUIZ = """\
+Trechos:
+{trechos}
+
+Afirmação: {afirmacao}
+
+Os trechos sustentam a afirmação inteira? Responda só com sim ou não."""
+
+
+class OllamaJuiz:
+    """Estima se trechos de notas sustentam uma afirmação, pela chance de o modelo dizer "sim"."""
+
+    def __init__(
+        self,
+        modelo: str = MODELO_JUIZ,
+        *,
+        janela: int = 8192,
+        base_url: str = _URL_PADRAO,
+        client: httpx.Client | None = None,
+    ) -> None:
+        """Inicializa o juiz.
+
+        Args:
+            modelo: Nome do modelo no Ollama.
+            janela: Tamanho da janela de contexto (``num_ctx``).
+            base_url: URL base do servidor Ollama quando ``client`` não é fornecido.
+            client: Cliente HTTP opcional injetado para testes ou reutilização.
+        """
+        self._modelo = modelo
+        self._janela = janela
+        self._client = client or criar_cliente_ollama(base_url, _TIMEOUT_PADRAO)
+        self._digest: str | None = None
+
+    @property
+    def identidade(self) -> dict[str, str]:
+        """Modelo, digest dos pesos e hash da instrução: juízes diferentes não se comparam.
+
+        Raises:
+            OllamaIndisponivelError: Se o servidor Ollama não responder.
+            OllamaError: Se o modelo não estiver baixado.
+        """
+        digest = self._digest = self._digest or self._consultar_digest()
+        instrucao = hashlib.sha256(f"{_INSTRUCAO_JUIZ}{_PEDIDO_JUIZ}".encode()).hexdigest()
+        return {"modelo": self._modelo, "digest": digest, "instrucao": instrucao[:16]}
+
+    def _consultar_digest(self) -> str:
+        try:
+            response = self._client.get("/api/tags")
+        except httpx.HTTPError as exc:
+            raise _erro_conexao(self._client.base_url, exc) from exc
+        _verificar_status(response, self._modelo)
+        modelos = _decodificar_objeto_json(response.text).get("models") or []
+        digest = next((m["digest"] for m in modelos if m.get("name") == self._modelo), None)
+        if digest is None:
+            raise OllamaError(
+                f"O juiz usa o modelo '{self._modelo}', que não está no Ollama. "
+                f"Baixe com: ollama pull {self._modelo}"
+            )
+        return str(digest)
+
+    def pontuar(self, trechos: Sequence[str], afirmacao: str) -> float:
+        """Devolve de 0 a 1 quanto os trechos, lidos juntos, sustentam a afirmação.
+
+        Raises:
+            OllamaIndisponivelError: Se o servidor Ollama não responder.
+            OllamaError: Se o servidor falhar ou não informar probabilidades.
+        """
+        pedido = _PEDIDO_JUIZ.format(trechos="\n\n".join(trechos), afirmacao=afirmacao)
+        dados = _pedir_chat(
+            self._client,
+            {
+                "model": self._modelo,
+                "messages": [
+                    {"role": "system", "content": _INSTRUCAO_JUIZ},
+                    {"role": "user", "content": pedido},
+                ],
+                "think": False,
+                "stream": False,
+                "logprobs": True,
+                "top_logprobs": 10,
+                "options": {"temperature": 0, "num_predict": 1, "num_ctx": self._janela},
+            },
+        )
+        try:
+            candidatos = dados["logprobs"][0]["top_logprobs"]
+            chances = [(c["token"].strip().lower(), math.exp(c["logprob"])) for c in candidatos]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise OllamaError(
+                "O Ollama não informou as probabilidades que o juiz usa. Atualize o Ollama."
+            ) from exc
+        sim = sum(p for palavra, p in chances if palavra == "sim")
+        nao = sum(p for palavra, p in chances if palavra in ("não", "nao", "n"))
+        return sim / (sim + nao) if sim else 0.0

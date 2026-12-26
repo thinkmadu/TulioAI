@@ -2,7 +2,7 @@
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import numpy as np
@@ -23,6 +23,8 @@ METRICAS_DIAGNOSTICO = (
     "sem_citacao",
     "citacoes_invalidas",
     "afirmacoes_citadas",
+    "afirmacoes_sustentadas",
+    "precisao_citacao",
     "ganho_reescrita",
     "recusa_do_modelo",
     "abstencao_indevida",
@@ -63,6 +65,7 @@ class DiferencaMetrica:
         veredito: Conclusão, ou ``None`` nas métricas de diagnóstico.
         perguntas_necessarias: Estimativa de perguntas para enxergar a margem com
             80% de poder, informada quando o resultado é inconclusivo por falta delas.
+        exige_sustentacao: Se ``resposta_correta`` também cobrou apoio nas notas.
     """
 
     nome: str
@@ -76,6 +79,7 @@ class DiferencaMetrica:
     p_valor: float
     veredito: Veredito | None = None
     perguntas_necessarias: int | None = None
+    exige_sustentacao: bool = False
 
 
 @dataclass(frozen=True)
@@ -101,6 +105,19 @@ class Comparacao:
     melhoraram: tuple[MudancaItem, ...]
 
 
+def _regra_sustentacao(rodada: Rodada) -> dict[str, Any] | None:
+    """Juiz que pesa em ``resposta_correta``, ou ``None`` se ele não foi aprovado."""
+    juiz = rodada.manifesto.get("juiz") or {}
+    return juiz if juiz.get("aprovado") else None
+
+
+def _mesmo_juiz(a: Rodada, b: Rodada) -> bool:
+    """Notas de juízes ou cortes diferentes não se comparam."""
+    campos = ("modelo", "digest", "instrucao", "corte")
+    ja, jb = a.manifesto.get("juiz") or {}, b.manifesto.get("juiz") or {}
+    return all(ja.get(c) == jb.get(c) for c in campos)
+
+
 def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
     """Recusa rodadas de outro avaliador ou com perguntas ou corpus diferentes."""
     ma, mb = a.manifesto, b.manifesto
@@ -121,6 +138,11 @@ def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
             motivos.append(motivo)
     if not motivos and {i["id"] for i in a.resumo["itens"]} != {i["id"] for i in b.resumo["itens"]}:
         motivos.append("perguntas avaliadas")
+    if _regra_sustentacao(a) != _regra_sustentacao(b):
+        raise RodadasIncompativeisError(
+            "Só uma das rodadas exige sustentação em resposta_correta, ou as calibrações são "
+            "diferentes. Rode tulioai eval julgar nas duas com a mesma --calibracao."
+        )
     if motivos:
         raise RodadasIncompativeisError(
             f"As rodadas não são comparáveis: diferem em {', '.join(motivos)}. "
@@ -321,12 +343,17 @@ def comparar_rodadas(a: Rodada, b: Rodada) -> Comparacao:
     mesma_etapa = a.manifesto["configuracao"].get("com_llm") == b.manifesto["configuracao"].get(
         "com_llm"
     )
-    decisao_do_modelo = {"abstencao_indevida", "resposta_indevida"}
+    omitidas = set() if mesma_etapa else {"abstencao_indevida", "resposta_indevida"}
+    if not _mesmo_juiz(a, b):
+        omitidas |= {"afirmacoes_sustentadas", "precisao_citacao"}
+    exige = _regra_sustentacao(a) is not None
     metricas = [
-        comparar_valores(nome, estratos)
+        replace(
+            comparar_valores(nome, estratos),
+            exige_sustentacao=exige and nome == "resposta_correta",
+        )
         for nome in (*METRICAS_PRINCIPAIS, *METRICAS_DIAGNOSTICO)
-        if (mesma_etapa or nome not in decisao_do_modelo)
-        and (estratos := _estratos(nome, pares, so_limiar=not mesma_etapa))
+        if nome not in omitidas and (estratos := _estratos(nome, pares, so_limiar=not mesma_etapa))
     ]
 
     pioraram: list[MudancaItem] = []

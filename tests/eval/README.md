@@ -74,6 +74,8 @@ No fechamento de versão, use `--com-llm --repeticoes 3`: o modelo varia de uma 
 | `sem_citacao` | Respostas sem nenhuma citação válida. |
 | `citacoes_invalidas` | Citações que não apontam para uma nota enviada, inclusive as numéricas, como `[nota 1]`. |
 | `afirmacoes_citadas` | Afirmações que trazem citação válida. |
+| `afirmacoes_sustentadas` | Afirmações apoiadas pelos trechos enviados, segundo o juiz local. |
+| `precisao_citacao` | Afirmações com citação que o próprio trecho citado sustenta. |
 | `ganho_reescrita` | Quanto a busca melhoraria se a pergunta de seguimento viesse completa. |
 
 A recusa é reconhecida por expressões na primeira frase, como “as notas não mencionam”. É uma aproximação: uma recusa escrita de outro jeito conta como resposta.
@@ -81,6 +83,28 @@ A recusa é reconhecida por expressões na primeira frase, como “as notas não
 A busca é medida mesmo quando o limiar manda o sistema se abster. Assim, `evidencia_completa` mostra erro de busca, e `abstencao_indevida` mostra erro na decisão. As definições estão na [spec 010](../../docs/specs/010-avaliacao.md).
 
 O arquivo de `--saida` guarda respostas e nomes de notas. Rodada feita sobre notas pessoais deve ficar em `tests/eval/local/`.
+
+## Conferir se as notas sustentam a resposta
+
+Uma resposta pode trazer o fato certo e, junto, algo que não está nas notas. Um segundo pedido ao modelo local (`qwen3.5:4b`, o juiz) lê os trechos enviados e diz se eles sustentam cada afirmação:
+
+```bash
+tulioai eval julgar rodada.json
+```
+
+Leva cerca de 5 segundos por afirmação sem GPU dedicada. O comando grava as notas na própria rodada e continua de onde parou se for interrompido.
+
+**O juiz erra, então ele só vale depois de calibrado.** Sem isso, a sustentação aparece como indício e não muda nenhum veredito. Para calibrar:
+
+1. `tulioai eval amostrar rodada.json --saida amostra.jsonl` sorteia 120 afirmações.
+2. `tulioai eval rotular amostra.jsonl` mostra uma por vez, sem a nota do juiz. Dá para sair e continuar depois.
+3. `tulioai eval rotular amostra.jsonl --repetir`, **em outro dia**, refaz 20 para medir a sua própria consistência.
+4. `tulioai eval calibrar amostra.jsonl --saida calibracao.json` diz se o juiz foi aprovado.
+5. `tulioai eval julgar rodada.json --calibracao calibracao.json` aplica o resultado, sem pontuar de novo.
+
+A aprovação exige 100 afirmações rotuladas, 40 delas sem apoio, 20 repetições e sensibilidade + especificidade − 1 de pelo menos 0,60. O juiz padrão é também o modelo que escreve as respostas, e pode ser mais tolerante com o próprio texto. A calibração mede esse erro nas afirmações dele; ao comparar modelos geradores diferentes, leia a sustentação com essa ressalva.
+
+Aprovado, `resposta_correta` passa a exigir todos os fatos e nenhuma afirmação sem apoio, e surge o desfecho `sem_sustentacao`.
 
 ## Comparar duas rodadas
 

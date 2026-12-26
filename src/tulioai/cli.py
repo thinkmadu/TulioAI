@@ -17,6 +17,7 @@ from rich.table import Table
 from tulioai.adapters.ollama import OllamaEmbedder, OllamaError, OllamaLLM
 from tulioai.adapters.reranker import FastEmbedReranker
 from tulioai.bootstrap import criar_contexto
+from tulioai.cli_juiz import registrar_comandos_juiz
 from tulioai.config import Settings
 from tulioai.core.entities import Fonte, Mensagem
 from tulioai.hardware import detectar_hardware, selecionar_perfil
@@ -448,6 +449,7 @@ def doctor(
 
 eval_app = typer.Typer(help="Mede a qualidade do sistema e compara rodadas.")
 app.add_typer(eval_app, name="eval")
+registrar_comandos_juiz(eval_app)
 
 
 @eval_app.callback(invoke_without_command=True)

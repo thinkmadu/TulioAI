@@ -27,6 +27,7 @@ Fato = str | tuple[str, ...]
 Desfecho = Literal[
     "correta",
     "incompleta",
+    "sem_sustentacao",
     "evidencia_completa",
     "evidencia_incompleta",
     "abstencao_indevida",
@@ -55,6 +56,8 @@ METRICAS_MEDIA = (
     "sem_citacao",
     "citacoes_invalidas",
     "afirmacoes_citadas",
+    "afirmacoes_sustentadas",
+    "precisao_citacao",
     "ganho_reescrita",
     "recusa_do_modelo",
     "abstencao_indevida",
@@ -530,7 +533,10 @@ def _classificar(answerable: bool, respondeu: bool, metricas: dict[str, float | 
     if not respondeu:
         return "abstencao_indevida"
     if (correta := metricas.get("resposta_correta")) is not None:
-        return "correta" if correta == 1.0 else "incompleta"
+        if correta == 1.0:
+            return "correta"
+        # Todos os fatos e ainda assim errada: o juiz calibrado achou afirmação sem apoio.
+        return "sem_sustentacao" if metricas.get("cobertura_factual") == 1.0 else "incompleta"
     if (completa := metricas.get("evidencia_completa")) is not None:
         return "evidencia_completa" if completa == 1.0 else "evidencia_incompleta"
     return "sem_gabarito"
@@ -734,7 +740,7 @@ def avaliar_conjunto(
 
 ROTULOS = {
     "evidencia_completa": "Evidência completa",
-    "resposta_correta": "Resposta correta",
+    "resposta_correta": "Resposta com todos os fatos",
     "decisao_certa": "Decisão certa",
     "evidencia_recall": "Recall de evidência",
     "evidencia_mrr": "MRR de evidência",
@@ -746,12 +752,16 @@ ROTULOS = {
     "sem_citacao": "Respostas sem citação",
     "citacoes_invalidas": "Citações inválidas",
     "afirmacoes_citadas": "Afirmações com citação",
+    "afirmacoes_sustentadas": "Afirmações sustentadas",
+    "precisao_citacao": "Citações que sustentam a afirmação",
     "ganho_reescrita": "Ganho com pergunta reescrita",
     "recusa_do_modelo": "Recusa do modelo",
     "abstencao_indevida": "Abstenção indevida",
     "resposta_indevida": "Resposta indevida",
     "auroc_abstencao": "AUROC da abstenção",
 }
+ROTULO_SUSTENTADA = "Resposta correta e sustentada"
+"""Nome de ``resposta_correta`` quando um juiz aprovado também cobra apoio nas notas."""
 
 
 def _linha_metricas(metricas: dict[str, float | None]) -> str:

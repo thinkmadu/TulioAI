@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from tulioai.services.eval_calibracao import corrigir_taxa
 from tulioai.services.eval_comparacao import (
     CONFIANCA,
     DESFECHOS_CERTOS,
@@ -17,7 +18,7 @@ from tulioai.services.eval_comparacao import (
     intervalo_wilson,
 )
 from tulioai.services.eval_rodada import Rodada
-from tulioai.services.eval_service import ROTULOS
+from tulioai.services.eval_service import ROTULO_SUSTENTADA, ROTULOS
 
 _AZUL, _LARANJA, _AQUA, _AMARELO = "#257de0", "#f47230", "#00b894", "#f2a600"
 _FUNDO, _TINTA, _TINTA_FRACA, _GRADE = "#ffffff", "#191919", "#666666", "#e2e2e2"
@@ -28,6 +29,7 @@ _LARGURA_CARACTERE = 6.6
 _ROTULOS_DESFECHO = {
     "correta": "Correta",
     "incompleta": "Faltou fato",
+    "sem_sustentacao": "Afirmou sem apoio",
     "evidencia_completa": "Achou tudo",
     "evidencia_incompleta": "Faltou evidência",
     "abstencao_indevida": "Absteve-se sem motivo",
@@ -39,6 +41,7 @@ _CORES_DESFECHO = {
     "correta": _AZUL,
     "evidencia_completa": _AZUL,
     "incompleta": _LARANJA,
+    "sem_sustentacao": _AMARELO,
     "evidencia_incompleta": _LARANJA,
     "abstencao_indevida": _AQUA,
     "sem_gabarito": _AMARELO,
@@ -68,8 +71,10 @@ def _pontos(valor: float, *, sinal: bool = True) -> str:
     return _numero(valor * 100, sinal=sinal)
 
 
-def _rotulo(nome: str) -> str:
-    return ROTULOS.get(nome, nome)
+def _rotulo(metrica: DiferencaMetrica) -> str:
+    if metrica.exige_sustentacao:
+        return ROTULO_SUSTENTADA
+    return ROTULOS.get(metrica.nome, metrica.nome)
 
 
 def _faixa(metrica: DiferencaMetrica) -> str:
@@ -83,7 +88,7 @@ def _principais(comparacao: Comparacao) -> list[DiferencaMetrica]:
 def descrever_veredito(metrica: DiferencaMetrica) -> str:
     """Escreve em uma frase o veredito, a diferença, o intervalo e o tamanho da amostra."""
     frase = (
-        f"{_rotulo(metrica.nome)}: {metrica.veredito} "
+        f"{_rotulo(metrica)}: {metrica.veredito} "
         f"({_porcento(metrica.valor_a)} para {_porcento(metrica.valor_b)}, diferença de "
         f"{_pontos(metrica.diferenca)} pontos, intervalo de {_faixa(metrica)}, "
         f"{metrica.n} perguntas)"
@@ -257,7 +262,7 @@ def desenhar_diferencas(metricas: Sequence[DiferencaMetrica]) -> str:
         marca += passo
     for i, m in enumerate(metricas):
         y = topo + 22 + 44 * i
-        corpo.append(_texto(16, y + 4, _rotulo(m.nome)))
+        corpo.append(_texto(16, y + 4, _rotulo(m)))
         corpo.append(
             _linha(
                 px(m.inferior * 100),
@@ -378,11 +383,11 @@ def desenhar_risco_cobertura(a: Rodada, b: Rodada) -> str | None:
     )
 
 
-def desenhar_qualidade_tempo(a: Rodada, b: Rodada, metrica: str) -> str | None:
+def desenhar_qualidade_tempo(a: Rodada, b: Rodada, metrica: DiferencaMetrica) -> str | None:
     """Qualidade contra tempo mediano por pergunta, um ponto por rodada."""
     casos = []
     for nome, rodada, cor in (("A", a, _AZUL), ("B", b, _LARANJA)):
-        valor = rodada.resumo["metricas"].get(metrica)
+        valor = rodada.resumo["metricas"].get(metrica.nome)
         tempo = rodada.resumo["tempos"].get("total", {}).get("p50")
         if valor is None or tempo is None:
             return None
@@ -524,6 +529,30 @@ def _secao_manifesto(comparacao: Comparacao) -> list[str]:
     ]
 
 
+def _descrever_sustentacao(a: Rodada, b: Rodada) -> list[str]:
+    """Diz se a sustentação foi medida, se pesa no veredito e qual é a taxa corrigida."""
+    juizes = [r.manifesto.get("juiz") or {} for r in (a, b)]
+    if not all(j.get("completo") for j in juizes):
+        return ["A sustentação das afirmações nas notas não foi medida nas duas rodadas."]
+    if not all(j.get("aprovado") for j in juizes):
+        return [
+            "A sustentação foi estimada por um juiz sem calibração aprovada: é indício para "
+            "leitura humana e não entra em nenhum veredito."
+        ]
+    frases = ["`resposta_correta` exige todos os fatos e nenhuma afirmação sem apoio nas notas."]
+    for nome, rodada, juiz in zip("AB", (a, b), juizes, strict=True):
+        calibracao = juiz["calibracao"]
+        if taxa := corrigir_taxa(rodada.resumo["itens"], juiz["corte"], calibracao):
+            valor, inferior, superior = taxa
+            frases.append(
+                f"Afirmações sustentadas em {nome}, já corrigidas pelos erros do juiz: "
+                f"{_porcento(valor)} (de {_porcento(inferior)} a {_porcento(superior)}). O juiz "
+                f"reconhece {_porcento(calibracao['sensibilidade'])} das sustentadas e barra "
+                f"{_porcento(calibracao['especificidade'])} das não sustentadas."
+            )
+    return frases
+
+
 def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[str, str]]:
     """Monta o relatório em Markdown e os gráficos que ele referencia.
 
@@ -569,7 +598,7 @@ def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[st
         ["Métrica", "A", "B", "Diferença", "Intervalo", "p", "n", "Veredito"],
         [
             [
-                _rotulo(m.nome),
+                _rotulo(m),
                 _porcento(m.valor_a),
                 _porcento(m.valor_b),
                 _pontos(m.diferenca),
@@ -606,9 +635,7 @@ def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[st
 
     linhas += ["## Qualidade contra tempo", ""]
     if principais:
-        qualidade = next(
-            (m.nome for m in principais if m.nome == "resposta_correta"), principais[0].nome
-        )
+        qualidade = next((m for m in principais if m.nome == "resposta_correta"), principais[0])
         linhas += imagem(
             "tempo", "Qualidade contra tempo", desenhar_qualidade_tempo(a, b, qualidade)
         )
@@ -620,7 +647,7 @@ def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[st
         "- As conclusões valem para este conjunto de perguntas e estas notas, não para "
         "qualquer base.",
         "- `inconclusivo` não quer dizer igual: quer dizer que a amostra não permite saber.",
-        "- A sustentação das afirmações nas notas ainda não é medida.",
+        *(f"- {frase}" for frase in _descrever_sustentacao(a, b)),
         "",
     ]
     linhas += _secao_manifesto(comparacao)
