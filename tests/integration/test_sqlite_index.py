@@ -8,11 +8,14 @@ from pathlib import Path
 
 import pytest
 import sqlite_vec
+from typer.testing import CliRunner
 
+from tulioai import cli
 from tulioai.core.entities import Chunk
 from tulioai.ingestion import gerar_chunks, parsear_nota
 from tulioai.services import BaseDivergenteError, indexar_base, textos_para_embedding
 from tulioai.storage import IndiceIncompativelError, SqliteStore
+from tulioai.storage.sqlite_store import ler_base_indexada
 
 
 class EmbedderFalso:
@@ -377,3 +380,73 @@ def test_indexar_base_movida_ou_nota_apagada_segue_sem_aviso(tmp_path: Path) -> 
         (movida / "n1.md").unlink()
         r = indexar_base(movida, store, EmbedderFalso(), chunk_size=200, chunk_overlap=20)
         assert (r.inalteradas, r.removidas) == (1, 1)
+
+
+class _EmbedderDaCli:
+    """Substitui o ``OllamaEmbedder`` na CLI, com vetores constantes."""
+
+    def __init__(self, _modelo: str, dimensao: int, **_kwargs: object) -> None:
+        self._dimensao = dimensao
+
+    def __enter__(self) -> "_EmbedderDaCli":
+        return self
+
+    def __exit__(self, *_args: object) -> None:
+        return None
+
+    def embed_documents(self, textos: Sequence[str]) -> list[list[float]]:
+        return [[1.0] * self._dimensao for _ in textos]
+
+
+def test_cli_reconstruir_com_pasta_errada_preserva_indice(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A conferência da pasta vem antes de apagar as tabelas, mesmo com outro modelo."""
+    banco = tmp_path / "t.db"
+    monkeypatch.setenv("DB_PATH", str(banco))
+    monkeypatch.setenv("ATLAS_OUTPUT_PATH", str(tmp_path / "atlas"))
+    monkeypatch.setattr(cli, "OllamaEmbedder", _EmbedderDaCli)
+    base_a = _criar_base(tmp_path / "a", "n1.md", "comum.md")
+    base_b = _criar_base(tmp_path / "b", "comum.md", "outra.md")
+    runner = CliRunner()
+
+    # Sem banco, reconstruir apenas cria o índice.
+    primeira = runner.invoke(cli.app, ["index", "--reconstruir", "--base", str(base_a)])
+    assert primeira.exit_code == 0, primeira.output
+    antes = ler_base_indexada(banco)
+    assert antes == (str(base_a.resolve()), {"n1.md", "comum.md"})
+
+    monkeypatch.setenv("EMBEDDING_MODEL", "outro-modelo")
+    errada = runner.invoke(cli.app, ["index", "--reconstruir", "--base", str(base_b)])
+    assert errada.exit_code == 1
+    assert "--trocar-base" in errada.output
+    assert ler_base_indexada(banco) == antes
+
+    mesma = runner.invoke(cli.app, ["index", "--reconstruir", "--base", str(base_a)])
+    assert mesma.exit_code == 0, mesma.output
+    troca = runner.invoke(
+        cli.app, ["index", "--reconstruir", "--trocar-base", "--base", str(base_b)]
+    )
+    assert troca.exit_code == 0, troca.output
+    assert ler_base_indexada(banco) == (str(base_b.resolve()), {"comum.md", "outra.md"})
+
+
+def test_ler_base_indexada_sem_tabelas(tmp_path: Path) -> None:
+    """Banco vazio ou inexistente não tem base, e a leitura não cria arquivo."""
+    assert ler_base_indexada(tmp_path / "nada.db") == (None, frozenset())
+    assert not (tmp_path / "nada.db").exists()
+    sqlite3.connect(tmp_path / "vazio.db").close()
+    (tmp_path / "vazio.db").touch()
+    assert ler_base_indexada(tmp_path / "vazio.db") == (None, frozenset())
+
+
+def test_cli_registra_em_stderr(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Os eventos do structlog não podem se misturar ao resultado em stdout."""
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "t.db"))
+    monkeypatch.setenv("ATLAS_OUTPUT_PATH", str(tmp_path / "atlas"))
+    monkeypatch.setattr(cli, "OllamaEmbedder", _EmbedderDaCli)
+    base = _criar_base(tmp_path / "a", "n1.md")
+    resultado = CliRunner().invoke(cli.app, ["index", "--base", str(base)])
+    assert resultado.exit_code == 0, resultado.output
+    assert "indice_inicializado" in resultado.stderr
+    assert "indice_inicializado" not in resultado.stdout

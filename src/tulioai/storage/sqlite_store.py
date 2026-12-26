@@ -6,7 +6,7 @@ import os
 import re
 import sqlite3
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager, suppress
+from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -154,6 +154,32 @@ def _linha_para_documento(row: sqlite3.Row, score: float) -> Documento:
         score=score,
         metadados=metadados,
     )
+
+
+def ler_base_indexada(db_path: Path) -> tuple[str | None, frozenset[str]]:
+    """Lê a pasta de origem e os caminhos das notas sem alterar o banco.
+
+    Não confere o modelo de embedding, para servir também a um índice que só pode
+    ser reconstruído.
+
+    Args:
+        db_path: Caminho do arquivo SQLite.
+
+    Returns:
+        Pasta registrada e caminhos indexados; ``(None, frozenset())`` sem banco ou índice.
+    """
+    if not db_path.is_file():
+        return None, frozenset()
+    with closing(sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        tabelas = {
+            str(nome)
+            for (nome,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        if not {"meta", "notas"} <= tabelas:
+            return None, frozenset()
+        raiz = conn.execute("SELECT valor FROM meta WHERE chave = 'raiz'").fetchone()
+        caminhos = frozenset(str(c) for (c,) in conn.execute("SELECT caminho FROM notas"))
+    return (str(raiz[0]) if raiz is not None else None), caminhos
 
 
 class SqliteStore:

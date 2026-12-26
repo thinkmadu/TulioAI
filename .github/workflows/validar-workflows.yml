@@ -2,11 +2,11 @@ name: Validar workflows
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - ".github/**"
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - ".github/**"
 

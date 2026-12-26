@@ -129,13 +129,23 @@ def _gerar_vetores_em_lotes(
     return agrupados
 
 
-def _conferir_base(
+def conferir_base(
     raiz: Path,
     raiz_anterior: str | None,
     indexadas: Set[str],
     atuais: Set[str],
 ) -> None:
-    """Recusa a indexação que apagaria notas por troca de pasta ou pasta vazia."""
+    """Recusa a indexação que apagaria notas por troca de pasta ou pasta vazia.
+
+    Args:
+        raiz: Pasta que será indexada.
+        raiz_anterior: Pasta registrada na última indexação, se houver.
+        indexadas: Caminhos das notas que estão no índice.
+        atuais: Caminhos das notas que existem em ``raiz``.
+
+    Raises:
+        BaseDivergenteError: Se a pasta parecer outra base.
+    """
     removidas = indexadas - atuais
     if not removidas:
         return
@@ -188,7 +198,7 @@ def indexar_base(
     caminhos_rel = listar_notas(raiz)
     atuais = {rel.as_posix() for rel in caminhos_rel}
     if not permitir_troca:
-        _conferir_base(raiz, store.obter_raiz(), indexadas.keys(), atuais)
+        conferir_base(raiz, store.obter_raiz(), indexadas.keys(), atuais)
     store.registrar_raiz(str(raiz.resolve()))
     adicionadas = atualizadas = inalteradas = 0
     falhas: list[FalhaIndexacao] = []
