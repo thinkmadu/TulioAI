@@ -200,12 +200,25 @@ def test_fontes_deduplicadas_e_streaming_com_metadados_previos() -> None:
     assert stream.fontes[0].trecho == "A" * 300
     assert stream.fontes[1].caminho == "redes/udp.md"
     assert stream.confianca is not None and stream.confianca > 0.0
-    assert list(stream.fragmentos) == ["TCP usa ", "três etapas [1]."]
+    assert list(stream.fragmentos) == ["TCP usa ", "três etapas [redes/tcp.md > Handshake]."]
 
     sistema, usuario, think = llm.chamadas[0]
     assert sistema == PROMPT_SISTEMA
     assert think is False
     assert 'caminho="redes/tcp.md"' in usuario
+
+
+def test_citacao_por_numero_segue_a_ordem_do_contexto() -> None:
+    """O número traduzido é o que o modelo viu, que não é a posição em ``fontes``."""
+    denso = [_doc(n, caminho=f"n{n}.md", secao=None, score=0.95 - n / 100) for n in range(1, 6)]
+    llm = _FakeLLM([" ".join(f"Fato [nota {n}]." for n in range(1, 6))])
+    service = RagService(_FakeStore(denso, []), _FakeEmbedder(), llm, Settings())
+
+    resposta = service.responder("Quais são os fatos?")
+
+    vistos = re.findall(r'<nota id="\d+" caminho="([^"]*)"', llm.chamadas[0][1])
+    assert vistos != [fonte.caminho for fonte in resposta.fontes]
+    assert re.findall(r"\[(.*?)\]", resposta.texto) == vistos
 
 
 def test_montar_contexto_neutraliza_injecao_e_preserva_codigo() -> None:

@@ -12,6 +12,7 @@ Verificar citações `[arquivo.md > Seção]` contra as fontes realmente recuper
 | Arquivo | Conteúdo |
 |---|---|
 | `src/tulioai/services/citacoes.py` | `CitacaoResultado`, `ordenar_anti_lost_in_middle`, `formatar_citacao`, `validar_citacoes` |
+| `src/tulioai/services/citacoes_por_numero.py` | `traduzir_citacoes` |
 | `src/tulioai/storage/sqlite_store.py` | `criar_sessao`, `listar_sessoes`, `obter_sessao`, `renomear_sessao`, `remover_sessao`, `adicionar_mensagem`, `listar_mensagens` |
 | `src/tulioai/services/rag_service.py` | Ordenação anti-Lost in the Middle, validação de citações em `responder()`, histórico limitado por turnos/tokens |
 | `src/tulioai/cli.py` | Opções `--sessao` e `--listar-sessoes` em `tulioai chat` e validação de citações pós-stream |
@@ -35,6 +36,14 @@ Verificar citações `[arquivo.md > Seção]` contra as fontes realmente recuper
   - Citação inexistente vira `[<original> (não verificada)]` por padrão, ou é removida quando `remover_invalidas=True` (preservando indentação fora do trecho).
   - Devolve `CitacaoResultado(texto_validado, citacoes_validas, citacoes_invalidas)` com tuplas sem repetição na ordem de aparição.
 
+## Tradução de citações por número
+
+O modelo recebe cada nota como `<nota id="1" caminho="..." secao="...">` e costuma citar pelo `id`. `traduzir_citacoes(fragmentos, fontes)`, em `citacoes_por_numero.py`, troca `[nota 1]`, `[nota id="1" ...]`, `[nota 1 > ...]`, `[notas 1, 2]`, `[1]` e `[1][2]` por `[caminho > seção]` antes da validação.
+
+- O número vem de `numerar_notas`, a mesma função que numera o contexto. Ele segue a ordem do contexto, não a de `fontes`.
+- Ficam como estão: código, link, índice colado a uma palavra (`v[0]`), lista sem a palavra "nota" (`[0, 1]`) e número fora da faixa.
+- No fluxo, só o texto entre `[` e `]` espera, até 400 caracteres; o resto sai na hora.
+
 ## Histórico persistido no SQLite
 
 Reutiliza as tabelas `sessoes` e `mensagens` já criadas em `SqliteStore`, preservadas inclusive quando `reconstruir=True`:
@@ -57,6 +66,7 @@ Reutiliza as tabelas `sessoes` e `mensagens` já criadas em `SqliteStore`, prese
 
 - **CA-1 Anti-Lost in the Middle:** `[d0, d1, d2, d3, d4]` vira `[d0, d2, d4, d3, d1]` sem mutar a entrada; listas de tamanho `<= 2` mantêm a ordem.
 - **CA-2 Citações válidas e inválidas:** citações `[arquivo.md > Seção]` válidas (inclusive segmento de trilha e variação de acento/caixa) permanecem intactas; arquivo ou seção inexistente é sinalizado (ou removido com `remover_invalidas=True`); links `[a.md](a.md)` não são alterados.
+- **CA-2b Citação por número:** `[nota 1]` vira a nota que o modelo viu com `id="1"`, com e sem fluxo e sem depender de onde o fluxo corta o texto; código, link e índice não mudam.
 - **CA-3 Histórico SQLite:** CRUD completo de sessões e mensagens funciona, `remover_sessao` apaga mensagens em cascata, `adicionar_mensagem` deduplica fontes e lança `KeyError` para sessão inexistente, e `reconstruir=True` preserva o histórico.
 - **CA-4 RagService:** contexto respeita ordenação anti-Lost in the Middle, histórico é truncado por turnos/tokens com delimitadores sanitizados e `responder()` sinaliza citações inventadas sem duplicar fontes.
 - **CA-5 CLI:** `tulioai chat --listar-sessoes` e `--sessao ID` operam sem rede com dublês e gravam/recuperam mensagens.

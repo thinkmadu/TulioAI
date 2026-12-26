@@ -6,6 +6,8 @@ Responde perguntas com busca densa e lexical fundidas por RRF, gera a resposta p
 
 ::: tulioai.services.citacoes
 
+::: tulioai.services.citacoes_por_numero
+
 ::: tulioai.adapters.ollama
 
 ::: tulioai.cli
