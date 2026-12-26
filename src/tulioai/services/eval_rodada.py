@@ -41,6 +41,7 @@ _CAMPOS_CONFIGURACAO = (
     "top_k_rerank",
     "rrf_k",
     "peso_lexical",
+    "reescrever_seguimento",
     "min_relevance_score",
     "context_window",
     "max_history_tokens",
@@ -49,8 +50,8 @@ _CAMPOS_CONFIGURACAO = (
     "max_new_tokens",
 )
 
-VALOR_ANTES_DO_CAMPO = {"rrf_k": 60, "peso_lexical": 1.0}
-"""Valor fixo no código antes de virar configuração: rodadas antigas não têm o campo."""
+VALOR_ANTES_DO_CAMPO = {"rrf_k": 60, "peso_lexical": 1.0, "reescrever_seguimento": "desligado"}
+"""Comportamento fixo no código antes de virar configuração: rodadas antigas não têm o campo."""
 
 
 @dataclass(frozen=True)

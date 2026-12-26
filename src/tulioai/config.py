@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ALLOWED_EMBEDDING_DIMS = (128, 256, 512, 768)
+ModoSeguimento = Literal["desligado", "juntar", "reescrever"]
 HardwareProfileName = Literal["auto", "cpu-light", "balanced", "gpu-high", "apple-silicon"]
 
 
@@ -30,6 +31,8 @@ class Settings(BaseSettings):
         top_k_rerank: Quantidade de chunks finais enviados ao LLM.
         rrf_k: Amortecimento da fusão das buscas; menor dá mais peso aos primeiros lugares.
         peso_lexical: Peso da busca lexical na fusão, em relação à densa, que vale 1.
+        reescrever_seguimento: Como buscar uma pergunta que depende da conversa: como foi
+            digitada, junto da pergunta anterior ou reescrita pelo modelo.
         min_relevance_score: Limiar mínimo para responder sem abstenção.
         context_window: Janela de contexto padrão do modelo de linguagem.
         max_history_tokens: Teto aproximado de tokens do histórico no prompt.
@@ -63,6 +66,7 @@ class Settings(BaseSettings):
     top_k_rerank: int = Field(default=5, ge=1)
     rrf_k: int = Field(default=60, ge=1)
     peso_lexical: float = Field(default=1.0, ge=0.0, allow_inf_nan=False)
+    reescrever_seguimento: ModoSeguimento = "desligado"
     min_relevance_score: float = Field(default=0.64, ge=0.0, le=1.0)
 
     context_window: int = Field(default=4096, ge=512)

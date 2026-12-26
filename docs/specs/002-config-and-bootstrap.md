@@ -29,6 +29,7 @@ Centralizar o carregamento e validação de variáveis de ambiente em `tulioai.c
 | `TOP_K_RERANK` | `int` | `5` | `>= 1` e `<= TOP_K_RETRIEVAL` |
 | `RRF_K` | `int` | `60` | `>= 1` |
 | `PESO_LEXICAL` | `float` | `1.0` | `>= 0` e finito |
+| `REESCREVER_SEGUIMENTO` | `Literal["desligado", "juntar", "reescrever"]` | `desligado` | modo da busca com histórico |
 | `MIN_RELEVANCE_SCORE` | `float` | `0.64` | `[0.0, 1.0]` |
 | `CONTEXT_WINDOW` | `int` | `4096` | `>= 512` |
 | `MAX_HISTORY_TOKENS` | `int` | `1000` | `> 0` |

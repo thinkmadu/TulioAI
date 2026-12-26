@@ -144,6 +144,7 @@ class EvalResultadoItem:
         subtipo: Detalhe da categoria, copiado da pergunta.
         grupo: Nota de origem, ou o próprio ``id``: perguntas do mesmo grupo não são
             independentes entre si.
+        consulta: Texto usado na busca, quando difere da pergunta feita.
     """
 
     id: str
@@ -160,6 +161,7 @@ class EvalResultadoItem:
     contexto: tuple[TrechoContexto, ...] = ()
     subtipo: str | None = None
     grupo: str | None = None
+    consulta: str | None = None
 
     @property
     def resposta(self) -> str | None:
@@ -775,7 +777,7 @@ def _avaliar_item(
             tempos["geracao"] = sum(duracoes) / len(duracoes)
 
     # Numa abstenção real, o sistema para antes de reordenar: a pessoa não espera por isso.
-    esperados = ("embedding", "busca") if absteve else tuple(tempos)
+    esperados = ("reescrita", "embedding", "busca") if absteve else tuple(tempos)
     tempos["total"] = sum(tempos.get(etapa, 0.0) for etapa in esperados)
 
     return consolidar_respostas(
@@ -794,6 +796,7 @@ def _avaliar_item(
             chunks=tuple(int(doc.metadados["chunk_id"]) for doc in recuperacao.selecionados),
             respostas=tuple(respostas),
             contexto=_montar_contexto_salvo(recuperacao) if com_llm and not absteve else (),
+            consulta=recuperacao.consulta if recuperacao.consulta != pergunta else None,
             **_origem(item),
         )
     )

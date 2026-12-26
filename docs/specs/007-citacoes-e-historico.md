@@ -44,6 +44,20 @@ O modelo recebe cada nota como `<nota id="1" caminho="..." secao="...">` e costu
 - Ficam como estão: código, link, índice colado a uma palavra (`v[0]`), lista sem a palavra "nota" (`[0, 1]`) e número fora da faixa.
 - No fluxo, só o texto entre `[` e `]` espera, até 400 caracteres; o resto sai na hora.
 
+## Busca com histórico
+
+Uma pergunta como “e quando usar cada uma?” não diz o assunto, e a busca só vê o que foi digitado. `REESCREVER_SEGUIMENTO` escolhe o texto da busca quando há mensagem anterior do usuário:
+
+| Valor | Texto da busca |
+|---|---|
+| `desligado` | A pergunta como foi digitada |
+| `juntar` | A pergunta anterior seguida da atual |
+| `reescrever` | A versão autônoma escrita pelo modelo local |
+
+- A resposta sempre usa a pergunta original e o histórico: o texto reescrito só vai aos buscadores e ao reranker.
+- O histórico enviado à reescrita passa pela mesma sanitização e pelos mesmos tetos do prompt de resposta.
+- Reescrita vazia, com mais de 300 caracteres ou com mais de uma linha é descartada, e vale a pergunta original.
+
 ## Histórico persistido no SQLite
 
 Reutiliza as tabelas `sessoes` e `mensagens` já criadas em `SqliteStore`, preservadas inclusive quando `reconstruir=True`:
@@ -70,3 +84,4 @@ Reutiliza as tabelas `sessoes` e `mensagens` já criadas em `SqliteStore`, prese
 - **CA-3 Histórico SQLite:** CRUD completo de sessões e mensagens funciona, `remover_sessao` apaga mensagens em cascata, `adicionar_mensagem` deduplica fontes e lança `KeyError` para sessão inexistente, e `reconstruir=True` preserva o histórico.
 - **CA-4 RagService:** contexto respeita ordenação anti-Lost in the Middle, histórico é truncado por turnos/tokens com delimitadores sanitizados e `responder()` sinaliza citações inventadas sem duplicar fontes.
 - **CA-5 CLI:** `tulioai chat --listar-sessoes` e `--sessao ID` operam sem rede com dublês e gravam/recuperam mensagens.
+- **CA-6 Busca com histórico:** desligada ou sem histórico, a busca recebe a pergunta digitada; reescrita inválida volta a ela; o prompt da resposta mantém a pergunta original.
