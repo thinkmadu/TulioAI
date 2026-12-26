@@ -8,7 +8,7 @@ Primeira medição completa do TulioAI, feita em 26/12/2026 com o avaliador da [
 - **O maior defeito é recusar demais.** Com o limiar padrão (`MIN_RELEVANCE_SCORE=0.70`), o sistema se cala em 25% das perguntas que as notas respondem.
 - **Baixar o limiar para 0,64 sobe as respostas com todos os fatos de 73,3% para 93,3%.** Nas perguntas liberadas, o próprio modelo recusou 6 das 7 que as notas não respondem.
 - **O reranker melhora a busca, mas custa cerca de 31 segundos por pergunta** no notebook de referência.
-- **As citações são o segundo defeito:** 58% das respostas saem sem nenhuma citação válida.
+- **As citações são o segundo defeito:** 58% das respostas saem sem nenhuma citação válida. Com o `gemma4:e2b`, foram cerca de 11%.
 
 ## O que foi medido
 
@@ -53,7 +53,7 @@ A coluna da direita traz o intervalo de 95% da diferença. Se ele não inclui ze
 
 A última linha é um teste do próprio avaliador: piorar o sistema de propósito precisa aparecer como piora, e apareceu. Ela foi medida sem o reranker.
 
-Relatórios com gráficos: [reranker](https://github.com/thinkmadu/TulioAI/blob/main/tests/eval/resultados/2026-12-26/reranker.md), [limiar](https://github.com/thinkmadu/TulioAI/blob/main/tests/eval/resultados/2026-12-26/limiar.md) e [um trecho](https://github.com/thinkmadu/TulioAI/blob/main/tests/eval/resultados/2026-12-26/um-trecho.md).
+Relatórios com gráficos: [reranker](https://github.com/thinkmadu/TulioAI/blob/main/tests/eval/resultados/2026-12-26/reranker.md), [limiar](https://github.com/thinkmadu/TulioAI/blob/main/tests/eval/resultados/2026-12-26/limiar.md), [um trecho](https://github.com/thinkmadu/TulioAI/blob/main/tests/eval/resultados/2026-12-26/um-trecho.md) e [modelo](https://github.com/thinkmadu/TulioAI/blob/main/tests/eval/resultados/2026-12-26/modelo.md).
 
 ### Limiar de abstenção
 
@@ -78,7 +78,17 @@ A abstenção não muda com ele, porque usa a nota da busca, calculada antes.
 
 ### Modelo gerador (exploratória)
 
-Em medição.
+O `gemma4:e2b` respondeu às mesmas perguntas, com os mesmos trechos.
+
+| Métrica | `qwen3.5:4b` (padrão) | `gemma4:e2b` |
+| --- | --- | --- |
+| Resposta com todos os fatos | 73,3% | 67,5% |
+| Respostas sem citação válida | 57,7% | 11,5% |
+| Tempo de geração (mediana, 79 perguntas) | 34,3 s | 7,9 s |
+
+O `gemma4:e2b` cita melhor e gera mais rápido, em parte porque escreve respostas mais curtas. Em fatos, a diferença de 5,8 pontos ficou `inconclusivo` (intervalo de −12,1 a +0,1): faltam perguntas para saber se ele é mesmo pior. O sinal de alerta está nas perguntas que juntam várias notas (`multi_hop`), em que acertou 18 de 24, contra 23 do `qwen3.5:4b`.
+
+Os tempos consideram só o trecho da medição sem outros programas pesados na máquina. A comparação é exploratória: serve para decidir o que medir a seguir, não para trocar o modelo.
 
 ## Citações e sustentação
 
