@@ -12,7 +12,9 @@ _RE_BLOCO_CODIGO = re.compile(r"(?ms)^[ \t]*(```|~~~).*?(?:^[ \t]*\1[ \t]*$|\Z)"
 _RE_MARCADOR = re.compile(r"^\s*(?:>\s*)*(?:[-*+]\s+|\d+[.)]\s+)?")
 _RE_TITULO_OU_LINHA = re.compile(r"^\s*(?:#{1,6}\s|[-*_]{3,}\s*$|\|?[\s:|-]+\|[\s:|-]*$)")
 # Fim de frase: pontuação seguida de espaço e de começo de frase. "p. ex. x" e "3.5" não quebram.
-_RE_FIM_FRASE = re.compile(r"(?<=[.!?])(?<!\b[A-Za-z]\.)[*_)\"”]*\s+(?=[*_(\"“`]*[A-ZÀ-Ý0-9])")
+_RE_FIM_FRASE = re.compile(
+    r"(?<=[.!?])(?<!\b[A-Za-z]\.)(?<!\b(?:Dr|Sr|ex|Ex|nº|Eq)\.)(?<!\b(?:Dra|Sra|Fig|art)\.)(?<!\bProf\.)[*_)\"”]*\s+(?=[*_(\"“`]*[A-ZÀ-Ý0-9])"
+)
 _RE_PONTO_ANTES_DA_VAGA = re.compile(r"([.!?])((?:[ \t]*\ue000\d+\ue001)+)")
 _RE_VAGA = re.compile(r"\ue000(\d+)\ue001")
 # O modelo às vezes cita pelo número do bloco: "[nota 1]", '[nota id="1"]', "[1]". Vários números

@@ -111,6 +111,11 @@ def test_afirmacoes_ligam_citacao_a_frase_certa() -> None:
         ("Bimodal tem dois picos.", ("media.md > Moda",)),
     ]
     assert dividir_afirmacoes("", FONTES) == ()
+    abreviado = "Segundo o Dr. Silva, ela é útil. Há outras, p. ex. A média."
+    assert [a.texto for a in dividir_afirmacoes(abreviado, FONTES)] == [
+        "Segundo o Dr. Silva, ela é útil.",
+        "Há outras, p. ex. A média.",
+    ]
 
 
 def test_medir_citacoes_por_calculo_manual() -> None:
