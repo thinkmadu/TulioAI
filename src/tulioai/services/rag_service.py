@@ -19,6 +19,7 @@ from tulioai.core.ports import (
 )
 from tulioai.core.rules import RegrasDeDominio
 from tulioai.services.citacoes import ordenar_anti_lost_in_middle, validar_citacoes
+from tulioai.services.citacoes_por_numero import traduzir_citacoes
 
 MENSAGEM_ABSTENCAO = "Não encontrei evidência suficiente nas notas para responder a essa pergunta."
 
@@ -281,6 +282,21 @@ def _formatar_historico(
     return "<historico>\n" + "\n".join(blocos_invertidos) + "\n</historico>\n\n"
 
 
+def numerar_notas(documentos: Sequence[Documento]) -> dict[tuple[str, str | None], int]:
+    """Dá um número a cada par de nota e seção, na ordem da primeira aparição.
+
+    Args:
+        documentos: Documentos na ordem em que aparecem no contexto.
+
+    Returns:
+        Número de cada par ``(caminho, seção)``, a partir de 1.
+    """
+    numeros: dict[tuple[str, str | None], int] = {}
+    for doc in documentos:
+        numeros.setdefault((doc.caminho or "", doc.secao), len(numeros) + 1)
+    return numeros
+
+
 def montar_contexto(
     pergunta: str,
     documentos: Sequence[Documento],
@@ -306,9 +322,9 @@ def montar_contexto(
     linhas = ["<notas>"]
     # Cada nota/seção recebe um identificador local no bloco XML para agrupar chunks
     # da mesma origem; a citação pedida ao modelo usa [caminho > seção].
-    numeros: dict[tuple[str, str | None], int] = {}
+    numeros = numerar_notas(documentos)
     for doc in documentos:
-        indice = numeros.setdefault((doc.caminho or "", doc.secao), len(numeros) + 1)
+        indice = numeros[(doc.caminho or "", doc.secao)]
         caminho = html.escape(doc.caminho or "", quote=True)
         secao = html.escape(doc.secao or "", quote=True)
         conteudo = _sanitizar_marcadores(doc.conteudo)
@@ -465,15 +481,18 @@ class RagService:
         pergunta: str,
         selecionados: Sequence[Documento],
         historico: Sequence[Mensagem],
-    ) -> str:
-        """Ordena os trechos contra o Lost in the Middle e monta a mensagem ao modelo."""
-        return montar_contexto(
+    ) -> tuple[str, list[Fonte]]:
+        """Monta a mensagem ao modelo e lista as notas na ordem em que foram numeradas."""
+        ordenados = ordenar_anti_lost_in_middle(selecionados)
+        numeradas = [Fonte(caminho=c, secao=s) for c, s in numerar_notas(ordenados)]
+        mensagem = montar_contexto(
             pergunta,
-            ordenar_anti_lost_in_middle(selecionados),
+            ordenados,
             historico=historico,
             max_history_turns=self._settings.max_history_turns,
             max_history_tokens=self._settings.max_history_tokens,
         )
+        return mensagem, numeradas
 
     def gerar_resposta(
         self,
@@ -499,9 +518,10 @@ class RagService:
                 confianca=RegrasDeDominio.calcular_confianca_resposta([]),
                 absteve=True,
             )
-        contexto = self._montar_prompt(pergunta, recuperacao.selecionados, historico)
+        contexto, numeradas = self._montar_prompt(pergunta, recuperacao.selecionados, historico)
         texto_bruto = self._llm.gerar(PROMPT_SISTEMA, contexto, think=False)
-        validado = validar_citacoes(texto_bruto, recuperacao.fontes)
+        texto = "".join(traduzir_citacoes([texto_bruto], numeradas))
+        validado = validar_citacoes(texto, recuperacao.fontes)
         return Resposta(
             texto=validado.texto_validado,
             fontes=recuperacao.fontes,
@@ -559,10 +579,12 @@ class RagService:
                 absteve=True,
                 fragmentos=iter([MENSAGEM_ABSTENCAO]),
             )
-        contexto = self._montar_prompt(pergunta, recuperacao.selecionados, historico)
+        contexto, numeradas = self._montar_prompt(pergunta, recuperacao.selecionados, historico)
         return RespostaStream(
             fontes=recuperacao.fontes,
             confianca=recuperacao.confianca,
             absteve=False,
-            fragmentos=self._llm.gerar_stream(PROMPT_SISTEMA, contexto, think=False),
+            fragmentos=traduzir_citacoes(
+                self._llm.gerar_stream(PROMPT_SISTEMA, contexto, think=False), numeradas
+            ),
         )

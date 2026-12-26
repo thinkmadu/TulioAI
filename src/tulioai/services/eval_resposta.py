@@ -8,10 +8,9 @@ from itertools import pairwise
 
 from tulioai.core.entities import Fonte
 from tulioai.services.citacoes import remover_citacoes, substituir_citacoes, validar_citacoes
+from tulioai.services.citacoes_por_numero import MARCADOR_DE_LINHA, RE_CERCA
 
-_MARCADOR = r"^\s*(?:>\s*)*(?:[-*+]\s+|\d+[.)]\s+)?"
-_RE_MARCADOR = re.compile(_MARCADOR)
-_RE_CERCA = re.compile(_MARCADOR + r"(`{3,}|~{3,})(.*)$")
+_RE_MARCADOR = re.compile(MARCADOR_DE_LINHA)
 _RE_SEPARADOR_TABELA = re.compile(r"^(?=[^|]*\|)(?=[^-]*-)[\s:|-]+$")
 _RE_TITULO_OU_LINHA = re.compile(r"^(?:\s*#{1,6}\s|\s*[-*_]{3,}\s*$|(?=[^|]*\|)[\s:|-]+$)")
 # Fim de frase: pontuação seguida de espaço e de começo de frase. "p. ex. x" e "3.5" não quebram.
@@ -108,7 +107,7 @@ def _tirar_blocos_codigo(texto: str) -> str:
     linhas: list[str] = []
     cerca = ""
     for linha in texto.splitlines():
-        achado = _RE_CERCA.match(linha)
+        achado = RE_CERCA.match(linha)
         if cerca:
             if achado and achado[1].startswith(cerca) and not achado[2].strip():
                 cerca = ""

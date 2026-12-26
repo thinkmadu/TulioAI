@@ -74,7 +74,8 @@ def formatar_citacao(fonte: Fonte) -> str:
     Returns:
         Texto formatado da citação.
     """
-    if fonte.secao and fonte.secao.strip():
+    # Colchete na seção quebraria a leitura da citação; o arquivo sozinho continua válido.
+    if fonte.secao and fonte.secao.strip() and not re.search(r"[\[\]\n]", fonte.secao):
         return f"[{fonte.caminho} > {fonte.secao.strip()}]"
     return f"[{fonte.caminho}]"
 
