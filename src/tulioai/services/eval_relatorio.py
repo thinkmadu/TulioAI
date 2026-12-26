@@ -56,6 +56,11 @@ _ETAPAS = {
 }
 
 
+_AVISO_ETAPAS = (
+    "Os desfechos por pergunta não foram comparados: só uma das rodadas gerou respostas."
+)
+
+
 def _numero(valor: float, casas: int = 1, *, sinal: bool = False) -> str:
     """Formata número com vírgula decimal e sinal de menos tipográfico."""
     arredondado = round(valor, casas) + 0.0
@@ -101,12 +106,20 @@ def descrever_veredito(metrica: DiferencaMetrica) -> str:
     return frase + "."
 
 
+def _mesma_etapa(a: Rodada, b: Rodada) -> bool:
+    """Diz se as duas rodadas geraram respostas ou se as duas só buscaram."""
+    com_llm_a, com_llm_b = (r.manifesto["configuracao"].get("com_llm") for r in (a, b))
+    return com_llm_a == com_llm_b
+
+
 def formatar_comparacao(comparacao: Comparacao) -> str:
     """Resume a comparação para o terminal: vereditos, avisos e perguntas que pioraram."""
     linhas = [descrever_veredito(m) for m in _principais(comparacao)]
     if not linhas:
         linhas.append("Nenhuma métrica principal pôde ser comparada nestas rodadas.")
     linhas += [f"Aviso: {aviso}" for aviso in comparacao.avisos]
+    if not _mesma_etapa(comparacao.rodada_a, comparacao.rodada_b):
+        return "\n".join([*linhas, _AVISO_ETAPAS])
     linhas.append(
         f"Perguntas que passaram a errar: {len(comparacao.pioraram)}; "
         f"que passaram a acertar: {len(comparacao.melhoraram)}."
@@ -480,6 +493,8 @@ def _secao_tempos(a: Rodada, b: Rodada) -> list[str]:
 
 def _secao_mudancas(comparacao: Comparacao) -> list[str]:
     linhas = ["## Perguntas que mudaram", ""]
+    if not _mesma_etapa(comparacao.rodada_a, comparacao.rodada_b):
+        return [*linhas, _AVISO_ETAPAS, ""]
     for titulo, mudancas in (
         ("Passaram a errar", comparacao.pioraram),
         ("Passaram a acertar", comparacao.melhoraram),
@@ -611,22 +626,23 @@ def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[st
         ],
     )
 
-    linhas += [
-        "## Por categoria",
-        "",
-        "Desfechos certos e intervalo de Wilson de 95%. "
-        "São poucos casos por linha: serve para achar onde olhar, não para concluir.",
-        "",
-    ]
-    categorias = sorted({i["category"] for i in a.resumo["itens"]})
-    linhas += _tabela(
-        ["Categoria", "A", "B"],
-        [
-            [f"`{c}`"]
-            + [_proporcao([i for i in _com_gabarito(r) if i["category"] == c]) for r in (a, b)]
-            for c in categorias
-        ],
-    )
+    if _mesma_etapa(a, b):
+        linhas += [
+            "## Por categoria",
+            "",
+            "Desfechos certos e intervalo de Wilson de 95%. "
+            "São poucos casos por linha: serve para achar onde olhar, não para concluir.",
+            "",
+        ]
+        categorias = sorted({i["category"] for i in a.resumo["itens"]})
+        linhas += _tabela(
+            ["Categoria", "A", "B"],
+            [
+                [f"`{c}`"]
+                + [_proporcao([i for i in _com_gabarito(r) if i["category"] == c]) for r in (a, b)]
+                for c in categorias
+            ],
+        )
 
     curva = desenhar_risco_cobertura(a, b)
     if curva:

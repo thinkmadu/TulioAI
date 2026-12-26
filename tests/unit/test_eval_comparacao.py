@@ -23,6 +23,7 @@ from tulioai.services.eval_comparacao import (
 from tulioai.services.eval_relatorio import (
     desenhar_desfechos,
     desenhar_risco_cobertura,
+    formatar_comparacao,
     montar_relatorio,
 )
 from tulioai.services.eval_rodada import VERSAO_AVALIADOR, Rodada, serializar_rodada
@@ -284,7 +285,7 @@ def test_nao_sugere_mais_perguntas_quando_a_amostra_basta() -> None:
 
 
 def test_desfechos_ignoram_abstencao_sem_gabarito_e_mostram_cada_total() -> None:
-    a, b = _rodada([True] * 10, com_llm=False), _rodada([True] * 10, com_llm=True)
+    a, b = _rodada([True] * 10, com_llm=True), _rodada([True] * 10, com_llm=True)
     for i, item in enumerate(a.resumo["itens"]):
         item["metricas"] = {}
         item["desfecho"] = "abstencao_indevida" if i < 2 else "sem_gabarito"
@@ -304,3 +305,17 @@ def test_relatorio_mostra_nome_longo_de_modelo_inteiro() -> None:
 
     assert all(nome in texto for nome in nomes)
     assert "a" * 40 not in texto
+
+
+def test_relatorio_nao_compara_desfechos_de_etapas_diferentes() -> None:
+    mesma = comparar_rodadas(_rodada([True] * 10), _rodada([True] * 10))
+    etapas = comparar_rodadas(
+        _rodada([True] * 10, com_llm=False), _rodada([True] * 10, com_llm=True)
+    )
+
+    assert "## Por categoria" in montar_relatorio(mesma, "r")[0]
+    texto = montar_relatorio(etapas, "r")[0]
+    assert "## Por categoria" not in texto
+    assert "Passaram a errar" not in texto
+    assert "só uma das rodadas gerou respostas" in texto
+    assert "passaram a errar" not in formatar_comparacao(etapas)
