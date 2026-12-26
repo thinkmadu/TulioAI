@@ -15,12 +15,12 @@
 <line x1="590.0" y1="66.0" x2="590.0" y2="154.0" stroke="#e2e2e2" />
 <text x="590.0" y="170.0" fill="#666666" text-anchor="middle" >+10</text>
 <text x="16.0" y="92.0" fill="#191919" text-anchor="start" >Evidência completa</text>
-<line x1="343.5" y1="88.0" x2="461.0" y2="88.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<line x1="340.9" y1="88.0" x2="458.6" y2="88.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
 <circle cx="397.5" cy="88.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="604.0" y="86.0" fill="#191919" text-anchor="start" font-weight="600">equivalente</text>
 <text x="604.0" y="101.0" fill="#666666" text-anchor="start" >+0,8 pontos</text>
 <text x="16.0" y="136.0" fill="#191919" text-anchor="start" >Decisão certa</text>
-<line x1="314.8" y1="132.0" x2="445.2" y2="132.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<line x1="315.3" y1="132.0" x2="446.0" y2="132.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
 <circle cx="380.0" cy="132.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="604.0" y="130.0" fill="#191919" text-anchor="start" font-weight="600">equivalente</text>
 <text x="604.0" y="145.0" fill="#666666" text-anchor="start" >0,0 pontos</text>

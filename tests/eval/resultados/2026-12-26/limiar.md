@@ -2,9 +2,9 @@
 
 ## Veredito
 
-- Evidência completa: equivalente (89,2% para 89,2%, diferença de 0,0 pontos, intervalo de −1,7 a +2,3, 120 perguntas).
-- Resposta com todos os fatos: melhorou (73,3% para 93,3%, diferença de +20,0 pontos, intervalo de +11,2 a +28,7, 120 perguntas).
-- Decisão certa: melhorou (80,0% para 90,4%, diferença de +10,4 pontos, intervalo de +4,9 a +15,8, 160 perguntas).
+- Evidência completa: equivalente (89,2% para 89,2%, diferença de 0,0 pontos, intervalo de −2,2 a +2,0, 120 perguntas).
+- Resposta com todos os fatos: melhorou (73,3% para 93,3%, diferença de +20,0 pontos, intervalo de +11,3 a +29,7, 120 perguntas).
+- Decisão certa: melhorou (80,0% para 90,4%, diferença de +10,4 pontos, intervalo de +5,1 a +16,0, 160 perguntas).
 
 O que mudou de A para B:
 
@@ -20,26 +20,27 @@ O que mudou de A para B:
 
 | Métrica | A | B | Diferença | Intervalo | p | n | Veredito |
 |---|---|---|---|---|---|---|---|
-| Evidência completa | 89,2% | 89,2% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | `equivalente` |
-| Resposta com todos os fatos | 73,3% | 93,3% | +20,0 | +11,2 a +28,7 | 0,000 | 120 | `melhorou` |
-| Decisão certa | 80,0% | 90,4% | +10,4 | +4,9 a +15,8 | 0,000 | 160 | `melhorou` |
-| Recall de evidência | 90,8% | 90,8% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
-| MRR de evidência | 87,8% | 87,8% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
-| Evidência perdida no corte | 0,0% | 0,0% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
-| Precisão do contexto | 23,0% | 23,0% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
-| Recall de nota | 97,1% | 97,1% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
-| Cobertura factual | 73,3% | 93,3% | +20,0 | +11,2 a +28,7 | 0,000 | 120 | diagnóstico |
-| Aproveitamento do contexto | 97,6% | 97,6% | 0,0 | −2,5 a +2,5 | 1,000 | 84 | diagnóstico |
-| Respostas sem citação | 57,7% | 57,7% | 0,0 | −2,7 a +2,7 | 1,000 | 104 | diagnóstico |
-| Citações inválidas | 54,3% | 54,3% | 0,0 | −2,9 a +2,2 | 1,000 | 94 | diagnóstico |
-| Afirmações com citação | 20,8% | 20,8% | 0,0 | −2,7 a +2,7 | 1,000 | 104 | diagnóstico |
-| Afirmações sustentadas | 95,2% | 95,2% | 0,0 | −2,7 a +2,7 | 1,000 | 104 | diagnóstico |
-| Citações que sustentam a afirmação | 96,8% | 96,8% | 0,0 | −4,7 a +4,7 | 1,000 | 43 | diagnóstico |
+| Evidência completa | 89,2% | 89,2% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | `equivalente` |
+| Resposta com todos os fatos | 73,3% | 93,3% | +20,0 | +11,3 a +29,7 | 0,000 | 120 | `melhorou` |
+| Decisão certa | 80,0% | 90,4% | +10,4 | +5,1 a +16,0 | 0,000 | 160 | `melhorou` |
+| Recall de evidência | 90,8% | 90,8% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | diagnóstico |
+| MRR de evidência | 87,8% | 87,8% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | diagnóstico |
+| Evidência perdida no corte | 0,0% | 0,0% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | diagnóstico |
+| Precisão do contexto | 23,0% | 23,0% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | diagnóstico |
+| Recall de nota | 97,1% | 97,1% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | diagnóstico |
+| Cobertura factual | 73,3% | 93,3% | +20,0 | +11,3 a +29,7 | 0,000 | 120 | diagnóstico |
+| Aproveitamento do contexto | 97,6% | 97,6% | 0,0 | −3,1 a +2,9 | 1,000 | 84 | diagnóstico |
+| Respostas sem citação | 57,7% | 57,7% | 0,0 | −2,5 a +2,4 | 1,000 | 104 | diagnóstico |
+| Citações inválidas | 54,3% | 54,3% | 0,0 | −2,8 a +2,7 | 1,000 | 94 | diagnóstico |
+| Afirmações com citação | 20,8% | 20,8% | 0,0 | −2,5 a +2,4 | 1,000 | 104 | diagnóstico |
+| Afirmações sustentadas | 95,2% | 95,2% | 0,0 | −2,5 a +2,4 | 1,000 | 104 | diagnóstico |
+| Citações que sustentam a afirmação | 96,8% | 96,8% | 0,0 | −6,0 a +5,9 | 1,000 | 43 | diagnóstico |
 | Ganho com pergunta reescrita | 18,8% | 18,8% | 0,0 | −11,8 a +11,8 | 1,000 | 16 | diagnóstico |
-| Recusa do modelo | 9,6% | 9,6% | 0,0 | −1,8 a +1,8 | 1,000 | 115 | diagnóstico |
-| Abstenção indevida | 25,0% | 4,2% | −20,8 | −30,1 a −11,7 | 0,000 | 120 | diagnóstico |
+| Recusa do modelo | 9,6% | 9,6% | 0,0 | −2,2 a +2,3 | 1,000 | 115 | diagnóstico |
+| Abstenção indevida | 25,0% | 4,2% | −20,8 | −30,6 a −12,0 | 0,000 | 120 | diagnóstico |
 | Resposta indevida | 15,0% | 15,0% | 0,0 | −5,1 a +6,7 | 1,000 | 40 | diagnóstico |
 | Premissa falsa corrigida | 66,7% | 66,7% | 0,0 | −20,2 a +15,2 | 1,000 | 12 | diagnóstico |
+| Pediu esclarecimento | 0,0% | 0,0% | 0,0 | −35,4 a +35,4 | 1,000 | 4 | diagnóstico |
 
 ## Por categoria
 
@@ -112,7 +113,7 @@ Nenhuma.
 
 ## Manifesto
 
-Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 5.
+Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 6.
 
 | Campo | A | B |
 |---|---|---|

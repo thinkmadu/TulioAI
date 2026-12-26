@@ -30,7 +30,7 @@ Configuração: `qwen3.5:4b`, `embeddinggemma-2`, reranker `BAAI/bge-reranker-v2
 | Decisão certa | 80,0% | 90,8% | Média entre responder quando deve e recusar quando deve |
 | Respostas sem citação válida | 57,7% | 13,6% | Entre as respostas dadas |
 
-Os ganhos em fatos (+19,2 pontos, intervalo de +9,3 a +28,5) e em decisão certa (+10,8, intervalo de +4,0 a +17,6) recebem o veredito `melhorou`. **A v0.3.0 trocou o limiar e o formato das citações ao mesmo tempo**, então esta comparação mede o conjunto. O efeito do limiar sozinho está mais abaixo.
+Os ganhos em fatos (+19,2 pontos, intervalo de +9,0 a +29,5) e em decisão certa (+10,8, intervalo de +4,0 a +17,8) recebem o veredito `melhorou`. **A v0.3.0 trocou o limiar e o formato das citações ao mesmo tempo**, então esta comparação mede o conjunto. O efeito do limiar sozinho está mais abaixo.
 
 O que aconteceu em cada tipo de pergunta:
 
@@ -51,14 +51,14 @@ Lemos uma a uma as respostas marcadas como erro:
 
 ## O que cada peça muda
 
-A coluna da direita traz o intervalo da diferença, de 98,3% para compensar o fato de testarmos três métricas de uma vez. Se ele não inclui zero, a mudança é maior do que o acaso explicaria.
+A coluna da direita traz o intervalo da diferença, de 98,3% para compensar o fato de testarmos três métricas de uma vez. O cálculo trata as perguntas sobre a mesma nota como um grupo, porque elas costumam acertar ou errar juntas. Se ele não inclui zero, a mudança é maior do que o acaso explicaria.
 
 | Mudança | Métrica | Antes | Depois | Intervalo da diferença |
 | --- | --- | --- | --- | --- |
-| Ligar o reranker | Evidência completa | 80,8% | 89,2% | +1,1 a +15,7 |
-| Limiar de 0,70 para 0,64 | Resposta com todos os fatos | 73,3% | 93,3% | +11,2 a +28,7 |
-| Limiar de 0,70 para 0,64 | Decisão certa | 80,0% | 90,4% | +4,9 a +15,8 |
-| Enviar 1 trecho em vez de 5 | Evidência completa | 80,8% | 55,8% | −34,4 a −15,5 |
+| Ligar o reranker | Evidência completa | 80,8% | 89,2% | +0,2 a +17,6 |
+| Limiar de 0,70 para 0,64 | Resposta com todos os fatos | 73,3% | 93,3% | +11,3 a +29,7 |
+| Limiar de 0,70 para 0,64 | Decisão certa | 80,0% | 90,4% | +5,1 a +16,0 |
+| Enviar 1 trecho em vez de 5 | Evidência completa | 80,8% | 55,8% | −32,3 a −16,9 |
 
 A última linha é um teste do próprio avaliador: piorar o sistema de propósito precisa aparecer como piora, e apareceu. Ela foi medida sem o reranker.
 
@@ -66,7 +66,7 @@ Relatórios com gráficos: [reranker](https://github.com/thinkmadu/TulioAI/blob/
 
 ### Limiar de abstenção
 
-Antes de chamar o modelo, o sistema compara a nota do melhor trecho com o limiar e recusa se ela for menor. O problema é que essa nota separa mal: perguntas com e sem resposta têm valores parecidos (AUROC de 0,61, em que 0,5 é sorteio).
+Antes de chamar o modelo, o sistema compara a nota do melhor trecho com o limiar e recusa se ela for menor. O problema é que essa nota separa mal: perguntas com e sem resposta têm valores parecidos (AUROC de 0,61, em que 0,5 é sorteio e 1 é separação perfeita). Nas perguntas cujo assunto não está nas notas, ela separa melhor: 0,80. Já uma premissa falsa ou uma frase vaga pode trazer trechos com nota alta, e aí só o modelo consegue perceber o problema.
 
 | Limiar | Respostas com todos os fatos | Abstenção indevida | Resposta indevida |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ O `gemma4:e2b` respondeu às mesmas perguntas, com os mesmos trechos. As duas co
 | Respostas sem citação válida | 57,7% | 11,5% |
 | Tempo de geração (mediana, 79 perguntas) | 34,3 s | 7,9 s |
 
-O `gemma4:e2b` citava melhor e gerou mais rápido, em parte porque escreve respostas mais curtas. Em fatos, a diferença de 5,8 pontos ficou `inconclusivo` (intervalo de −12,1 a +0,1): faltam perguntas para saber se ele é mesmo pior. O sinal de alerta está nas perguntas que juntam várias notas (`multi_hop`), em que acertou 18 de 24, contra 23 do `qwen3.5:4b`.
+O `gemma4:e2b` citava melhor e gerou mais rápido, em parte porque escreve respostas mais curtas. Em fatos, a diferença de 5,8 pontos ficou `inconclusivo` (intervalo de −11,8 a +0,3): faltam perguntas para saber se ele é mesmo pior. O sinal de alerta está nas perguntas que juntam várias notas (`multi_hop`), em que acertou 18 de 24, contra 23 do `qwen3.5:4b`. Um ponto a favor: ele pediu esclarecimento em 4 das 6 frases vagas, e o `qwen3.5:4b`, em nenhuma.
 
 Os tempos consideram só o trecho da medição sem outros programas pesados na máquina. A comparação é exploratória: serve para decidir o que medir a seguir, não para trocar o modelo.
 
