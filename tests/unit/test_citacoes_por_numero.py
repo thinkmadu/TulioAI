@@ -35,6 +35,7 @@ def _traduzir(texto: str) -> str:
         ("Usa [1][2].", f"Usa {TCP}{UDP}."),
         ("Fim [2]", f"Fim {UDP}"),
         ("```py\nv = [1]\n```\nUsa [1].", f"```py\nv = [1]\n```\nUsa {TCP}."),
+        ("Use ``a ` b`` e veja [nota 1].", f"Use ``a ` b`` e veja {TCP}."),
         ("Chame `f()` antes [1].", f"Chame `f()` antes {TCP}."),
     ],
 )
@@ -49,6 +50,10 @@ def test_traduz_numero_da_nota(original: str, esperado: str) -> None:
         "Índice v[0], v[1] e m[1][2].",
         "Intervalo [0, 1] e lista [1, 2].",
         "Código `x = [1]` na linha.",
+        "Crase dupla ``x = [1]`` na linha.",
+        "Comentário [nota 1: conferir amanhã].",
+        "Wikilink [[nota 1]].",
+        "[1]: https://exemplo.org",
         "- ~~~\n  [nota 1]\n  ~~~",
         "Link [1](https://exemplo.org) e [nota 1](a.md).",
         "Fora da faixa [nota 0], [nota 9], [nota 1, 9] e [9].",

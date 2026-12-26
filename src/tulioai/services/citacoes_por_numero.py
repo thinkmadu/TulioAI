@@ -20,7 +20,7 @@ _NUMERO = r"[\"']?\d{1,2}[\"']?"
 # "nota 1", 'nota id="1" caminho="..."', "nota 1 > Seção", "notas 1, 2 e 3".
 _RE_COM_PALAVRA = re.compile(
     rf"notas?\s*(?:id\s*=\s*)?(?P<numeros>{_NUMERO}(?:\s*(?:,|;|\be\b)\s*(?:nota\s*)?{_NUMERO})*)"
-    r"(?:\s*(?:>|&gt;|:|,?\s*(?:caminho|secao|seção)\s*=).*)?",
+    r"(?:\s*(?:>|&gt;|,?\s*(?:caminho|secao|seção)\s*=).*)?",
     re.IGNORECASE,
 )
 _RE_SO_NUMERO = re.compile(r"\d{1,2}")
@@ -30,11 +30,11 @@ def _traduzir(conteudo: str, anterior: str, em_sequencia: bool, fontes: Sequence
     """Devolve a citação por extenso, ou o colchete original se não for citação por número."""
     original = f"[{conteudo}]"
     limpo = conteudo.strip()
+    if anterior == "[":
+        return original  # wikilink
     if achado := _RE_COM_PALAVRA.fullmatch(limpo):
         numeros = [int(n) for n in re.findall(r"\d+", achado["numeros"])]
-    elif _RE_SO_NUMERO.fullmatch(limpo) and (
-        em_sequencia or not re.match(r"[\w)\]\[$\\]", anterior)
-    ):
+    elif _RE_SO_NUMERO.fullmatch(limpo) and (em_sequencia or not re.match(r"[\w)\]$\\]", anterior)):
         # Colado a uma palavra, como em "v[0]", o número é índice.
         numeros = [int(limpo)]
     else:
@@ -59,7 +59,8 @@ def traduzir_citacoes(fragmentos: Iterable[str], fontes: Sequence[Fonte]) -> Ite
         Pedaços do texto traduzido, sem pedaços vazios.
     """
     linha = ""  # texto original da linha atual, para reconhecer código
-    crases = 0
+    crases = 0  # crases seguidas até aqui
+    codigo_aberto = 0  # crases que abriram o código em linha; fecha com a mesma quantidade
     cerca = ""
     pendente = ""  # colchete ainda sem decisão
     anterior = ""  # caractere antes do colchete
@@ -70,7 +71,8 @@ def traduzir_citacoes(fragmentos: Iterable[str], fontes: Sequence[Fonte]) -> Ite
         for c in fragmento:
             if pendente.endswith("]"):
                 traduzido = pendente
-                if c != "(":
+                # "[1](" é link e "[1]:" no começo da linha define um link.
+                if c != "(" and not (c == ":" and linha.strip() == pendente):
                     traduzido = _traduzir(pendente[1:-1], anterior, traduziu_antes, fontes)
                 saida.append(traduzido)
                 traduziu_antes = traduzido != pendente
@@ -80,9 +82,16 @@ def traduzir_citacoes(fragmentos: Iterable[str], fontes: Sequence[Fonte]) -> Ite
                 anterior, pendente = pendente[-1], ""
                 traduziu_antes = False
 
+            if c == "`":
+                crases += 1
+            elif crases:
+                if codigo_aberto in (0, crases):
+                    codigo_aberto = 0 if codigo_aberto else crases
+                crases = 0
+
             if pendente:
                 pendente += c
-            elif c == "[" and not cerca and crases % 2 == 0:
+            elif c == "[" and not cerca and not codigo_aberto:
                 pendente = c
             else:
                 saida.append(c)
@@ -91,10 +100,9 @@ def traduzir_citacoes(fragmentos: Iterable[str], fontes: Sequence[Fonte]) -> Ite
 
             if c == "\n":
                 cerca = _atualizar_cerca(linha, cerca)
-                linha, crases = "", 0
+                linha, codigo_aberto = "", 0
             else:
                 linha += c
-                crases += c == "`"
         if saida:
             yield "".join(saida)
     if pendente:
