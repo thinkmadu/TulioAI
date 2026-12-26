@@ -8,7 +8,7 @@ from tulioai.core.entities import Fonte
 from tulioai.services.citacoes import validar_citacoes
 from tulioai.services.eval_calibracao import Calibracao
 from tulioai.services.eval_resposta import Afirmacao, EvalResposta
-from tulioai.services.eval_rodada import Rodada, criar_rodada, restaurar_itens
+from tulioai.services.eval_rodada import Rodada, criar_rodada, restaurar_itens, usou_sem_notas
 from tulioai.services.eval_service import (
     EvalResultadoItem,
     TrechoContexto,
@@ -116,8 +116,11 @@ def julgar_rodada(
         ao_julgar: Recebe a rodada parcial, as perguntas feitas e o total.
 
     Raises:
-        ValueError: Se a rodada não tiver respostas ou a calibração for de outro juiz.
+        ValueError: Se a rodada não tiver respostas, tiver sido gerada sem as notas ou a
+            calibração for de outro juiz.
     """
+    if usou_sem_notas(rodada):
+        raise ValueError("Rodada gerada com --sem-notas: não há trecho que sustente a resposta.")
     descricao = descrever_juiz(juiz)
     if calibracao is not None and calibracao.juiz != descricao:
         raise ValueError("A calibração é de outro juiz ou de outro corte. Calibre de novo.")

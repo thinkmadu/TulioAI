@@ -158,6 +158,16 @@ def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
         and {i["id"] for i in a.resumo["itens"]} != {i["id"] for i in b.resumo["itens"]}
     ):
         motivos.append("perguntas avaliadas")
+    if _so_uma_sem_notas(a, b):
+        if any(not r.manifesto["configuracao"].get("com_llm") for r in (a, b)):
+            raise RodadasIncompativeisError(
+                "A rodada sem as notas só se compara com uma que gerou respostas (--com-llm)."
+            )
+        if _regra_sustentacao(a) or _regra_sustentacao(b):
+            raise RodadasIncompativeisError(
+                "Uma das rodadas exige sustentação nas notas, e a outra respondeu sem elas. "
+                "Use a rodada de antes de tulioai eval julgar --calibracao."
+            )
     if _regra_sustentacao(a) != _regra_sustentacao(b):
         raise RodadasIncompativeisError(
             "Só uma das rodadas exige sustentação em resposta_correta, ou as calibrações são "
