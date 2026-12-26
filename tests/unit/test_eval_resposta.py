@@ -577,9 +577,9 @@ def test_sem_notas_nao_envia_trecho_e_mede_so_os_fatos() -> None:
 def test_comparar_com_rodada_sem_notas_avisa_e_mede_so_os_fatos(tmp_path: Path) -> None:
     itens = [_item(), _item(id="e2", category="sem_resposta", answerable=False, evidencias=())]
 
-    def rodada(sem_notas: bool):
+    def rodada(sem_notas: bool, com_llm: bool = True):
         rag = _rag(_Store(STORE), _Llm("Uma resposta diferente." if sem_notas else CERTA, CERTA))
-        configuracao = {"com_llm": True, "min_relevance_score": 0.5}
+        configuracao = {"com_llm": com_llm, "min_relevance_score": 0.5}
         manifesto = {
             "versao_avaliador": VERSAO_AVALIADOR,
             "dataset": {"nome": "g.jsonl", "sha256": "x", "parte": None},
@@ -587,7 +587,7 @@ def test_comparar_com_rodada_sem_notas_avisa_e_mede_so_os_fatos(tmp_path: Path) 
             "configuracao": configuracao | ({"sem_notas": True} if sem_notas else {}),
         }
         return criar_rodada(
-            manifesto, avaliar_conjunto(itens, rag, com_llm=True, sem_notas=sem_notas)
+            manifesto, avaliar_conjunto(itens, rag, com_llm=com_llm, sem_notas=sem_notas)
         )
 
     comparacao = comparar_rodadas(rodada(True), rodada(False))
@@ -596,6 +596,12 @@ def test_comparar_com_rodada_sem_notas_avisa_e_mede_so_os_fatos(tmp_path: Path) 
     assert [m.id for m in comparacao.melhoraram] == [itens[0].id]
     assert any("sem as notas" in aviso for aviso in comparacao.avisos)
     assert gravar_relatorio(comparacao, tmp_path / "r.md")
+    with pytest.raises(ValueError, match="--com-llm"):
+        comparar_rodadas(rodada(True), rodada(False, com_llm=False))
+    julgada = rodada(False)
+    julgada.manifesto["juiz"] = {"aprovado": True}
+    with pytest.raises(ValueError, match="exige sustentação"):
+        comparar_rodadas(rodada(True), julgada)
 
 
 def test_remedir_rodada_sem_notas_continua_medindo_so_os_fatos(tmp_path: Path) -> None:
