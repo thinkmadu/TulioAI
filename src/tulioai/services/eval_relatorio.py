@@ -10,7 +10,6 @@ from typing import Any
 from tulioai.services.eval_calibracao import corrigir_taxa
 from tulioai.services.eval_comparacao import (
     CONFIANCA,
-    DESFECHOS_CERTOS,
     MARGEM_EQUIVALENCIA,
     Comparacao,
     DiferencaMetrica,
@@ -18,7 +17,7 @@ from tulioai.services.eval_comparacao import (
     intervalo_wilson,
 )
 from tulioai.services.eval_rodada import Rodada
-from tulioai.services.eval_service import ROTULO_SUSTENTADA, ROTULOS
+from tulioai.services.eval_service import DESFECHOS_CERTOS, ROTULO_SUSTENTADA, ROTULOS
 
 _AZUL, _LARANJA, _AQUA, _AMARELO = "#257de0", "#f47230", "#00b894", "#f2a600"
 _FUNDO, _TINTA, _TINTA_FRACA, _GRADE = "#ffffff", "#191919", "#666666", "#e2e2e2"
@@ -35,6 +34,7 @@ _ROTULOS_DESFECHO = {
     "abstencao_indevida": "Absteve-se sem motivo",
     "sem_gabarito": "Sem gabarito",
     "abstencao_correta": "Absteve-se certo",
+    "premissa_corrigida": "Corrigiu a premissa",
     "resposta_indevida": "Respondeu sem ter base",
 }
 _CORES_DESFECHO = {
@@ -46,6 +46,7 @@ _CORES_DESFECHO = {
     "abstencao_indevida": _AQUA,
     "sem_gabarito": _AMARELO,
     "abstencao_correta": _AZUL,
+    "premissa_corrigida": _AQUA,
     "resposta_indevida": _LARANJA,
 }
 _ETAPAS = {

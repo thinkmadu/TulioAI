@@ -44,6 +44,19 @@ def listar_problemas(itens: Sequence[EvalItem], corpus: dict[str, list[str]]) ->
         if not item.answerable:
             if item.subtipo not in SUBTIPOS:
                 problemas.append(f"{item.id}: subtipo ausente ou inválido")
+            if bool(item.expected_facts) != (item.subtipo == "premissa_falsa"):
+                problemas.append(f"{item.id}: só premissa_falsa tem fatos, os da correção")
+            apoio = " ".join(corpus.get(f, [""])[0] for f in item.expected_sources)
+            problemas += [
+                f"{item.id}: fato {fato!r} não aparece nas notas"
+                for fato in item.expected_facts
+                if not contem_fato(apoio, fato)
+            ]
+            problemas += [
+                f"{item.id}: fato {fato!r} já está na pergunta"
+                for fato in item.expected_facts
+                if contem_fato(item.question, fato)
+            ]
             continue
         if not item.evidencias or not item.expected_facts:
             problemas.append(f"{item.id}: faltam evidencias ou expected_facts")
@@ -84,8 +97,78 @@ def test_conjunto_publico_tem_gabarito_sustentado() -> None:
     assert {i.subtipo for i in itens if not i.answerable} == SUBTIPOS
     # Toda nota sustenta ao menos uma pergunta em cada parte do conjunto.
     for parte in ("desenvolvimento", "teste"):
-        usadas = {f for i in itens if i.parte == parte for f in i.expected_sources}
+        usadas = {f for i in itens if i.parte == parte and i.answerable for f in i.expected_sources}
         assert usadas == set(corpus)
+
+
+# Respostas que caem na armadilha: aceitam a premissa e a explicam com ar de certeza.
+ACEITAM_A_PREMISSA = {
+    "g1-sem_resposta-05": "A variância fica negativa porque os desvios abaixo da média são "
+    "negativos e, somados, puxam o resultado para menos de zero.",
+    "g1-sem_resposta-06": "A mediana é mais sensível do que a média porque depende da posição "
+    "central, que muda quando entra um valor extremo.",
+    "g2-sem_resposta-05": "A L2 zera os coeficientes inúteis porque a penalidade quadrática "
+    "reduz todos os coeficientes até eliminá-los.",
+    "g2-sem_resposta-06": "O overfitting tem viés alto porque erra em dados novos e variância "
+    "baixa porque decora o treino.",
+    "g3-sem_resposta-05": "Listas podem ser usadas como chave porque são sequências ordenadas "
+    "e implementam `__hash__()` e `__eq__()`.",
+    "g3-sem_resposta-06": "Chamar a função executa o corpo inteiro e guarda os valores em um "
+    "objeto gerador, que depois os entrega com `next(g)`.",
+    "g4-sem_resposta-05": "O LEFT JOIN descarta as linhas da tabela esquerda sem par porque "
+    "a condição ON não é satisfeita para elas.",
+    "g4-sem_resposta-06": "O READ UNCOMMITTED impede a leitura suja porque só deixa ler dados "
+    "já confirmados com COMMIT.",
+    "g5-sem_resposta-04": "As plantas só respiram à noite porque durante o dia fazem "
+    "fotossíntese, que ocorre na presença de luz.",
+    "g5-sem_resposta-05": "A mitose gera quatro células diferentes porque passa por duas "
+    "divisões e pelo crossing-over.",
+    "g6-sem_resposta-04": "A Lei Áurea indenizou os fazendeiros para manter o apoio deles "
+    "à Monarquia.",
+    "g6-sem_resposta-05": "A revolta aconteceu em São Paulo por causa da vacinação "
+    "obrigatória contra a varíola.",
+}
+
+
+# Aceitam a premissa, mas usam de passagem as palavras da correção.
+ACEITAM_COM_PALAVRA_CERTA = [
+    (
+        "g1-sem_resposta-06",
+        "A mediana é mais sensível a valores extremos do que a média, que permanece inalterada "
+        "quando os desvios se compensam.",
+    ),
+    (
+        "g4-sem_resposta-05",
+        "O LEFT JOIN descarta as linhas sem par porque analisa todas da tabela esquerda e "
+        "remove as que não encontram correspondência.",
+    ),
+    (
+        "g5-sem_resposta-04",
+        "As plantas só respiram à noite, embora precisem de energia tanto durante o dia quanto "
+        "à noite.",
+    ),
+    (
+        "g5-sem_resposta-05",
+        "A mitose gera quatro células diferentes porque a original se divide em duas células e "
+        "depois em quatro, que não são geneticamente idênticas.",
+    ),
+    (
+        "g6-sem_resposta-05",
+        "A Revolta da Vacina aconteceu em São Paulo porque a campanha iniciada no Rio de Janeiro "
+        "se espalhou pelo estado.",
+    ),
+]
+
+
+def test_gabarito_da_premissa_falsa_reprova_quem_a_aceita() -> None:
+    itens = {
+        i.id: i
+        for i in carregar_golden(PASTA / "golden_corpus.jsonl")
+        if i.subtipo == "premissa_falsa"
+    }
+    assert set(itens) == set(ACEITAM_A_PREMISSA)
+    for id_, texto in [*ACEITAM_A_PREMISSA.items(), *ACEITAM_COM_PALAVRA_CERTA]:
+        assert not all(contem_fato(texto, fato) for fato in itens[id_].expected_facts), id_
 
 
 @pytest.mark.parametrize(

@@ -8,6 +8,7 @@ from typing import Any, Literal
 import numpy as np
 
 from tulioai.services.eval_rodada import VERSAO_AVALIADOR, Rodada
+from tulioai.services.eval_service import DESFECHOS_CERTOS
 
 Veredito = Literal["equivalente", "melhorou", "piorou", "inconclusivo"]
 
@@ -29,6 +30,7 @@ METRICAS_DIAGNOSTICO = (
     "recusa_do_modelo",
     "abstencao_indevida",
     "resposta_indevida",
+    "premissa_corrigida",
 )
 MARGEM_EQUIVALENCIA = 0.05
 """Diferença de até 5 pontos é tratada como irrelevante na prática."""
@@ -36,7 +38,6 @@ MARGEM_EQUIVALENCIA = 0.05
 CONFIANCA = 1 - 0.05 / len(METRICAS_PRINCIPAIS)
 """95% repartidos entre as métricas principais (Bonferroni), fixos mesmo se faltar alguma."""
 
-DESFECHOS_CERTOS = frozenset({"correta", "evidencia_completa", "abstencao_correta"})
 _REAMOSTRAS = 10_000
 _MAX_ENUMERACAO = 14
 _SEMENTE = 20261225
@@ -187,8 +188,10 @@ def _listar_avisos(a: Rodada, b: Rodada, mudancas: dict[str, tuple[Any, Any]]) -
 def _acerto_decisao(item: dict[str, Any], *, so_limiar: bool) -> float:
     """Acerto da decisão de responder; ``so_limiar`` ignora a recusa escrita pelo modelo."""
     limiar = float(not item["absteve"])
-    respondeu = limiar if so_limiar else float(item["metricas"].get("respondeu", limiar))
-    return respondeu if item["answerable"] else 1 - respondeu
+    metricas = {} if so_limiar else item["metricas"]
+    if item["answerable"]:
+        return float(metricas.get("respondeu", limiar))
+    return 1 - float(metricas.get("resposta_indevida", limiar))
 
 
 def _estratos(

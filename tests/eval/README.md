@@ -33,9 +33,9 @@ Este diretório armazena os conjuntos de referência (*golden sets*) em portugu�
 | `category` | Uma de cinco categorias: `exata`, `semantica`, `multi_hop`, `seguimento` ou `sem_resposta`. |
 | `question` | Pergunta natural em português do Brasil. |
 | `answerable` | `true` se a resposta existe no corpus; `false` para perguntas `sem_resposta`. |
-| `expected_sources` | Lista de nomes de arquivos `.md` que sustentam a resposta (vazia se `answerable: false`). |
+| `expected_sources` | Lista de nomes de arquivos `.md` que sustentam a resposta. Vazia se `answerable: false`, menos em `premissa_falsa`: ali, é a nota que desmente a pergunta. |
 | `expected_headings` | Seções esperadas para apoiar checagem de citação (vazia se `answerable: false`). |
-| `expected_facts` | Fatos esperados na resposta. Uma lista interna reúne formas equivalentes, como `["1991", "mil novecentos e noventa e um"]`. |
+| `expected_facts` | Fatos esperados na resposta. Uma lista interna reúne formas equivalentes, como `["1991", "mil novecentos e noventa e um"]`. Em `premissa_falsa`, são os fatos que corrigem a pergunta. |
 | `evidencias` | Trechos literais (até 200 caracteres) sem os quais não dá para responder. Uma lista interna reúne trechos alternativos. Opcional: sem ela, as métricas de evidência não são calculadas. |
 | `historico` | Conversa anterior, como lista de `{"role", "content"}`. Obrigatório em `seguimento`. |
 | `pergunta_autonoma` | A pergunta reescrita para não depender do histórico. Obrigatório em `seguimento`. |
@@ -73,6 +73,7 @@ No fechamento de versão, use `--com-llm --repeticoes 3`: o modelo varia de uma 
 | `resposta_correta` | Todos os fatos esperados aparecem na resposta. |
 | `aproveitamento` | Fatos presentes quando a busca entregou toda a evidência. Baixo aqui é erro do modelo, não da busca. |
 | `recusa_do_modelo` | O limiar deixou passar, mas o modelo disse que as notas não bastam. Conta como abstenção. |
+| `premissa_corrigida` | A pergunta supunha algo falso, e a resposta trouxe a correção com citação da nota esperada. Conta como acerto. |
 | `sem_citacao` | Respostas sem nenhuma citação válida. |
 | `citacoes_invalidas` | Citações que não apontam para uma nota enviada, inclusive as numéricas, como `[nota 1]`. |
 | `afirmacoes_citadas` | Afirmações que trazem citação válida. |
@@ -81,6 +82,8 @@ No fechamento de versão, use `--com-llm --repeticoes 3`: o modelo varia de uma 
 | `ganho_reescrita` | Quanto a busca melhoraria se a pergunta de seguimento viesse completa. |
 
 A recusa é reconhecida por expressões na primeira frase, como “as notas não mencionam”. É uma aproximação: uma recusa escrita de outro jeito conta como resposta.
+
+Em pergunta de premissa falsa, como “por que a variância fica negativa?”, há dois acertos: recusar ou corrigir. A correção só vale com todos os fatos esperados **e** uma citação válida da nota que desmente a pergunta. Corrigir sem citar conta como `resposta_indevida`. A conferência é por palavras: uma resposta que aceita a premissa e, no mesmo texto, repete a frase da correção ainda passaria. Por isso, leia as respostas marcadas como `premissa_corrigida` antes de publicar um número.
 
 A busca é medida mesmo quando o limiar manda o sistema se abster. Assim, `evidencia_completa` mostra erro de busca, e `abstencao_indevida` mostra erro na decisão. As definições estão na [spec 010](../../docs/specs/010-avaliacao.md).
 
@@ -126,3 +129,15 @@ O comando compara pergunta a pergunta e dá um veredito para cada métrica princ
 | `inconclusivo` | Qualquer outro caso: faltam perguntas para saber |
 
 Rodadas com perguntas, notas ou versão do avaliador diferentes são recusadas. Se mudar mais de uma configuração, o comando avisa que não dá para atribuir a causa.
+
+### Aproveitar uma rodada antiga
+
+Quando o avaliador ou o gabarito muda, as rodadas gravadas antes deixam de ser comparáveis com as novas. Para não gerar tudo de novo:
+
+```bash
+tulioai eval remedir antiga.json --saida remedida.json
+```
+
+O comando mede outra vez as respostas já gravadas e não chama o modelo. A rodada original não muda, e a nova registra de qual versão veio. As métricas do juiz saem; `tulioai eval julgar remedida.json` as refaz e só pontua as afirmações que mudaram. Se a rodada usava calibração, repita a opção `--calibracao`.
+
+**Use só se o texto das perguntas e as notas continuam iguais.** A rodada não guarda a pergunta, então o comando confere apenas identificador, categoria e se há resposta.

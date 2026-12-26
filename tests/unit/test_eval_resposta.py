@@ -1,5 +1,6 @@
 """Testes da leitura da resposta: afirmações, citações, recusa, repetições e retomada."""
 
+import hashlib
 import json
 import subprocess
 from collections.abc import Iterator
@@ -23,8 +24,14 @@ from tulioai.services.eval_rodada import (
     carregar_rodada,
     criar_rodada,
     montar_manifesto,
+    serializar_rodada,
 )
-from tulioai.services.eval_service import EvalItem, TrechoEsperado, avaliar_conjunto
+from tulioai.services.eval_service import (
+    EvalItem,
+    TrechoEsperado,
+    avaliar_conjunto,
+    carregar_golden,
+)
 from tulioai.services.rag_service import RagService
 from tulioai.storage.sqlite_store import SqliteStore
 
@@ -165,6 +172,8 @@ def test_citacao_pelo_numero_do_bloco_conta_como_invalida() -> None:
         ("Não há informações nas notas sobre isso [media.md].", True),
         ("**Não encontrei** essa informação no material.", True),
         ("As notas não são suficientes para responder com segurança.", True),
+        ("Não é possível explicar a origem do nome com as notas.", True),
+        ("Não consigo estimar esse valor.", True),
         ("A moda não depende da ordem dos valores.", False),
         ("A média não é resistente a valores extremos.", False),
         ("A moda é o valor mais frequente. As notas não mencionam a origem do nome.", False),
@@ -194,6 +203,149 @@ def test_recusa_do_modelo_vale_como_abstencao() -> None:
     assert res.metricas["recusa_do_modelo"] == pytest.approx(2 / 3)
     assert res.metricas["aproveitamento"] == 1.0
     assert not any(i.absteve for i in res.itens)
+
+
+def _premissa(**campos: object) -> EvalItem:
+    """Pergunta que supõe algo que a nota desmente: a moda é o valor mais frequente."""
+    base: dict[str, object] = {
+        "category": "sem_resposta",
+        "answerable": False,
+        "evidencias": (),
+        "expected_sources": ("media.md",),
+        "subtipo": "premissa_falsa",
+    }
+    return _item(**(base | campos))
+
+
+@pytest.mark.parametrize(
+    ("texto", "desfecho", "decisao"),
+    [
+        (CERTA, "premissa_corrigida", 1.0),
+        ("As notas não mencionam isso, mas a moda é a mais frequente [media.md].", None, 1.0),
+        ("A moda é o valor mais frequente.", "resposta_indevida", 0.0),
+        ("A moda é o valor mais frequente [outra.md].", "resposta_indevida", 0.0),
+        ("A moda é o menor valor [media.md > Moda].", "resposta_indevida", 0.0),
+        ("As notas não mencionam isso.", "abstencao_correta", 1.0),
+    ],
+)
+def test_corrigir_a_premissa_com_citacao_e_acerto(
+    texto: str, desfecho: str | None, decisao: float
+) -> None:
+    """Só conta quem desmente a pergunta e cita a nota esperada; calar continua certo."""
+    res = avaliar_conjunto(
+        [_item(), _premissa(id="p1")], _rag(_Store(STORE), _Llm(CERTA, texto)), com_llm=True
+    )
+    item = res.itens[1]
+    assert item.desfecho == (desfecho or "premissa_corrigida")
+    assert item.metricas["resposta_indevida"] == 1 - decisao
+    assert res.metricas["decisao_certa"] == (1 + decisao) / 2
+    assert item.metricas["premissa_corrigida"] == float(item.desfecho == "premissa_corrigida")
+
+
+def test_sem_gabarito_de_correcao_a_metrica_nao_se_aplica() -> None:
+    """Pergunta sem resposta de outro tipo segue a regra antiga."""
+    item = _premissa(subtipo="fora_do_corpus", expected_facts=(), expected_sources=())
+    res = avaliar_conjunto([item], _rag(_Store(STORE), _Llm(CERTA)), com_llm=True).itens[0]
+    assert res.desfecho == "resposta_indevida"
+    assert "premissa_corrigida" not in res.metricas
+
+
+GOLDEN = [
+    {
+        "id": "e1",
+        "category": "exata",
+        "question": "O que é moda?",
+        "answerable": True,
+        "expected_sources": ["media.md"],
+        "expected_facts": ["frequente"],
+        "evidencias": [[{"fonte": "media.md", "trecho": "valor mais frequente"}]],
+    },
+    {
+        "id": "p1",
+        "category": "sem_resposta",
+        "question": "O que é moda?",
+        "answerable": False,
+        "expected_sources": ["media.md"],
+        "expected_facts": ["frequente"],
+        "subtipo": "premissa_falsa",
+    },
+]
+
+
+def _gravar_golden(pasta: Path, itens: list[dict[str, object]]) -> Path:
+    pasta.mkdir(exist_ok=True)
+    arquivo = pasta / "golden.jsonl"
+    arquivo.write_text("\n".join(json.dumps(i) for i in itens), encoding="utf-8")
+    return arquivo
+
+
+def _rodada_antiga(dataset: Path) -> dict[str, object]:
+    """Rodada gravada como a versão 4 faria: a correção da premissa contava como erro."""
+    resumo = avaliar_conjunto(
+        carregar_golden(dataset), _rag(_Store(STORE), _Llm(CERTA, CERTA)), com_llm=True
+    )
+    manifesto = {
+        "versao_avaliador": 4,
+        "dataset": {"nome": dataset.name, "sha256": "antigo", "perguntas": 2},
+        "juiz": {"modelo": "j", "aprovado": False, "completo": True},
+    }
+    dados = json.loads(serializar_rodada(criar_rodada(manifesto, resumo)))
+    premissa = dados["resumo"]["itens"][1]
+    for alvo in (premissa, premissa["respostas"][0]):
+        alvo["metricas"].pop("premissa_corrigida")
+        alvo["metricas"]["resposta_indevida"] = 1.0
+        alvo["metricas"]["sustentacao"] = 0.5
+    premissa["desfecho"] = "resposta_indevida"
+    premissa["respostas"][0]["afirmacoes"][0]["sustentacao"] = 0.9
+    return dados
+
+
+def test_remedir_aplica_a_regra_nova_sem_gerar_respostas(tmp_path: Path) -> None:
+    golden = _gravar_golden(tmp_path, GOLDEN)
+    antiga = tmp_path / "v4.json"
+    dados = _rodada_antiga(golden)
+    antiga.write_text(json.dumps(dados), encoding="utf-8")
+    nova = tmp_path / "v5.json"
+    comando = ["eval", "remedir", str(antiga), "--saida", str(nova), "--dataset", str(golden)]
+    saida = CliRunner().invoke(cli.app, comando)
+    assert saida.exit_code == 0, saida.output
+    assert "eval julgar" in saida.output
+
+    rodada = carregar_rodada(nova)
+    certa, premissa = rodada.resumo["itens"]
+    assert premissa["desfecho"] == "premissa_corrigida"
+    assert premissa["metricas"]["resposta_indevida"] == 0.0
+    assert premissa["respostas"][0]["texto"] == CERTA
+    # A nota do juiz fica com a afirmação; a métrica calculada a partir dela sai.
+    assert premissa["respostas"][0]["afirmacoes"][0]["sustentacao"] == 0.9
+    assert "sustentacao" not in premissa["metricas"]
+    assert certa["metricas"] == dados["resumo"]["itens"][0]["metricas"]  # type: ignore[index]
+    assert certa["contexto"] == dados["resumo"]["itens"][0]["contexto"]  # type: ignore[index]
+    assert rodada.resumo["metricas"]["decisao_certa"] == 1.0
+
+    m = rodada.manifesto
+    assert m["versao_avaliador"] == VERSAO_AVALIADOR
+    assert m["dataset"]["sha256"] == hashlib.sha256(golden.read_bytes()).hexdigest()
+    assert m["remedida_de"] == {"versao_avaliador": 4, "dataset_sha256": "antigo"}
+    assert m["juiz"]["completo"] is False
+    assert json.loads(antiga.read_text(encoding="utf-8")) == dados
+
+    de_novo = CliRunner().invoke(cli.app, comando)
+    assert de_novo.exit_code == 1
+    assert "já existe" in de_novo.output
+
+
+def test_remedir_recusa_conjunto_de_outras_perguntas(tmp_path: Path) -> None:
+    antiga = tmp_path / "v4.json"
+    dados = _rodada_antiga(_gravar_golden(tmp_path, GOLDEN))
+    antiga.write_text(json.dumps(dados), encoding="utf-8")
+    outro = _gravar_golden(tmp_path / "outro", GOLDEN[:1])
+    nova = tmp_path / "v5.json"
+    comando = ["eval", "remedir", str(antiga), "--saida", str(nova), "--dataset", str(outro)]
+    saida = CliRunner().invoke(cli.app, comando)
+    assert saida.exit_code == 1
+    assert "p1" in saida.output
+    assert not nova.exists()
 
 
 def test_repeticoes_viram_media_e_desfecho_mais_frequente() -> None:

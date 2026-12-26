@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Literal, cast, get_args
 
 from tulioai.core.entities import Documento, Fonte, Mensagem
-from tulioai.services.citacoes import remover_citacoes
+from tulioai.services.citacoes import remover_citacoes, validar_citacoes
 from tulioai.services.eval_resposta import (
     EvalResposta,
     detectar_recusa,
@@ -32,6 +32,7 @@ Desfecho = Literal[
     "evidencia_incompleta",
     "abstencao_indevida",
     "abstencao_correta",
+    "premissa_corrigida",
     "resposta_indevida",
     "sem_gabarito",
 ]
@@ -62,6 +63,7 @@ METRICAS_MEDIA = (
     "recusa_do_modelo",
     "abstencao_indevida",
     "resposta_indevida",
+    "premissa_corrigida",
 )
 """Métricas por pergunta agregadas por média simples das perguntas em que se aplicam."""
 
@@ -85,7 +87,8 @@ class EvalItem:
         answerable: ``True`` quando a resposta existe no corpus.
         expected_sources: Nomes ou caminhos de notas esperadas.
         expected_headings: Seções esperadas, mantidas para leitura humana.
-        expected_facts: Fatos esperados na resposta; uma tupla lista formas equivalentes.
+        expected_facts: Fatos esperados na resposta; uma tupla lista formas equivalentes. Numa
+            pergunta sem resposta, são os que corrigem a premissa falsa.
         evidencias: Evidências necessárias; cada uma lista trechos alternativos.
         historico: Conversa anterior à pergunta, nas perguntas de seguimento.
         pergunta_autonoma: A mesma pergunta reescrita para não depender do histórico.
@@ -473,9 +476,14 @@ def _percentil(valores: Sequence[float], fracao: float) -> float:
 
 
 def decisao_certa(itens: Sequence[EvalResultadoItem]) -> float | None:
-    """Média entre o acerto nas respondíveis e o acerto nas perguntas sem resposta."""
+    """Média entre o acerto nas respondíveis e o acerto nas perguntas sem resposta.
+
+    Nas sem resposta, acerta quem se cala e quem corrige a premissa falsa.
+    """
     responder = _media([r.metricas.get("respondeu") for r in itens if r.answerable])
-    abster = _media([1 - (r.metricas.get("respondeu") or 0.0) for r in itens if not r.answerable])
+    abster = _media(
+        [1 - (r.metricas.get("resposta_indevida") or 0.0) for r in itens if not r.answerable]
+    )
     if responder is None or abster is None:
         return None
     return (responder + abster) / 2
@@ -529,7 +537,10 @@ def resumir(resultados: Sequence[EvalResultadoItem]) -> EvalResumo:
 def _classificar(answerable: bool, respondeu: bool, metricas: dict[str, float | None]) -> Desfecho:
     """Resume a pergunta em um desfecho: pela resposta, se houve geração, ou pela busca."""
     if not answerable:
-        return "resposta_indevida" if respondeu else "abstencao_correta"
+        if not respondeu:
+            return "abstencao_correta"
+        corrigiu = metricas.get("premissa_corrigida") == 1.0
+        return "premissa_corrigida" if corrigiu else "resposta_indevida"
     if not respondeu:
         return "abstencao_indevida"
     if (correta := metricas.get("resposta_correta")) is not None:
@@ -548,6 +559,14 @@ def _medir_decisao(answerable: bool, respondeu: bool) -> dict[str, float | None]
     return {"respondeu": float(respondeu), erro: float(respondeu != answerable)}
 
 
+def _corrigiu_premissa(item: EvalItem, texto: str, fontes: Sequence[Fonte]) -> bool:
+    """Diz se a resposta desfaz a premissa falsa da pergunta e cita a nota que a desmente."""
+    if item.answerable or _calcular_cobertura_factual(texto, item.expected_facts) != 1.0:
+        return False
+    esperadas = [f for f in fontes if any(_fonte_bate(f.caminho, e) for e in item.expected_sources)]
+    return bool(validar_citacoes(texto, esperadas).citacoes_validas)
+
+
 def _medir_resposta(
     item: EvalItem, texto: str, fontes: Sequence[Fonte], *, absteve: bool, evidencia_completa: bool
 ) -> EvalResposta:
@@ -557,10 +576,16 @@ def _medir_resposta(
         if item.answerable
         else None
     )
+    corrigiu = not absteve and _corrigiu_premissa(item, texto, fontes)
     # Quem traz todos os fatos respondeu, mesmo que abra dizendo que falta algo nas notas.
-    recusou = not absteve and cobertura != 1.0 and detectar_recusa(texto)
+    completa = cobertura == 1.0 or corrigiu
+    recusou = not absteve and not completa and detectar_recusa(texto)
     respondeu = not absteve and not recusou
     metricas = _medir_decisao(item.answerable, respondeu)
+    if not item.answerable and item.expected_facts:
+        metricas["premissa_corrigida"] = float(corrigiu)
+        if corrigiu:
+            metricas["resposta_indevida"] = 0.0
     if not absteve:
         metricas["recusa_do_modelo"] = float(recusou)
     if cobertura is not None:
@@ -575,13 +600,15 @@ def _medir_resposta(
     return EvalResposta(texto=texto, recusou=False, metricas=metricas, afirmacoes=afirmacoes)
 
 
-_DESFECHOS_CERTOS = ("correta", "evidencia_completa", "abstencao_correta")
+DESFECHOS_CERTOS = frozenset(
+    {"correta", "evidencia_completa", "abstencao_correta", "premissa_corrigida"}
+)
 
 
 def _escolher_desfecho(desfechos: Sequence[Desfecho]) -> Desfecho:
     """Fica com o desfecho mais frequente entre as repetições; no empate, com o pior."""
     contagem = Counter(desfechos)
-    return max(contagem, key=lambda d: (contagem[d], d not in _DESFECHOS_CERTOS))
+    return max(contagem, key=lambda d: (contagem[d], d not in DESFECHOS_CERTOS))
 
 
 def consolidar_respostas(resultado: EvalResultadoItem) -> EvalResultadoItem:
@@ -599,6 +626,35 @@ def consolidar_respostas(resultado: EvalResultadoItem) -> EvalResultadoItem:
         for r in resultado.respostas
     ]
     return replace(resultado, metricas=metricas, desfecho=_escolher_desfecho(desfechos))
+
+
+def remedir_item(item: EvalItem, resultado: EvalResultadoItem) -> EvalResultadoItem:
+    """Mede de novo as respostas já gravadas de uma pergunta, sem chamar o modelo.
+
+    As métricas de busca ficam como estavam. A nota do juiz acompanha a afirmação que não mudou.
+
+    Args:
+        item: Pergunta com o gabarito atual.
+        resultado: Resultado gravado para a mesma pergunta.
+    """
+    fontes = [Fonte(caminho=t.fonte, secao=t.secao) for t in resultado.contexto]
+    antigas = {nome for r in resultado.respostas for nome in r.metricas}
+    busca = {k: v for k, v in resultado.metricas.items() if k not in antigas}
+    respostas = []
+    for anterior in resultado.respostas:
+        nova = _medir_resposta(
+            item,
+            anterior.texto,
+            fontes,
+            absteve=resultado.absteve,
+            evidencia_completa=busca.get("evidencia_completa") == 1.0,
+        )
+        julgadas = {(a.texto, a.citacoes): a for a in anterior.afirmacoes}
+        afirmacoes = tuple(julgadas.get((a.texto, a.citacoes), a) for a in nova.afirmacoes)
+        respostas.append(replace(nova, afirmacoes=afirmacoes))
+    if respostas:
+        resultado = replace(resultado, metricas=busca, respostas=tuple(respostas))
+    return consolidar_respostas(resultado)
 
 
 def _medir_ganho_reescrita(
@@ -758,6 +814,7 @@ ROTULOS = {
     "recusa_do_modelo": "Recusa do modelo",
     "abstencao_indevida": "Abstenção indevida",
     "resposta_indevida": "Resposta indevida",
+    "premissa_corrigida": "Premissa falsa corrigida",
     "auroc_abstencao": "AUROC da abstenção",
 }
 ROTULO_SUSTENTADA = "Resposta correta e sustentada"

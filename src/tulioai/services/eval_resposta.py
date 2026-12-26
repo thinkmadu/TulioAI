@@ -40,7 +40,8 @@ _RE_RECUSA = re.compile(
     rf"|\bnao (?:ha|encontrei|existem?|foi encontrad\w+|foram encontrad\w+|consta\w*|localizei)\b"
     rf"[^.!?]{{0,80}}?\b{_ALVO}\b"
     r"|\bnao (?:e possivel|posso|consigo|sei|da para) (?:\w+ ){0,3}?"
-    r"(?:respond\w+|determin\w+|afirm\w+|inform\w+|dizer)\b"
+    r"(?:respond\w+|determin\w+|afirm\w+|inform\w+|dizer|"
+    r"explic\w+|descrev\w+|detalh\w+|estim\w+)\b"
 )
 
 

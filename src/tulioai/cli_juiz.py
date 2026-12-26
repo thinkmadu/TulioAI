@@ -35,7 +35,12 @@ from tulioai.services.eval_calibracao import (
     sortear_amostra,
 )
 from tulioai.services.eval_juiz import julgar_rodada
-from tulioai.services.eval_rodada import Rodada, carregar_rodada, serializar_rodada
+from tulioai.services.eval_rodada import (
+    Rodada,
+    carregar_rodada,
+    remedir_rodada,
+    serializar_rodada,
+)
 from tulioai.services.eval_service import ROTULO_SUSTENTADA, ROTULOS, carregar_golden
 
 _TECLAS: dict[str, Rotulo] = {"s": "sustentada", "n": "nao_sustentada", "x": "nao_se_aplica"}
@@ -112,6 +117,34 @@ def julgar(
             "Sem calibração aprovada, isto é só indício e não muda a resposta correta. "
             "Próximo passo: tulioai eval amostrar."
         )
+
+
+def remedir(
+    rodada: Annotated[Path, typer.Argument(help="Rodada gravada com --saida.")],
+    saida: Annotated[Path, typer.Option("--saida", help="Arquivo novo, que não pode existir.")],
+    dataset: Annotated[
+        Path, typer.Option("--dataset", help="Conjunto de perguntas usado na rodada.")
+    ] = Path("tests/eval/golden_corpus.jsonl"),
+) -> None:
+    """Refaz a medição de uma rodada gravada com o avaliador atual, sem gerar respostas.
+
+    Args:
+        rodada: Rodada antiga, que não é alterada.
+        saida: Onde gravar a rodada remedida.
+        dataset: Arquivo de perguntas; o gabarito pode ter mudado, as perguntas não.
+    """
+    try:
+        if saida.exists():
+            raise ValueError(f"{saida} já existe. Escolha outro arquivo.")
+        remedida = remedir_rodada(carregar_rodada(rodada), carregar_golden(dataset), dataset)
+        _gravar_rodada(remedida, saida)
+    except (KeyError, ValueError, OSError) as exc:
+        _sair_com_erro(exc)
+    typer.echo(f"Rodada remedida em {saida}.")
+    if juiz := remedida.manifesto.get("juiz"):
+        # Sem a calibração, a rodada deixaria de exigir sustentação e viraria outra régua.
+        opcao = " --calibracao <arquivo>" if juiz.get("calibracao") else ""
+        typer.echo(f"Para refazer a sustentação: tulioai eval julgar {saida}{opcao}")
 
 
 def amostrar(
@@ -270,6 +303,7 @@ def calibrar_juiz(
 
 def registrar_comandos_juiz(grupo: typer.Typer) -> None:
     """Pendura os comandos de sustentação em ``tulioai eval``."""
+    grupo.command()(remedir)
     grupo.command()(julgar)
     grupo.command()(amostrar)
     grupo.command()(rotular)

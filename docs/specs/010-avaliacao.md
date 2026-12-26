@@ -21,7 +21,7 @@ Cada pergunta recebe **um desfecho**, que é a visão principal:
 | A nota tem a resposta? | Desfechos possíveis |
 |---|---|
 | Sim | `correta`, `incompleta`, `sem_sustentacao`, `abstencao_indevida` |
-| Não | `abstencao_correta`, `resposta_indevida` |
+| Não | `abstencao_correta`, `premissa_corrigida`, `resposta_indevida` |
 
 **Três métricas principais**, as únicas que geram veredito:
 
@@ -29,7 +29,7 @@ Cada pergunta recebe **um desfecho**, que é a visão principal:
 |---|---|---|
 | **Evidência completa@5** | Todos os trechos necessários estão entre os 5 enviados ao modelo | 5 é o `TOP_K_RERANK`, ou seja, o que o modelo de fato lê |
 | **Resposta correta e sustentada** | Todos os fatos esperados presentes e nenhuma afirmação sem apoio no contexto | É o que importa para quem estuda |
-| **Decisão certa de responder** | Média entre acerto nas respondíveis (respondeu) e nas sem resposta (se absteve) | Impede ganhar abstendo-se sempre ou nunca |
+| **Decisão certa de responder** | Média entre acerto nas respondíveis (respondeu) e nas sem resposta (se absteve ou corrigiu a premissa falsa) | Impede ganhar abstendo-se sempre ou nunca |
 
 **Métricas de diagnóstico** (explicam a causa, sem veredito):
 
@@ -64,6 +64,16 @@ Fora: nota única agregada (esconde a causa), BLEU/ROUGE, UDCG (exige probabilid
 - **Origem:** notas e perguntas redigidas com apoio de IA, com cada evidência conferida por validador e amostra revisada pela mantenedora. Para comparar modelos geradores, valem as perguntas escritas por pessoas.
 - **Conjunto local:** as 40 perguntas sobre notas reais ganham `evidencias` e viram uma segunda leitura. Continuam fora do git e não são enviadas a modelo externo.
 
+## Premissa falsa
+
+Decisão da mantenedora em 26/12/2026: corrigir a premissa citando a nota é acerto, como recusar. Na primeira medição, 10 das 14 respostas indevidas eram desse tipo.
+
+- **`premissa_corrigida`:** todos os fatos da correção aparecem e há citação válida de uma nota de `expected_sources`.
+- **`abstencao_correta`:** o sistema ou o modelo recusou.
+- **`resposta_indevida`:** qualquer outro caso, inclusive a correção sem citação válida.
+
+`expected_facts` precisa aparecer na nota esperada e não na pergunta, e um teste reprova, para cada uma das 12 perguntas, uma resposta que aceita a premissa. A regra entrou na versão 5 do avaliador.
+
 ## Quem julga se a nota sustenta a resposta
 
 1. Fatos esperados e formato da citação: código, sem modelo.
@@ -76,7 +86,7 @@ Fora: nota única agregada (esconde a causa), BLEU/ROUGE, UDCG (exige probabilid
 
 `tulioai eval comparar A.json B.json`:
 
-1. **As rodadas são comparáveis?** Cada uma grava commit, configuração, hash do corpus e das perguntas, digest dos modelos, versão do avaliador e hardware. Corpus, perguntas ou avaliador diferentes: recusa. Mais de uma configuração alterada: avisa que não dá para atribuir a causa.
+1. **As rodadas são comparáveis?** Cada uma grava commit, configuração, hash do corpus e das perguntas, digest dos modelos, versão do avaliador e hardware. Corpus, perguntas ou avaliador diferentes: recusa. Mais de uma configuração alterada: avisa que não dá para atribuir a causa. `tulioai eval remedir` traz uma rodada antiga para o avaliador atual sem gerar respostas.
 2. **Diferença pergunta a pergunta:** bootstrap pareado (10.000 reamostras, semente fixa) e teste de aleatorização. Em métrica sim/não, este equivale ao McNemar exato. `numpy` basta.
 3. **Veredito**, com intervalo de 98,3% (95% ajustado para três métricas) e margem de 5 pontos, aplicado nesta ordem:
 
