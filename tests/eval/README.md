@@ -74,12 +74,15 @@ No fechamento de versão, use `--com-llm --repeticoes 3`: o modelo varia de uma 
 | `aproveitamento` | Fatos presentes quando a busca entregou toda a evidência. Baixo aqui é erro do modelo, não da busca. |
 | `recusa_do_modelo` | O limiar deixou passar, mas o modelo disse que as notas não bastam. Conta como abstenção. |
 | `premissa_corrigida` | A pergunta supunha algo falso, e a resposta trouxe a correção com citação da nota esperada. Conta como acerto. |
+| `pediu_esclarecimento` | O modelo só pediu que a pessoa explicasse melhor. Medido só em frase vaga, onde é acerto; numa pergunta que as notas respondem, conta em `abstencao_indevida`. |
 | `sem_citacao` | Respostas sem nenhuma citação válida. |
 | `citacoes_invalidas` | Citações que não apontam para uma nota enviada, inclusive as numéricas, como `[nota 1]`. |
 | `afirmacoes_citadas` | Afirmações que trazem citação válida. |
 | `afirmacoes_sustentadas` | Afirmações apoiadas pelos trechos enviados, segundo o juiz local. |
 | `precisao_citacao` | Afirmações com citação que o próprio trecho citado sustenta. |
 | `ganho_reescrita` | Quanto a busca melhoraria se a pergunta de seguimento viesse completa. |
+| `auroc_abstencao` | Chance de uma pergunta com resposta ter score maior que uma sem resposta. |
+| `auroc_sem_nota` | O mesmo, sem premissa falsa e frase vaga, que falam de assunto presente nas notas. É o que o limiar consegue separar. |
 
 A recusa é reconhecida por expressões na primeira frase, como “as notas não mencionam”. É uma aproximação: uma recusa escrita de outro jeito conta como resposta.
 

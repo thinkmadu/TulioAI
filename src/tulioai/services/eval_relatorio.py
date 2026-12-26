@@ -35,6 +35,7 @@ _ROTULOS_DESFECHO = {
     "sem_gabarito": "Sem gabarito",
     "abstencao_correta": "Absteve-se certo",
     "premissa_corrigida": "Corrigiu a premissa",
+    "pediu_esclarecimento": "Pediu esclarecimento",
     "resposta_indevida": "Respondeu sem ter base",
 }
 _CORES_DESFECHO = {
@@ -47,6 +48,7 @@ _CORES_DESFECHO = {
     "sem_gabarito": _AMARELO,
     "abstencao_correta": _AZUL,
     "premissa_corrigida": _AQUA,
+    "pediu_esclarecimento": _AMARELO,
     "resposta_indevida": _LARANJA,
 }
 _ETAPAS = {
@@ -236,7 +238,7 @@ def desenhar_desfechos(a: Rodada, b: Rodada) -> str:
     return _svg(
         y - 8,
         f"Perguntas com desfecho certo: {resumo}",
-        "Número de perguntas por desfecho; azul é sempre o desfecho certo",
+        "Número de perguntas por desfecho",
         corpo,
     )
 

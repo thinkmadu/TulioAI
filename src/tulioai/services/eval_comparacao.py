@@ -31,12 +31,16 @@ METRICAS_DIAGNOSTICO = (
     "abstencao_indevida",
     "resposta_indevida",
     "premissa_corrigida",
+    "pediu_esclarecimento",
 )
 MARGEM_EQUIVALENCIA = 0.05
 """Diferença de até 5 pontos é tratada como irrelevante na prática."""
 
 CONFIANCA = 1 - 0.05 / len(METRICAS_PRINCIPAIS)
 """95% repartidos entre as métricas principais (Bonferroni), fixos mesmo se faltar alguma."""
+
+MIN_GRUPOS_EQUIVALENCIA = 20
+"""Com menos notas, não ver mudança diz pouco: `equivalente` vira `inconclusivo`."""
 
 _REAMOSTRAS = 10_000
 _MAX_ENUMERACAO = 14
@@ -194,22 +198,58 @@ def _acerto_decisao(item: dict[str, Any], *, so_limiar: bool) -> float:
     return 1 - float(metricas.get("resposta_indevida", limiar))
 
 
+@dataclass(frozen=True)
+class _Estrato:
+    """Diferenças de um conjunto de perguntas, somadas por grupo.
+
+    Perguntas sobre a mesma nota acertam e erram juntas. Tratá-las como independentes
+    estreitaria o intervalo, por isso sorteio e troca acontecem por grupo inteiro.
+    """
+
+    somas: np.ndarray
+    tamanhos: np.ndarray
+
+    @property
+    def n(self) -> int:
+        """Quantidade de perguntas."""
+        return int(self.tamanhos.sum())
+
+    @property
+    def variancia(self) -> float:
+        """Variância por pergunta, já inflada pela dependência dentro do grupo."""
+        media = self.somas.sum() / self.n
+        return float(((self.somas - self.tamanhos * media) ** 2).sum() / self.n)
+
+
+def _agrupar(diferencas: np.ndarray, grupos: Sequence[str] | None) -> _Estrato:
+    """Soma as diferenças por grupo; sem grupos, cada pergunta é um."""
+    if grupos is None:
+        return _Estrato(diferencas, np.ones(len(diferencas)))
+    posicoes = {grupo: i for i, grupo in enumerate(dict.fromkeys(grupos))}
+    indices = [posicoes[g] for g in grupos]
+    return _Estrato(np.bincount(indices, weights=diferencas), np.bincount(indices).astype(float))
+
+
 def _estratos(
     nome: str, pares: Sequence[tuple[Any, Any]], *, so_limiar: bool = False
-) -> list[list[tuple[float, float]]]:
-    """Separa os valores pareados da métrica; ``decisao_certa`` pesa as duas classes igual."""
+) -> list[list[tuple[str, float, float]]]:
+    """Separa ``(grupo, A, B)`` por pergunta; ``decisao_certa`` pesa as duas classes igual."""
     if nome == "decisao_certa":
-        grupos = [
+        classes = [
             [
-                (_acerto_decisao(a, so_limiar=so_limiar), _acerto_decisao(b, so_limiar=so_limiar))
+                (
+                    a.get("grupo") or a["id"],
+                    _acerto_decisao(a, so_limiar=so_limiar),
+                    _acerto_decisao(b, so_limiar=so_limiar),
+                )
                 for a, b in pares
                 if a["answerable"] is r
             ]
             for r in (True, False)
         ]
-        return grupos if all(grupos) else []
+        return classes if all(classes) else []
     valores = [
-        (float(va), float(vb))
+        (a.get("grupo") or a["id"], float(va), float(vb))
         for a, b in pares
         if (va := a["metricas"].get(nome)) is not None
         and (vb := b["metricas"].get(nome)) is not None
@@ -217,53 +257,57 @@ def _estratos(
     return [valores] if valores else []
 
 
-def _intervalo(estratos: Sequence[np.ndarray], rng: np.random.Generator) -> tuple[float, float]:
-    """Bootstrap pareado da média dos estratos; devolve os limites do intervalo.
+def _intervalo(estratos: Sequence[_Estrato], rng: np.random.Generator) -> tuple[float, float]:
+    """Bootstrap pareado da média dos estratos, por grupo; devolve os limites do intervalo.
 
     Cada estrato recebe duas diferenças fictícias opostas, de tamanho ``sqrt(1/2)``.
     É o equivalente, para médias, da correção de Agresti e Min para pares binários:
     sem ela, poucas perguntas sem nenhuma mudança dariam um intervalo de largura zero.
+    Os estratos são sorteados em separado, mesmo que uma nota apareça nos dois.
     """
     medias = np.zeros(_REAMOSTRAS)
-    for dif in estratos:
-        ampliado = np.concatenate([dif, [math.sqrt(0.5), -math.sqrt(0.5)]])
-        n = len(ampliado)
-        medias += ampliado[rng.integers(0, n, size=(_REAMOSTRAS, n))].mean(axis=1)
+    for estrato in estratos:
+        somas = np.concatenate([estrato.somas, [math.sqrt(0.5), -math.sqrt(0.5)]])
+        tamanhos = np.concatenate([estrato.tamanhos, [1.0, 1.0]])
+        g = len(somas)
+        sorteio = rng.integers(0, g, size=(_REAMOSTRAS, g))
+        medias += somas[sorteio].sum(axis=1) / tamanhos[sorteio].sum(axis=1)
     medias /= len(estratos)
     cauda = (1 - CONFIANCA) / 2
     inferior, superior = np.quantile(medias, [cauda, 1 - cauda])
     return float(inferior), float(superior)
 
 
-def _estimar_perguntas(estratos: Sequence[np.ndarray]) -> int | None:
+def _estimar_perguntas(estratos: Sequence[_Estrato]) -> int | None:
     """Estima quantas perguntas enxergariam a margem com 80% de poder.
 
-    Mantém a variação observada e a proporção entre os estratos. As duas diferenças
-    fictícias do intervalo entram uma vez só: elas não crescem com a amostra.
+    Mantém a variação observada, a proporção entre os estratos e as perguntas por nota:
+    a amostra cresce com notas novas. As duas diferenças fictícias do intervalo entram uma
+    vez só, porque não crescem com a amostra.
 
     Returns:
         Total de perguntas, ou ``None`` se a amostra atual já basta para a margem.
     """
     alvo = (MARGEM_EQUIVALENCIA / (_Z_CONFIANCA + _Z_PODER)) ** 2
-    atual = sum(len(d) for d in estratos)
+    atual = sum(e.n for e in estratos)
     total = atual
     while True:
         variancia = 0.0
-        for dif in estratos:
-            n = len(dif) * total / atual
-            variancia += (float(dif.var()) * n + 1) / (n + 2) ** 2
+        for estrato in estratos:
+            n = estrato.n * total / atual
+            variancia += (estrato.variancia * n + 1) / (n + 2) ** 2
         if variancia / len(estratos) ** 2 <= alvo:
             return total if total > atual else None
         total += max(1, total // 100)
 
 
-def _testar_aleatorizacao(estratos: Sequence[np.ndarray], rng: np.random.Generator) -> float:
-    """Teste bilateral que troca ao acaso qual rodada é A e qual é B em cada pergunta.
+def _testar_aleatorizacao(estratos: Sequence[_Estrato], rng: np.random.Generator) -> float:
+    """Teste bilateral que troca ao acaso qual rodada é A e qual é B em cada grupo.
 
-    Com até 14 perguntas diferentes, enumera todas as trocas. Para métrica sim ou não,
-    isso coincide com o teste de McNemar exato.
+    Com até 14 grupos diferentes, enumera todas as trocas. Para métrica sim ou não, com uma
+    pergunta por grupo, isso coincide com o teste de McNemar exato.
     """
-    contribuicoes = np.concatenate([d / (len(d) * len(estratos)) for d in estratos])
+    contribuicoes = np.concatenate([e.somas / (e.n * len(estratos)) for e in estratos])
     contribuicoes = contribuicoes[contribuicoes != 0]
     m = len(contribuicoes)
     if m == 0:
@@ -289,26 +333,36 @@ def decidir_veredito(inferior: float, superior: float) -> Veredito:
 
 
 def comparar_valores(
-    nome: str, estratos: Sequence[Sequence[tuple[float, float]]]
+    nome: str,
+    estratos: Sequence[Sequence[tuple[float, float]]],
+    grupos: Sequence[Sequence[str]] | None = None,
 ) -> DiferencaMetrica:
     """Compara valores pareados ``(A, B)`` de uma métrica.
 
     Args:
         nome: Nome da métrica, que define se há veredito.
-        estratos: Grupos de pares; o resultado é a média das médias dos grupos.
+        estratos: Conjuntos de pares; o resultado é a média das médias deles.
+        grupos: Nota de origem de cada par, na mesma forma de ``estratos``. Sem ela, as
+            perguntas são tratadas como independentes.
 
     Returns:
         Diferença com intervalo, teste e, nas métricas principais, veredito.
     """
     rng = np.random.default_rng(_SEMENTE)
     matrizes = [np.asarray(e, dtype=float) for e in estratos]
-    diferencas = [m[:, 1] - m[:, 0] for m in matrizes]
+    diferencas = [
+        _agrupar(m[:, 1] - m[:, 0], grupos[i] if grupos else None) for i, m in enumerate(matrizes)
+    ]
     valor_a = float(np.mean([m[:, 0].mean() for m in matrizes]))
     valor_b = float(np.mean([m[:, 1].mean() for m in matrizes]))
     inferior, superior = _intervalo(diferencas, rng)
-    n = sum(len(d) for d in diferencas)
+    n = sum(d.n for d in diferencas)
     principal = nome in METRICAS_PRINCIPAIS
     veredito = decidir_veredito(inferior, superior) if principal else None
+    if veredito == "equivalente" and min(len(d.somas) for d in diferencas) < (
+        MIN_GRUPOS_EQUIVALENCIA
+    ):
+        veredito = "inconclusivo"
     necessarias = _estimar_perguntas(diferencas) if veredito == "inconclusivo" else None
     return DiferencaMetrica(
         nome=nome,
@@ -352,7 +406,11 @@ def comparar_rodadas(a: Rodada, b: Rodada) -> Comparacao:
     exige = _regra_sustentacao(a) is not None
     metricas = [
         replace(
-            comparar_valores(nome, estratos),
+            comparar_valores(
+                nome,
+                [[(va, vb) for _, va, vb in e] for e in estratos],
+                [[grupo for grupo, _, _ in e] for e in estratos],
+            ),
             exige_sustentacao=exige and nome == "resposta_correta",
         )
         for nome in (*METRICAS_PRINCIPAIS, *METRICAS_DIAGNOSTICO)
