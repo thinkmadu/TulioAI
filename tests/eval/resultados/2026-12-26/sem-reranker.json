@@ -1,0 +1,5710 @@
+{
+  "manifesto": {
+    "versao_avaliador": 4,
+    "data": "2026-12-26T02:14:41+00:00",
+    "versao": "0.2.0",
+    "commit": "ea42376fcd85fc5a5d5bc23f872dd162fad3f156",
+    "codigo_alterado": false,
+    "alteracao_sha256": null,
+    "dataset": {
+      "nome": "golden_corpus.jsonl",
+      "sha256": "793abb15bba62faf60c60ea589fa6c66965caa3d8e083b2a3a92ddd331409c61",
+      "parte": null
+    },
+    "corpus": {
+      "notas": 24,
+      "sha256": "2b5bcde75e407503303df38376070590fdffb1afa9750de57feb0cb2689e4919"
+    },
+    "configuracao": {
+      "embedding_model": "embeddinggemma-2",
+      "embedding_dim": 768,
+      "llm_model": "qwen3.5:4b",
+      "reranker_model": "BAAI/bge-reranker-v2-m3",
+      "chunk_size": 1000,
+      "chunk_overlap": 200,
+      "top_k_retrieval": 30,
+      "top_k_rerank": 5,
+      "min_relevance_score": 0.7,
+      "context_window": 4096,
+      "max_history_tokens": 1000,
+      "max_history_turns": 5,
+      "temperature": 0.1,
+      "max_new_tokens": 768,
+      "versao_ingestao": 1,
+      "usa_reranker": false,
+      "com_llm": false,
+      "pergunta_autonoma": false,
+      "repeticoes": 1
+    },
+    "modelos": {
+      "embeddinggemma-2": "f4981a15b99858ad1f2e0729416e526be7b4f428291b40082b9e4f7b27b5f62f"
+    },
+    "hardware": {
+      "so": "Linux",
+      "arquitetura": "x86_64",
+      "cpu_threads": 8,
+      "ram_total_mib": 19773,
+      "python": "3.12.3"
+    }
+  },
+  "resumo": {
+    "total": 160,
+    "respondiveis": 120,
+    "sem_resposta": 40,
+    "metricas": {
+      "evidencia_completa": 0.8083333333333333,
+      "resposta_correta": null,
+      "evidencia_recall": 0.8375,
+      "evidencia_mrr": 0.7813888888888889,
+      "evidencia_perdida_no_corte": 0.0,
+      "precisao_contexto": 0.21000000000000002,
+      "recall_fonte": 0.9375,
+      "cobertura_factual": null,
+      "aproveitamento": null,
+      "sem_citacao": null,
+      "citacoes_invalidas": null,
+      "afirmacoes_citadas": null,
+      "afirmacoes_sustentadas": null,
+      "precisao_citacao": null,
+      "ganho_reescrita": 0.25,
+      "recusa_do_modelo": null,
+      "abstencao_indevida": 0.23333333333333334,
+      "resposta_indevida": 0.575,
+      "decisao_certa": 0.5958333333333333,
+      "auroc_abstencao": 0.6097916666666666
+    },
+    "tempos": {
+      "embedding": {
+        "n": 160,
+        "p50": 0.44073523400584236,
+        "p95": 1.1663010629999917
+      },
+      "busca": {
+        "n": 160,
+        "p50": 0.007572654998512007,
+        "p95": 0.01198280300013721
+      },
+      "total": {
+        "n": 160,
+        "p50": 0.44873259401356336,
+        "p95": 1.1738710279896623
+      }
+    },
+    "por_categoria": {
+      "exata": {
+        "total": 40,
+        "metricas": {
+          "evidencia_completa": 0.975,
+          "resposta_correta": null,
+          "evidencia_recall": 0.975,
+          "evidencia_mrr": 0.9375,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.195,
+          "recall_fonte": 0.975,
+          "cobertura_factual": null,
+          "aproveitamento": null,
+          "sem_citacao": null,
+          "citacoes_invalidas": null,
+          "afirmacoes_citadas": null,
+          "afirmacoes_sustentadas": null,
+          "precisao_citacao": null,
+          "ganho_reescrita": null,
+          "recusa_do_modelo": null,
+          "abstencao_indevida": 0.075,
+          "resposta_indevida": null,
+          "decisao_certa": null,
+          "auroc_abstencao": null
+        }
+      },
+      "semantica": {
+        "total": 40,
+        "metricas": {
+          "evidencia_completa": 0.725,
+          "resposta_correta": null,
+          "evidencia_recall": 0.725,
+          "evidencia_mrr": 0.6183333333333334,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.165,
+          "recall_fonte": 0.95,
+          "cobertura_factual": null,
+          "aproveitamento": null,
+          "sem_citacao": null,
+          "citacoes_invalidas": null,
+          "afirmacoes_citadas": null,
+          "afirmacoes_sustentadas": null,
+          "precisao_citacao": null,
+          "ganho_reescrita": null,
+          "recusa_do_modelo": null,
+          "abstencao_indevida": 0.35,
+          "resposta_indevida": null,
+          "decisao_certa": null,
+          "auroc_abstencao": null
+        }
+      },
+      "multi_hop": {
+        "total": 24,
+        "metricas": {
+          "evidencia_completa": 0.7083333333333334,
+          "resposta_correta": null,
+          "evidencia_recall": 0.8541666666666666,
+          "evidencia_mrr": 0.9097222222222222,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.34166666666666673,
+          "recall_fonte": 0.9583333333333334,
+          "cobertura_factual": null,
+          "aproveitamento": null,
+          "sem_citacao": null,
+          "citacoes_invalidas": null,
+          "afirmacoes_citadas": null,
+          "afirmacoes_sustentadas": null,
+          "precisao_citacao": null,
+          "ganho_reescrita": null,
+          "recusa_do_modelo": null,
+          "abstencao_indevida": 0.041666666666666664,
+          "resposta_indevida": null,
+          "decisao_certa": null,
+          "auroc_abstencao": null
+        }
+      },
+      "seguimento": {
+        "total": 16,
+        "metricas": {
+          "evidencia_completa": 0.75,
+          "resposta_correta": null,
+          "evidencia_recall": 0.75,
+          "evidencia_mrr": 0.60625,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.1625,
+          "recall_fonte": 0.78125,
+          "cobertura_factual": null,
+          "aproveitamento": null,
+          "sem_citacao": null,
+          "citacoes_invalidas": null,
+          "afirmacoes_citadas": null,
+          "afirmacoes_sustentadas": null,
+          "precisao_citacao": null,
+          "ganho_reescrita": 0.25,
+          "recusa_do_modelo": null,
+          "abstencao_indevida": 0.625,
+          "resposta_indevida": null,
+          "decisao_certa": null,
+          "auroc_abstencao": null
+        }
+      },
+      "sem_resposta": {
+        "total": 40,
+        "metricas": {
+          "evidencia_completa": null,
+          "resposta_correta": null,
+          "evidencia_recall": null,
+          "evidencia_mrr": null,
+          "evidencia_perdida_no_corte": null,
+          "precisao_contexto": null,
+          "recall_fonte": null,
+          "cobertura_factual": null,
+          "aproveitamento": null,
+          "sem_citacao": null,
+          "citacoes_invalidas": null,
+          "afirmacoes_citadas": null,
+          "afirmacoes_sustentadas": null,
+          "precisao_citacao": null,
+          "ganho_reescrita": null,
+          "recusa_do_modelo": null,
+          "abstencao_indevida": null,
+          "resposta_indevida": 0.575,
+          "decisao_certa": null,
+          "auroc_abstencao": null
+        }
+      }
+    },
+    "itens": [
+      {
+        "id": "g1-exata-01",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.823760598897934,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.4096222869993653,
+          "busca": 0.015312286006519571,
+          "total": 0.4249345730058849
+        },
+        "fontes_recuperadas": [
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          60,
+          62,
+          58,
+          63,
+          59
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-exata-02",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7795473039150238,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5312862299906556,
+          "busca": 0.00959762699494604,
+          "total": 0.5408838569856016
+        },
+        "fontes_recuperadas": [
+          "media-mediana-moda.md",
+          "variancia-desvio-padrao.md",
+          "bd-normalizacao.md"
+        ],
+        "chunks": [
+          61,
+          58,
+          60,
+          143,
+          14
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-exata-03",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8996664136648178,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.7299530829914147,
+          "busca": 0.00485514999309089,
+          "total": 0.7348082329845056
+        },
+        "fontes_recuperadas": [
+          "variancia-desvio-padrao.md",
+          "intervalo-de-confianca.md"
+        ],
+        "chunks": [
+          145,
+          148,
+          144,
+          50,
+          146
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-exata-04",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7788343280553818,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.09433242000523023,
+          "busca": 0.005507114008651115,
+          "total": 0.09983953401388135
+        },
+        "fontes_recuperadas": [
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          146,
+          144,
+          147,
+          148,
+          143
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-exata-05",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7658745795488358,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.6861037259950535,
+          "busca": 0.007069281011354178,
+          "total": 0.6931730070064077
+        },
+        "fontes_recuperadas": [
+          "correlacao.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          29,
+          31,
+          27,
+          59,
+          30
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-exata-06",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7733407318592072,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.46158752401242964,
+          "busca": 0.009702095994725823,
+          "total": 0.47128962000715546
+        },
+        "fontes_recuperadas": [
+          "intervalo-de-confianca.md"
+        ],
+        "chunks": [
+          46,
+          48,
+          49,
+          45,
+          50
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-exata-07",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7564689815044403,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.41159975100890733,
+          "busca": 0.0052249340078560635,
+          "total": 0.4168246850167634
+        },
+        "fontes_recuperadas": [
+          "intervalo-de-confianca.md",
+          "variancia-desvio-padrao.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          46,
+          47,
+          148,
+          62,
+          146
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-semantica-01",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6920698881149292,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.2,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10853812099958304,
+          "busca": 0.006344893990899436,
+          "total": 0.11488301499048248
+        },
+        "fontes_recuperadas": [
+          "media-mediana-moda.md",
+          "variancia-desvio-padrao.md",
+          "intervalo-de-confianca.md"
+        ],
+        "chunks": [
+          63,
+          59,
+          144,
+          47,
+          60
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-semantica-02",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7124473452568054,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10132109999540262,
+          "busca": 0.006177168994327076,
+          "total": 0.1074982689897297
+        },
+        "fontes_recuperadas": [
+          "media-mediana-moda.md",
+          "metricas-de-classificacao.md",
+          "python-dicionarios-conjuntos.md"
+        ],
+        "chunks": [
+          61,
+          62,
+          70,
+          101,
+          72
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-semantica-03",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7104482352733612,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.44073523400584236,
+          "busca": 0.007997360007721,
+          "total": 0.44873259401356336
+        },
+        "fontes_recuperadas": [
+          "variancia-desvio-padrao.md",
+          "correlacao.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          146,
+          144,
+          143,
+          29,
+          63
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-semantica-04",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.686283677816391,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.09243357299419586,
+          "busca": 0.007506087000365369,
+          "total": 0.09993965999456123
+        },
+        "fontes_recuperadas": [
+          "variancia-desvio-padrao.md",
+          "correlacao.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          147,
+          26,
+          148,
+          62,
+          144
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-semantica-05",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7110529839992523,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.4640174480009591,
+          "busca": 0.0054972340003587306,
+          "total": 0.46951468200131785
+        },
+        "fontes_recuperadas": [
+          "correlacao.md",
+          "media-mediana-moda.md",
+          "intervalo-de-confianca.md",
+          "bd-indices.md",
+          "python-dicionarios-conjuntos.md"
+        ],
+        "chunks": [
+          30,
+          61,
+          50,
+          6,
+          104
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-semantica-06",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7014528810977936,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 0.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.4557189110055333,
+          "busca": 0.005940877992543392,
+          "total": 0.4616597889980767
+        },
+        "fontes_recuperadas": [
+          "intervalo-de-confianca.md",
+          "regularizacao.md",
+          "bd-juncoes.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          47,
+          50,
+          122,
+          10,
+          63
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-semantica-07",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6839867532253265,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.3109965949988691,
+          "busca": 0.0071962689980864525,
+          "total": 0.31819286399695557
+        },
+        "fontes_recuperadas": [
+          "validacao-cruzada.md",
+          "intervalo-de-confianca.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          138,
+          44,
+          63,
+          45,
+          46
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-multi_hop-01",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8383177220821381,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 0.5,
+          "evidencia_recall": 0.5,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.09608153699082322,
+          "busca": 0.00698945700423792,
+          "total": 0.10307099399506114
+        },
+        "fontes_recuperadas": [
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          144,
+          147,
+          143,
+          146,
+          148
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-multi_hop-02",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8067789822816849,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.5,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10057213099207729,
+          "busca": 0.009252436007955112,
+          "total": 0.1098245670000324
+        },
+        "fontes_recuperadas": [
+          "correlacao.md",
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          27,
+          31,
+          29,
+          28,
+          147
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-multi_hop-03",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8113551884889603,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.10659162800584454,
+          "busca": 0.008889646007446572,
+          "total": 0.11548127401329111
+        },
+        "fontes_recuperadas": [
+          "intervalo-de-confianca.md",
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          46,
+          146,
+          148,
+          50,
+          48
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-multi_hop-04",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7592362612485886,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.5,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.3333333333333333,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.09034952100773808,
+          "busca": 0.00456152499828022,
+          "total": 0.0949110460060183
+        },
+        "fontes_recuperadas": [
+          "media-mediana-moda.md",
+          "variancia-desvio-padrao.md",
+          "correlacao.md"
+        ],
+        "chunks": [
+          63,
+          147,
+          60,
+          26,
+          143
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-seguimento-01",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6558393836021423,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 0.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0,
+          "ganho_reescrita": 1.0
+        },
+        "tempos": {
+          "embedding": 0.2825807570043253,
+          "busca": 0.0036045939923496917,
+          "total": 0.28618535099667497
+        },
+        "fontes_recuperadas": [
+          "correlacao.md",
+          "python-geradores.md",
+          "python-listas-tuplas.md",
+          "intervalo-de-confianca.md"
+        ],
+        "chunks": [
+          28,
+          109,
+          116,
+          107,
+          49
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-seguimento-02",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7119811773300171,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 1.5214707240083953,
+          "busca": 0.007825609995052218,
+          "total": 1.5292963340034476
+        },
+        "fontes_recuperadas": [
+          "intervalo-de-confianca.md",
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          45,
+          48,
+          145,
+          44,
+          50
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-seguimento-03",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7006260752677917,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.2,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.267279336010688,
+          "busca": 0.008086122004897334,
+          "total": 0.2753654580155853
+        },
+        "fontes_recuperadas": [
+          "intervalo-de-confianca.md",
+          "variancia-desvio-padrao.md",
+          "python-listas-tuplas.md",
+          "bd-juncoes.md",
+          "correlacao.md"
+        ],
+        "chunks": [
+          49,
+          144,
+          112,
+          8,
+          27
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-sem_resposta-01",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6902274787425995,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.5974456380063202,
+          "busca": 0.008093006996205077,
+          "total": 0.6055386450025253
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-sem_resposta-02",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.583953857421875,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.5281193340051686,
+          "busca": 0.006945797009393573,
+          "total": 0.5350651310145622
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-sem_resposta-03",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7333811521530151,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.69957549800165,
+          "busca": 0.004239261994371191,
+          "total": 0.7038147599960212
+        },
+        "fontes_recuperadas": [
+          "intervalo-de-confianca.md",
+          "variancia-desvio-padrao.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          47,
+          46,
+          144,
+          59,
+          58
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-sem_resposta-04",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7862704545259476,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.3522559109987924,
+          "busca": 0.0043214540055487305,
+          "total": 0.3565773650043411
+        },
+        "fontes_recuperadas": [
+          "correlacao.md"
+        ],
+        "chunks": [
+          29,
+          27,
+          28,
+          31,
+          26
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-sem_resposta-05",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7960193455219269,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 1.0769755599903874,
+          "busca": 0.009383047989103943,
+          "total": 1.0863586079794914
+        },
+        "fontes_recuperadas": [
+          "variancia-desvio-padrao.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          144,
+          143,
+          148,
+          146,
+          62
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-sem_resposta-06",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.8235718011856079,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.43413395900279284,
+          "busca": 0.007847094006137922,
+          "total": 0.44198105300893076
+        },
+        "fontes_recuperadas": [
+          "media-mediana-moda.md",
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          60,
+          58,
+          62,
+          59,
+          147
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g1-sem_resposta-07",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7110948860645294,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.11401453299913555,
+          "busca": 0.009365022997371852,
+          "total": 0.1233795559965074
+        },
+        "fontes_recuperadas": [
+          "lei-aurea.md",
+          "proclamacao-da-republica.md",
+          "mitose.md",
+          "media-mediana-moda.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          54,
+          89,
+          79,
+          60,
+          133
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-exata-01",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7115210592746735,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.6014661119988887,
+          "busca": 0.006794582004658878,
+          "total": 0.6082606940035475
+        },
+        "fontes_recuperadas": [
+          "overfitting.md",
+          "intervalo-de-confianca.md",
+          "metricas-de-classificacao.md",
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          84,
+          48,
+          70,
+          145,
+          72
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-exata-02",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.72061887383461,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.7741192059911555,
+          "busca": 0.0065618259977782145,
+          "total": 0.7806810319889337
+        },
+        "fontes_recuperadas": [
+          "regularizacao.md",
+          "proclamacao-da-republica.md",
+          "revolta-da-vacina.md",
+          "lei-aurea.md",
+          "independencia-do-brasil.md"
+        ],
+        "chunks": [
+          121,
+          91,
+          132,
+          52,
+          40
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-exata-03",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7832820862531662,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 1.0552247930027079,
+          "busca": 0.006407499007764272,
+          "total": 1.0616322920104722
+        },
+        "fontes_recuperadas": [
+          "regularizacao.md",
+          "correlacao.md"
+        ],
+        "chunks": [
+          120,
+          29,
+          121,
+          28,
+          27
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-exata-04",
+        "category": "exata",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6634683310985565,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.3125645770051051,
+          "busca": 0.006972026996663772,
+          "total": 0.31953660400176886
+        },
+        "fontes_recuperadas": [
+          "validacao-cruzada.md",
+          "metricas-de-classificacao.md",
+          "intervalo-de-confianca.md",
+          "proclamacao-da-republica.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          139,
+          74,
+          45,
+          91,
+          132
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-exata-05",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7634890973567963,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5049160109920194,
+          "busca": 0.006426153995562345,
+          "total": 0.5113421649875818
+        },
+        "fontes_recuperadas": [
+          "validacao-cruzada.md",
+          "python-dicionarios-conjuntos.md",
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          139,
+          140,
+          141,
+          101,
+          146
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-exata-06",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7778002768754959,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.7826617840037216,
+          "busca": 0.007282577003934421,
+          "total": 0.789944361007656
+        },
+        "fontes_recuperadas": [
+          "metricas-de-classificacao.md"
+        ],
+        "chunks": [
+          73,
+          71,
+          70,
+          72,
+          75
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-exata-07",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8420577794313431,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10980128298979253,
+          "busca": 0.012756825002725236,
+          "total": 0.12255810799251776
+        },
+        "fontes_recuperadas": [
+          "metricas-de-classificacao.md",
+          "validacao-cruzada.md"
+        ],
+        "chunks": [
+          73,
+          74,
+          75,
+          72,
+          139
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-semantica-01",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.737228661775589,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.10200847299711313,
+          "busca": 0.0068081929930485785,
+          "total": 0.10881666599016171
+        },
+        "fontes_recuperadas": [
+          "overfitting.md"
+        ],
+        "chunks": [
+          82,
+          84,
+          83,
+          87,
+          85
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-semantica-02",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7105167806148529,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 1.0569578139984515,
+          "busca": 0.011369209998520091,
+          "total": 1.0683270239969715
+        },
+        "fontes_recuperadas": [
+          "overfitting.md",
+          "validacao-cruzada.md",
+          "regularizacao.md"
+        ],
+        "chunks": [
+          85,
+          82,
+          84,
+          137,
+          122
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-semantica-03",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6980603635311127,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.3563556820008671,
+          "busca": 0.006717067997669801,
+          "total": 0.3630727499985369
+        },
+        "fontes_recuperadas": [
+          "bd-normalizacao.md",
+          "validacao-cruzada.md",
+          "lei-aurea.md",
+          "bd-indices.md",
+          "regularizacao.md"
+        ],
+        "chunks": [
+          15,
+          142,
+          52,
+          6,
+          122
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-semantica-04",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7182629406452179,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10300670900323894,
+          "busca": 0.007559940000646748,
+          "total": 0.11056664900388569
+        },
+        "fontes_recuperadas": [
+          "validacao-cruzada.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          140,
+          137,
+          142,
+          63,
+          61
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-semantica-05",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7542958110570908,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.2,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5411877860024106,
+          "busca": 0.009530341005302034,
+          "total": 0.5507181270077126
+        },
+        "fontes_recuperadas": [
+          "media-mediana-moda.md",
+          "variancia-desvio-padrao.md",
+          "regularizacao.md",
+          "validacao-cruzada.md"
+        ],
+        "chunks": [
+          59,
+          148,
+          144,
+          122,
+          141
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-semantica-06",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7010309100151062,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10808732399891596,
+          "busca": 0.01113777799764648,
+          "total": 0.11922510199656244
+        },
+        "fontes_recuperadas": [
+          "metricas-de-classificacao.md",
+          "variancia-desvio-padrao.md",
+          "media-mediana-moda.md",
+          "intervalo-de-confianca.md",
+          "validacao-cruzada.md"
+        ],
+        "chunks": [
+          72,
+          146,
+          59,
+          48,
+          139
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-semantica-07",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6635390520095825,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.4429746370005887,
+          "busca": 0.007712642996921204,
+          "total": 0.4506872799975099
+        },
+        "fontes_recuperadas": [
+          "overfitting.md",
+          "bd-normalizacao.md",
+          "bd-indices.md",
+          "validacao-cruzada.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          83,
+          15,
+          2,
+          138,
+          79
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-multi_hop-01",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7400654554367065,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.5,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10540198099624831,
+          "busca": 0.010998961006407626,
+          "total": 0.11640094200265594
+        },
+        "fontes_recuperadas": [
+          "overfitting.md",
+          "regularizacao.md",
+          "validacao-cruzada.md"
+        ],
+        "chunks": [
+          85,
+          122,
+          137,
+          83,
+          87
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-multi_hop-02",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7425250709056854,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.13476274099957664,
+          "busca": 0.01364588999422267,
+          "total": 0.1484086309937993
+        },
+        "fontes_recuperadas": [
+          "regularizacao.md",
+          "validacao-cruzada.md",
+          "overfitting.md"
+        ],
+        "chunks": [
+          119,
+          142,
+          138,
+          141,
+          84
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-multi_hop-03",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7489619553089142,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 1.164297978990362,
+          "busca": 0.00904646801063791,
+          "total": 1.173344447001
+        },
+        "fontes_recuperadas": [
+          "validacao-cruzada.md",
+          "metricas-de-classificacao.md",
+          "variancia-desvio-padrao.md"
+        ],
+        "chunks": [
+          139,
+          140,
+          74,
+          141,
+          146
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-multi_hop-04",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7696283757686615,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.10581252600240987,
+          "busca": 0.007096705012372695,
+          "total": 0.11290923101478256
+        },
+        "fontes_recuperadas": [
+          "metricas-de-classificacao.md",
+          "overfitting.md",
+          "validacao-cruzada.md"
+        ],
+        "chunks": [
+          74,
+          72,
+          85,
+          75,
+          137
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-seguimento-01",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7396873235702515,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.5748007410002174,
+          "busca": 0.005894884001463652,
+          "total": 0.580695625001681
+        },
+        "fontes_recuperadas": [
+          "regularizacao.md",
+          "metricas-de-classificacao.md",
+          "variancia-desvio-padrao.md",
+          "lei-aurea.md"
+        ],
+        "chunks": [
+          121,
+          122,
+          73,
+          144,
+          52
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-seguimento-02",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7158372104167938,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.42487856501247734,
+          "busca": 0.0121437479974702,
+          "total": 0.43702231300994754
+        },
+        "fontes_recuperadas": [
+          "metricas-de-classificacao.md",
+          "lei-aurea.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          73,
+          74,
+          57,
+          132,
+          52
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-seguimento-03",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6783457100391388,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 0.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0,
+          "ganho_reescrita": 1.0
+        },
+        "tempos": {
+          "embedding": 0.20366412500152364,
+          "busca": 0.004402701000799425,
+          "total": 0.20806682600232307
+        },
+        "fontes_recuperadas": [
+          "bd-juncoes.md",
+          "correlacao.md",
+          "python-geradores.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          10,
+          30,
+          9,
+          109,
+          58
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-sem_resposta-01",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6342840790748596,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 1.0570007609931054,
+          "busca": 0.007155822007916868,
+          "total": 1.0641565830010222
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-sem_resposta-02",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6015526950359344,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.27404699599719606,
+          "busca": 0.008331884993822314,
+          "total": 0.2823788809910184
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-sem_resposta-03",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7196906507015228,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.7261122820054879,
+          "busca": 0.007068774997605942,
+          "total": 0.7331810570030939
+        },
+        "fontes_recuperadas": [
+          "regularizacao.md",
+          "bd-indices.md"
+        ],
+        "chunks": [
+          120,
+          121,
+          119,
+          123,
+          2
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-sem_resposta-04",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7473981082439423,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.9590650119935162,
+          "busca": 0.008289711986435577,
+          "total": 0.9673547239799518
+        },
+        "fontes_recuperadas": [
+          "metricas-de-classificacao.md",
+          "revolta-da-vacina.md",
+          "correlacao.md",
+          "validacao-cruzada.md"
+        ],
+        "chunks": [
+          74,
+          75,
+          130,
+          28,
+          139
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-sem_resposta-05",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7970743477344513,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.5385512609936995,
+          "busca": 0.007497789993067272,
+          "total": 0.5460490509867668
+        },
+        "fontes_recuperadas": [
+          "regularizacao.md"
+        ],
+        "chunks": [
+          120,
+          121,
+          122,
+          119,
+          118
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-sem_resposta-06",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.8505247682332993,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 1.4482737890066346,
+          "busca": 0.007536445002187975,
+          "total": 1.4558102340088226
+        },
+        "fontes_recuperadas": [
+          "overfitting.md",
+          "regularizacao.md"
+        ],
+        "chunks": [
+          84,
+          82,
+          87,
+          118,
+          83
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g2-sem_resposta-07",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6857419312000275,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.5981771320075495,
+          "busca": 0.0037061409966554493,
+          "total": 0.601883273004205
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-exata-01",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8130047470331192,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 1.131628338000155,
+          "busca": 0.008523184995283373,
+          "total": 1.1401515229954384
+        },
+        "fontes_recuperadas": [
+          "python-listas-tuplas.md",
+          "bd-normalizacao.md",
+          "bd-juncoes.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          114,
+          116,
+          14,
+          7,
+          58
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-exata-02",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7657210677862167,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.4386140309943585,
+          "busca": 0.007048451996524818,
+          "total": 0.4456624829908833
+        },
+        "fontes_recuperadas": [
+          "python-listas-tuplas.md",
+          "bd-indices.md"
+        ],
+        "chunks": [
+          113,
+          116,
+          4,
+          114,
+          117
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-exata-03",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7686343044042587,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 1.0048693739954615,
+          "busca": 0.004978340002708137,
+          "total": 1.0098477139981696
+        },
+        "fontes_recuperadas": [
+          "python-dicionarios-conjuntos.md",
+          "bd-normalizacao.md"
+        ],
+        "chunks": [
+          101,
+          102,
+          103,
+          104,
+          15
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-exata-04",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8061718046665192,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.8048372999910498,
+          "busca": 0.01297767499636393,
+          "total": 0.8178149749874137
+        },
+        "fontes_recuperadas": [
+          "python-dicionarios-conjuntos.md"
+        ],
+        "chunks": [
+          104,
+          101,
+          103,
+          100,
+          105
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-exata-05",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7016878426074982,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.39890783101145644,
+          "busca": 0.007689242003834806,
+          "total": 0.40659707301529124
+        },
+        "fontes_recuperadas": [
+          "python-geradores.md",
+          "python-dicionarios-conjuntos.md",
+          "python-decoradores.md"
+        ],
+        "chunks": [
+          110,
+          108,
+          104,
+          99,
+          96
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-exata-06",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7472940385341644,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.3825037860078737,
+          "busca": 0.00984241500555072,
+          "total": 0.39234620101342443
+        },
+        "fontes_recuperadas": [
+          "python-geradores.md",
+          "python-decoradores.md"
+        ],
+        "chunks": [
+          107,
+          110,
+          111,
+          108,
+          99
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-exata-07",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7667557448148727,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 2.386381544987671,
+          "busca": 0.004677966993767768,
+          "total": 2.391059511981439
+        },
+        "fontes_recuperadas": [
+          "python-decoradores.md"
+        ],
+        "chunks": [
+          96,
+          94,
+          98,
+          95,
+          99
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-semantica-01",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7334568500518799,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.09859718100051396,
+          "busca": 0.006496699992567301,
+          "total": 0.10509388099308126
+        },
+        "fontes_recuperadas": [
+          "python-listas-tuplas.md"
+        ],
+        "chunks": [
+          115,
+          113,
+          117,
+          116,
+          112
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-semantica-02",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.763058990240097,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.6292890219920082,
+          "busca": 0.00894082899321802,
+          "total": 0.6382298509852262
+        },
+        "fontes_recuperadas": [
+          "python-listas-tuplas.md",
+          "bd-indices.md",
+          "python-dicionarios-conjuntos.md"
+        ],
+        "chunks": [
+          116,
+          115,
+          2,
+          4,
+          102
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-semantica-03",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7074819803237915,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.48286699899472296,
+          "busca": 0.009246493995306082,
+          "total": 0.49211349299002904
+        },
+        "fontes_recuperadas": [
+          "python-dicionarios-conjuntos.md",
+          "python-geradores.md",
+          "media-mediana-moda.md",
+          "python-listas-tuplas.md",
+          "bd-indices.md"
+        ],
+        "chunks": [
+          101,
+          108,
+          60,
+          115,
+          5
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-semantica-04",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.764487013220787,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.6
+        },
+        "tempos": {
+          "embedding": 0.20419350400334224,
+          "busca": 0.010087160000693984,
+          "total": 0.21428066400403623
+        },
+        "fontes_recuperadas": [
+          "python-geradores.md",
+          "python-listas-tuplas.md",
+          "bd-indices.md"
+        ],
+        "chunks": [
+          109,
+          117,
+          106,
+          111,
+          1
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-semantica-05",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7197239100933075,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10795846999099012,
+          "busca": 0.009761909008375369,
+          "total": 0.1177203789993655
+        },
+        "fontes_recuperadas": [
+          "python-decoradores.md",
+          "python-listas-tuplas.md",
+          "bd-normalizacao.md"
+        ],
+        "chunks": [
+          97,
+          95,
+          115,
+          14,
+          114
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-semantica-06",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6960667073726654,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5719149809883675,
+          "busca": 0.009774949998245575,
+          "total": 0.581689930986613
+        },
+        "fontes_recuperadas": [
+          "python-decoradores.md",
+          "python-geradores.md"
+        ],
+        "chunks": [
+          94,
+          111,
+          96,
+          108,
+          99
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-multi_hop-01",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6942335665225983,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.09902417499688454,
+          "busca": 0.009964573997422121,
+          "total": 0.10898874899430666
+        },
+        "fontes_recuperadas": [
+          "python-dicionarios-conjuntos.md",
+          "python-decoradores.md",
+          "proclamacao-da-republica.md"
+        ],
+        "chunks": [
+          101,
+          104,
+          96,
+          100,
+          91
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-multi_hop-02",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7871302664279938,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.09937743000045884,
+          "busca": 0.006191034990479238,
+          "total": 0.10556846499093808
+        },
+        "fontes_recuperadas": [
+          "python-geradores.md",
+          "python-listas-tuplas.md"
+        ],
+        "chunks": [
+          110,
+          108,
+          107,
+          111,
+          113
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-multi_hop-03",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7650263458490372,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.5,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.09775423600513022,
+          "busca": 0.008753757007070817,
+          "total": 0.10650799301220104
+        },
+        "fontes_recuperadas": [
+          "python-decoradores.md",
+          "python-geradores.md"
+        ],
+        "chunks": [
+          97,
+          96,
+          99,
+          107,
+          108
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-multi_hop-04",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7954467236995697,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.09179761499399319,
+          "busca": 0.008038689993554726,
+          "total": 0.09983630498754792
+        },
+        "fontes_recuperadas": [
+          "python-listas-tuplas.md",
+          "python-dicionarios-conjuntos.md",
+          "python-geradores.md"
+        ],
+        "chunks": [
+          115,
+          103,
+          113,
+          116,
+          111
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-seguimento-01",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6869058310985565,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 0.5,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0,
+          "ganho_reescrita": 1.0
+        },
+        "tempos": {
+          "embedding": 0.6005881340097403,
+          "busca": 0.01054730599571485,
+          "total": 0.6111354400054552
+        },
+        "fontes_recuperadas": [
+          "media-mediana-moda.md",
+          "python-dicionarios-conjuntos.md"
+        ],
+        "chunks": [
+          58,
+          60,
+          61,
+          101,
+          59
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-seguimento-02",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7536150515079498,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.26406907600176055,
+          "busca": 0.007170991011662409,
+          "total": 0.27124006701342296
+        },
+        "fontes_recuperadas": [
+          "python-geradores.md",
+          "python-decoradores.md"
+        ],
+        "chunks": [
+          107,
+          111,
+          110,
+          108,
+          99
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-seguimento-03",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6775458455085754,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.27863505500135943,
+          "busca": 0.008392971009016037,
+          "total": 0.28702802601037547
+        },
+        "fontes_recuperadas": [
+          "python-decoradores.md",
+          "revolta-da-vacina.md",
+          "bd-indices.md",
+          "python-geradores.md"
+        ],
+        "chunks": [
+          96,
+          134,
+          132,
+          5,
+          107
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-sem_resposta-01",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6437035202980042,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.29075965798983816,
+          "busca": 0.007833344003302045,
+          "total": 0.2985930019931402
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-sem_resposta-02",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.5961369574069977,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.4387195979943499,
+          "busca": 0.006801896000979468,
+          "total": 0.44552149399532937
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-sem_resposta-03",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.766105443239212,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.447956771007739,
+          "busca": 0.008565858006477356,
+          "total": 0.45652262901421636
+        },
+        "fontes_recuperadas": [
+          "python-listas-tuplas.md",
+          "python-geradores.md",
+          "python-dicionarios-conjuntos.md"
+        ],
+        "chunks": [
+          116,
+          114,
+          109,
+          115,
+          104
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-sem_resposta-04",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6391399800777435,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.8229600829945412,
+          "busca": 0.006662018000497483,
+          "total": 0.8296221009950386
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-sem_resposta-05",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7808733880519867,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.3384506310103461,
+          "busca": 0.005726338000386022,
+          "total": 0.34417696901073214
+        },
+        "fontes_recuperadas": [
+          "python-listas-tuplas.md",
+          "python-dicionarios-conjuntos.md"
+        ],
+        "chunks": [
+          117,
+          116,
+          102,
+          101,
+          104
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-sem_resposta-06",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7650630325078964,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.3076681689999532,
+          "busca": 0.00527000600413885,
+          "total": 0.31293817500409205
+        },
+        "fontes_recuperadas": [
+          "python-geradores.md",
+          "python-decoradores.md"
+        ],
+        "chunks": [
+          108,
+          99,
+          96,
+          95,
+          110
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g3-sem_resposta-07",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7083238661289215,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.39088907500263304,
+          "busca": 0.005940001006820239,
+          "total": 0.3968290760094533
+        },
+        "fontes_recuperadas": [
+          "python-decoradores.md",
+          "bd-indices.md",
+          "bd-normalizacao.md",
+          "correlacao.md",
+          "python-geradores.md"
+        ],
+        "chunks": [
+          94,
+          5,
+          18,
+          26,
+          108
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-exata-01",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7904429733753204,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5262128559988923,
+          "busca": 0.007285572006367147,
+          "total": 0.5334984280052595
+        },
+        "fontes_recuperadas": [
+          "bd-indices.md",
+          "bd-transacoes.md"
+        ],
+        "chunks": [
+          3,
+          2,
+          1,
+          6,
+          23
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-exata-02",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7742607593536377,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 1.579746064991923,
+          "busca": 0.007836802993551828,
+          "total": 1.5875828679854749
+        },
+        "fontes_recuperadas": [
+          "bd-indices.md",
+          "bd-transacoes.md"
+        ],
+        "chunks": [
+          5,
+          3,
+          1,
+          21,
+          20
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-exata-03",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.752920389175415,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.7942481319914805,
+          "busca": 0.004185613011941314,
+          "total": 0.7984337450034218
+        },
+        "fontes_recuperadas": [
+          "bd-normalizacao.md",
+          "independencia-do-brasil.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          17,
+          18,
+          40,
+          132,
+          41
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-exata-04",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7736129760742188,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.32332091199350543,
+          "busca": 0.007228282993310131,
+          "total": 0.33054919498681556
+        },
+        "fontes_recuperadas": [
+          "bd-normalizacao.md",
+          "intervalo-de-confianca.md"
+        ],
+        "chunks": [
+          15,
+          17,
+          16,
+          47,
+          14
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-exata-05",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8131318539381027,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.7348098489892436,
+          "busca": 0.00996452099934686,
+          "total": 0.7447743699885905
+        },
+        "fontes_recuperadas": [
+          "bd-transacoes.md",
+          "bd-indices.md"
+        ],
+        "chunks": [
+          23,
+          24,
+          22,
+          2,
+          3
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-exata-06",
+        "category": "exata",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6446367800235748,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 0.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.35394195999833755,
+          "busca": 0.005117382010212168,
+          "total": 0.3590593420085497
+        },
+        "fontes_recuperadas": [
+          "intervalo-de-confianca.md",
+          "regularizacao.md",
+          "validacao-cruzada.md",
+          "metricas-de-classificacao.md",
+          "correlacao.md"
+        ],
+        "chunks": [
+          45,
+          123,
+          142,
+          74,
+          28
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-exata-07",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.805581659078598,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.39481946898740716,
+          "busca": 0.006864000009954907,
+          "total": 0.40168346899736207
+        },
+        "fontes_recuperadas": [
+          "bd-juncoes.md"
+        ],
+        "chunks": [
+          10,
+          7,
+          8,
+          11,
+          9
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-semantica-01",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7051185965538025,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.898401571001159,
+          "busca": 0.008471049994113855,
+          "total": 0.9068726209952729
+        },
+        "fontes_recuperadas": [
+          "bd-indices.md",
+          "bd-normalizacao.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          2,
+          4,
+          1,
+          14,
+          60
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-semantica-02",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7525834143161774,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.5661686699895654,
+          "busca": 0.007680659997276962,
+          "total": 0.5738493299868423
+        },
+        "fontes_recuperadas": [
+          "bd-indices.md",
+          "bd-juncoes.md"
+        ],
+        "chunks": [
+          3,
+          2,
+          6,
+          8,
+          1
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-semantica-03",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6854698359966278,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.1784473020088626,
+          "busca": 0.023184873993159272,
+          "total": 0.20163217600202188
+        },
+        "fontes_recuperadas": [
+          "bd-normalizacao.md",
+          "bd-juncoes.md",
+          "bd-transacoes.md",
+          "regularizacao.md",
+          "validacao-cruzada.md"
+        ],
+        "chunks": [
+          14,
+          10,
+          22,
+          120,
+          138
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-semantica-04",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6745385229587555,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10635000900947489,
+          "busca": 0.010282375005772337,
+          "total": 0.11663238401524723
+        },
+        "fontes_recuperadas": [
+          "bd-transacoes.md",
+          "bd-normalizacao.md",
+          "fotossintese.md"
+        ],
+        "chunks": [
+          21,
+          16,
+          34,
+          20,
+          36
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-semantica-05",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6882180273532867,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.9528830880008172,
+          "busca": 0.008222842996474355,
+          "total": 0.9611059309972916
+        },
+        "fontes_recuperadas": [
+          "bd-transacoes.md",
+          "python-decoradores.md",
+          "bd-juncoes.md",
+          "python-geradores.md",
+          "bd-normalizacao.md"
+        ],
+        "chunks": [
+          24,
+          99,
+          10,
+          108,
+          16
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-semantica-06",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7244838178157806,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.09765679099655244,
+          "busca": 0.005427044001407921,
+          "total": 0.10308383499796037
+        },
+        "fontes_recuperadas": [
+          "bd-juncoes.md",
+          "bd-normalizacao.md"
+        ],
+        "chunks": [
+          8,
+          9,
+          10,
+          15,
+          16
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-multi_hop-01",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7748328447341919,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.09966990198881831,
+          "busca": 0.00671990800765343,
+          "total": 0.10638980999647174
+        },
+        "fontes_recuperadas": [
+          "bd-normalizacao.md",
+          "bd-juncoes.md"
+        ],
+        "chunks": [
+          15,
+          17,
+          14,
+          11,
+          12
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-multi_hop-02",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8001233041286469,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.10016804699262138,
+          "busca": 0.00846833000832703,
+          "total": 0.10863637700094841
+        },
+        "fontes_recuperadas": [
+          "bd-transacoes.md",
+          "bd-indices.md"
+        ],
+        "chunks": [
+          23,
+          3,
+          22,
+          2,
+          5
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-multi_hop-03",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7410130798816681,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.09781596799439285,
+          "busca": 0.009659769988502376,
+          "total": 0.10747573798289523
+        },
+        "fontes_recuperadas": [
+          "bd-juncoes.md",
+          "bd-indices.md"
+        ],
+        "chunks": [
+          11,
+          2,
+          10,
+          12,
+          9
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-multi_hop-04",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7139922976493835,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.5,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.10654626200266648,
+          "busca": 0.011784578004153445,
+          "total": 0.11833084000681993
+        },
+        "fontes_recuperadas": [
+          "bd-normalizacao.md",
+          "bd-indices.md",
+          "bd-transacoes.md"
+        ],
+        "chunks": [
+          18,
+          1,
+          22,
+          4,
+          25
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-seguimento-01",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6586253345012665,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.7272831829905044,
+          "busca": 0.006085293993237428,
+          "total": 0.7333684769837419
+        },
+        "fontes_recuperadas": [
+          "bd-transacoes.md",
+          "mitose.md",
+          "python-dicionarios-conjuntos.md",
+          "variancia-desvio-padrao.md",
+          "fotossintese.md"
+        ],
+        "chunks": [
+          22,
+          79,
+          103,
+          148,
+          34
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-seguimento-02",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6991572678089142,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.29387833998771384,
+          "busca": 0.0067802839912474155,
+          "total": 0.30065862397896126
+        },
+        "fontes_recuperadas": [
+          "bd-juncoes.md",
+          "intervalo-de-confianca.md",
+          "bd-transacoes.md",
+          "bd-indices.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          8,
+          45,
+          23,
+          5,
+          78
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-seguimento-03",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.673967033624649,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.4642625349952141,
+          "busca": 0.00554961001034826,
+          "total": 0.46981214500556234
+        },
+        "fontes_recuperadas": [
+          "bd-indices.md",
+          "variancia-desvio-padrao.md",
+          "lei-aurea.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          3,
+          148,
+          55,
+          133,
+          56
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-sem_resposta-01",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6392973065376282,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.32366527400154155,
+          "busca": 0.006365362001815811,
+          "total": 0.33003063600335736
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-sem_resposta-02",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.626856654882431,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.6524259610014269,
+          "busca": 0.005009325992432423,
+          "total": 0.6574352869938593
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-sem_resposta-03",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.760974645614624,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.39072775399836246,
+          "busca": 0.006641664993367158,
+          "total": 0.3973694189917296
+        },
+        "fontes_recuperadas": [
+          "bd-indices.md",
+          "bd-transacoes.md",
+          "bd-juncoes.md",
+          "validacao-cruzada.md"
+        ],
+        "chunks": [
+          2,
+          3,
+          23,
+          11,
+          139
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-sem_resposta-04",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6944735050201416,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 1.1663010629999917,
+          "busca": 0.007569964989670552,
+          "total": 1.1738710279896623
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-sem_resposta-05",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7889619171619415,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.4905058339936659,
+          "busca": 0.00951544800773263,
+          "total": 0.5000212820013985
+        },
+        "fontes_recuperadas": [
+          "bd-juncoes.md"
+        ],
+        "chunks": [
+          8,
+          9,
+          10,
+          7,
+          11
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-sem_resposta-06",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7374313175678253,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.37137765099760145,
+          "busca": 0.006678947989712469,
+          "total": 0.3780565989873139
+        },
+        "fontes_recuperadas": [
+          "bd-transacoes.md",
+          "bd-indices.md",
+          "bd-normalizacao.md"
+        ],
+        "chunks": [
+          22,
+          23,
+          4,
+          18,
+          20
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g4-sem_resposta-07",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6811555325984955,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.44324365600186866,
+          "busca": 0.005848415006767027,
+          "total": 0.4490920710086357
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-exata-01",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8069758713245392,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.6399732459976804,
+          "busca": 0.010140383004909381,
+          "total": 0.6501136290025897
+        },
+        "fontes_recuperadas": [
+          "fotossintese.md",
+          "respiracao-celular.md"
+        ],
+        "chunks": [
+          35,
+          127,
+          128,
+          125,
+          126
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-exata-02",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7499889433383942,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.8945446990110213,
+          "busca": 0.007488703995477408,
+          "total": 0.9020334030064987
+        },
+        "fontes_recuperadas": [
+          "fotossintese.md",
+          "respiracao-celular.md"
+        ],
+        "chunks": [
+          35,
+          34,
+          127,
+          125,
+          36
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-exata-03",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8182267099618912,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.3236011840053834,
+          "busca": 0.007224562999908812,
+          "total": 0.3308257470052922
+        },
+        "fontes_recuperadas": [
+          "respiracao-celular.md",
+          "fotossintese.md"
+        ],
+        "chunks": [
+          125,
+          126,
+          128,
+          35,
+          124
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-exata-04",
+        "category": "exata",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6898946166038513,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.4892873460048577,
+          "busca": 0.009041602999786846,
+          "total": 0.49832894900464453
+        },
+        "fontes_recuperadas": [
+          "respiracao-celular.md",
+          "fotossintese.md",
+          "proclamacao-da-republica.md"
+        ],
+        "chunks": [
+          128,
+          32,
+          36,
+          34,
+          91
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-exata-05",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7864191830158234,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.4980267120117787,
+          "busca": 0.006785392004530877,
+          "total": 0.5048121040163096
+        },
+        "fontes_recuperadas": [
+          "mitose.md",
+          "meiose.md"
+        ],
+        "chunks": [
+          77,
+          64,
+          67,
+          80,
+          78
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-exata-06",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8079504668712616,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.9114782359974924,
+          "busca": 0.006475985996075906,
+          "total": 0.9179542219935684
+        },
+        "fontes_recuperadas": [
+          "meiose.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          66,
+          78,
+          69,
+          67,
+          68
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-semantica-01",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7507378906011581,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.8991392919997452,
+          "busca": 0.01130824199935887,
+          "total": 0.910447533999104
+        },
+        "fontes_recuperadas": [
+          "fotossintese.md",
+          "respiracao-celular.md"
+        ],
+        "chunks": [
+          32,
+          124,
+          129,
+          36,
+          37
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-semantica-02",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7192212343215942,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.25,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.6835745139978826,
+          "busca": 0.008450182998785749,
+          "total": 0.6920246969966684
+        },
+        "fontes_recuperadas": [
+          "python-geradores.md",
+          "fotossintese.md",
+          "python-decoradores.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          107,
+          34,
+          95,
+          36,
+          78
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-semantica-03",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7881335467100143,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.34751700700144283,
+          "busca": 0.00933414300379809,
+          "total": 0.3568511500052409
+        },
+        "fontes_recuperadas": [
+          "respiracao-celular.md",
+          "fotossintese.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          128,
+          125,
+          32,
+          37,
+          77
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-semantica-04",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7384015619754791,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.09943709999788553,
+          "busca": 0.008948282003984787,
+          "total": 0.10838538200187031
+        },
+        "fontes_recuperadas": [
+          "respiracao-celular.md",
+          "fotossintese.md"
+        ],
+        "chunks": [
+          125,
+          124,
+          126,
+          36,
+          35
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-semantica-05",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7160600125789642,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.6760344070062274,
+          "busca": 0.009966005993192084,
+          "total": 0.6860004129994195
+        },
+        "fontes_recuperadas": [
+          "mitose.md",
+          "meiose.md"
+        ],
+        "chunks": [
+          76,
+          79,
+          67,
+          64,
+          69
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-semantica-06",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7396419048309326,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.49611659899528604,
+          "busca": 0.009778981999261305,
+          "total": 0.5058955809945473
+        },
+        "fontes_recuperadas": [
+          "meiose.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          64,
+          76,
+          77,
+          81,
+          69
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-semantica-07",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7414847910404205,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.25,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.1036635789932916,
+          "busca": 0.00876387300377246,
+          "total": 0.11242745199706405
+        },
+        "fontes_recuperadas": [
+          "meiose.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          65,
+          78,
+          66,
+          68,
+          67
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-multi_hop-01",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8025489002466202,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.10005251900292933,
+          "busca": 0.0077213679905980825,
+          "total": 0.10777388699352741
+        },
+        "fontes_recuperadas": [
+          "fotossintese.md",
+          "respiracao-celular.md"
+        ],
+        "chunks": [
+          33,
+          126,
+          37,
+          35,
+          34
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-multi_hop-02",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7799153625965118,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 1.247977114006062,
+          "busca": 0.010062960995128378,
+          "total": 1.2580400750011904
+        },
+        "fontes_recuperadas": [
+          "meiose.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          65,
+          68,
+          79,
+          77,
+          78
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-multi_hop-03",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7622380554676056,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.12215118101448752,
+          "busca": 0.011379294999642298,
+          "total": 0.13353047601412982
+        },
+        "fontes_recuperadas": [
+          "fotossintese.md",
+          "mitose.md",
+          "meiose.md",
+          "respiracao-celular.md"
+        ],
+        "chunks": [
+          34,
+          79,
+          67,
+          32,
+          125
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-multi_hop-04",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7613280564546585,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.10314982599811628,
+          "busca": 0.007277601995156147,
+          "total": 0.11042742799327243
+        },
+        "fontes_recuperadas": [
+          "respiracao-celular.md",
+          "meiose.md"
+        ],
+        "chunks": [
+          128,
+          125,
+          68,
+          126,
+          129
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-seguimento-01",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7003826797008514,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.5254822069982765,
+          "busca": 0.006950492999749258,
+          "total": 0.5324326999980258
+        },
+        "fontes_recuperadas": [
+          "meiose.md",
+          "metricas-de-classificacao.md",
+          "lei-aurea.md",
+          "fotossintese.md"
+        ],
+        "chunks": [
+          67,
+          64,
+          71,
+          51,
+          34
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-seguimento-02",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6878984868526459,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 0.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0,
+          "ganho_reescrita": 1.0
+        },
+        "tempos": {
+          "embedding": 0.3993849929975113,
+          "busca": 0.0036257320025470108,
+          "total": 0.4030107250000583
+        },
+        "fontes_recuperadas": [
+          "metricas-de-classificacao.md",
+          "python-decoradores.md",
+          "media-mediana-moda.md",
+          "bd-juncoes.md"
+        ],
+        "chunks": [
+          70,
+          98,
+          58,
+          71,
+          8
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-sem_resposta-01",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6267646253108978,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.336787149994052,
+          "busca": 0.007397435008897446,
+          "total": 0.34418458500294946
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-sem_resposta-02",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.5880235731601715,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.4592686819960363,
+          "busca": 0.009213929006364197,
+          "total": 0.4684826110024005
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-sem_resposta-03",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7345490157604218,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.6228580430033617,
+          "busca": 0.007312500005355105,
+          "total": 0.6301705430087168
+        },
+        "fontes_recuperadas": [
+          "fotossintese.md"
+        ],
+        "chunks": [
+          36,
+          33,
+          37,
+          32,
+          34
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-sem_resposta-04",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7583443224430084,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.3994304489897331,
+          "busca": 0.0046711370086995885,
+          "total": 0.4041015859984327
+        },
+        "fontes_recuperadas": [
+          "fotossintese.md",
+          "respiracao-celular.md",
+          "mitose.md"
+        ],
+        "chunks": [
+          36,
+          37,
+          32,
+          129,
+          79
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-sem_resposta-05",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.8173639625310898,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.8679047040059231,
+          "busca": 0.018962725007440895,
+          "total": 0.886867429013364
+        },
+        "fontes_recuperadas": [
+          "mitose.md",
+          "meiose.md"
+        ],
+        "chunks": [
+          81,
+          69,
+          76,
+          79,
+          64
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g5-sem_resposta-06",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7378617823123932,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.29726272300467826,
+          "busca": 0.007726167008513585,
+          "total": 0.30498889001319185
+        },
+        "fontes_recuperadas": [
+          "mitose.md",
+          "fotossintese.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          77,
+          78,
+          35,
+          34,
+          133
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-exata-01",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7787540256977081,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5971194329904392,
+          "busca": 0.005993126003886573,
+          "total": 0.6031125589943258
+        },
+        "fontes_recuperadas": [
+          "independencia-do-brasil.md",
+          "lei-aurea.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          40,
+          51,
+          130,
+          53,
+          43
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-exata-02",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7154900133609772,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.8536267449962907,
+          "busca": 0.008564627001760527,
+          "total": 0.8621913719980512
+        },
+        "fontes_recuperadas": [
+          "independencia-do-brasil.md",
+          "lei-aurea.md"
+        ],
+        "chunks": [
+          41,
+          38,
+          51,
+          43,
+          39
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-exata-03",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7608700394630432,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.7050175689946627,
+          "busca": 0.004924480992485769,
+          "total": 0.7099420499871485
+        },
+        "fontes_recuperadas": [
+          "lei-aurea.md"
+        ],
+        "chunks": [
+          52,
+          51,
+          57,
+          54,
+          53
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-exata-04",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.738577276468277,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 1.2862662240077043,
+          "busca": 0.007572654998512007,
+          "total": 1.2938388790062163
+        },
+        "fontes_recuperadas": [
+          "proclamacao-da-republica.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          91,
+          90,
+          93,
+          92,
+          133
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-exata-05",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7747775018215179,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5910986499948194,
+          "busca": 0.010445809995871969,
+          "total": 0.6015444599906914
+        },
+        "fontes_recuperadas": [
+          "proclamacao-da-republica.md",
+          "independencia-do-brasil.md"
+        ],
+        "chunks": [
+          92,
+          42,
+          93,
+          90,
+          43
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-exata-06",
+        "category": "exata",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.8012557327747345,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5313995369942859,
+          "busca": 0.006534277999890037,
+          "total": 0.5379338149941759
+        },
+        "fontes_recuperadas": [
+          "revolta-da-vacina.md",
+          "lei-aurea.md"
+        ],
+        "chunks": [
+          132,
+          133,
+          130,
+          134,
+          51
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-semantica-01",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6963486969470978,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5647265589941526,
+          "busca": 0.007764900001347996,
+          "total": 0.5724914589955006
+        },
+        "fontes_recuperadas": [
+          "independencia-do-brasil.md",
+          "proclamacao-da-republica.md"
+        ],
+        "chunks": [
+          42,
+          92,
+          43,
+          40,
+          89
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-semantica-02",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.701919287443161,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.3333333333333333,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.5463688949967036,
+          "busca": 0.007496050006011501,
+          "total": 0.5538649450027151
+        },
+        "fontes_recuperadas": [
+          "independencia-do-brasil.md",
+          "lei-aurea.md",
+          "proclamacao-da-republica.md"
+        ],
+        "chunks": [
+          40,
+          39,
+          41,
+          51,
+          89
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-semantica-03",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6869611740112305,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.6874368249991676,
+          "busca": 0.010770830005640164,
+          "total": 0.6982076550048077
+        },
+        "fontes_recuperadas": [
+          "proclamacao-da-republica.md",
+          "lei-aurea.md",
+          "independencia-do-brasil.md",
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          91,
+          51,
+          54,
+          38,
+          134
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-semantica-04",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6841280162334442,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.4169078409904614,
+          "busca": 0.009089209997910075,
+          "total": 0.4259970509883715
+        },
+        "fontes_recuperadas": [
+          "lei-aurea.md",
+          "independencia-do-brasil.md",
+          "revolta-da-vacina.md",
+          "proclamacao-da-republica.md"
+        ],
+        "chunks": [
+          53,
+          52,
+          43,
+          135,
+          91
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-semantica-05",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6840150654315948,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 0.0,
+          "evidencia_recall": 0.0,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 0.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.0
+        },
+        "tempos": {
+          "embedding": 0.4233487149904249,
+          "busca": 0.005800704995635897,
+          "total": 0.4291494199860608
+        },
+        "fontes_recuperadas": [
+          "independencia-do-brasil.md",
+          "revolta-da-vacina.md",
+          "lei-aurea.md"
+        ],
+        "chunks": [
+          40,
+          134,
+          130,
+          39,
+          56
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-semantica-06",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7526109367609024,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.6813302189984825,
+          "busca": 0.009955383007763885,
+          "total": 0.6912856020062463
+        },
+        "fontes_recuperadas": [
+          "revolta-da-vacina.md",
+          "proclamacao-da-republica.md",
+          "independencia-do-brasil.md"
+        ],
+        "chunks": [
+          131,
+          91,
+          130,
+          43,
+          135
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-semantica-07",
+        "category": "semantica",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.665600597858429,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.6063485839986242,
+          "busca": 0.007084668992320076,
+          "total": 0.6134332529909443
+        },
+        "fontes_recuperadas": [
+          "python-geradores.md",
+          "revolta-da-vacina.md",
+          "independencia-do-brasil.md",
+          "metricas-de-classificacao.md",
+          "bd-transacoes.md"
+        ],
+        "chunks": [
+          107,
+          135,
+          40,
+          71,
+          22
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-multi_hop-01",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7718281596899033,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.12045771999692079,
+          "busca": 0.009279507008614019,
+          "total": 0.1297372270055348
+        },
+        "fontes_recuperadas": [
+          "independencia-do-brasil.md",
+          "proclamacao-da-republica.md"
+        ],
+        "chunks": [
+          40,
+          88,
+          38,
+          43,
+          42
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-multi_hop-02",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7739577889442444,
+        "desfecho": "evidencia_incompleta",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 0.5,
+          "evidencia_recall": 0.5,
+          "evidencia_completa": 0.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2
+        },
+        "tempos": {
+          "embedding": 0.1093823400005931,
+          "busca": 0.026306905012461357,
+          "total": 0.13568924501305446
+        },
+        "fontes_recuperadas": [
+          "lei-aurea.md"
+        ],
+        "chunks": [
+          51,
+          52,
+          57,
+          54,
+          53
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-multi_hop-03",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7488157749176025,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.11586357100168243,
+          "busca": 0.01198280300013721,
+          "total": 0.12784637400181964
+        },
+        "fontes_recuperadas": [
+          "revolta-da-vacina.md",
+          "proclamacao-da-republica.md"
+        ],
+        "chunks": [
+          136,
+          92,
+          130,
+          133,
+          135
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-multi_hop-04",
+        "category": "multi_hop",
+        "answerable": true,
+        "absteve": false,
+        "melhor_score": 0.7311824858188629,
+        "desfecho": "evidencia_completa",
+        "metricas": {
+          "respondeu": 1.0,
+          "abstencao_indevida": 0.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.4
+        },
+        "tempos": {
+          "embedding": 0.11904826400859747,
+          "busca": 0.009992795006837696,
+          "total": 0.12904105901543517
+        },
+        "fontes_recuperadas": [
+          "lei-aurea.md",
+          "independencia-do-brasil.md"
+        ],
+        "chunks": [
+          53,
+          41,
+          54,
+          39,
+          38
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-seguimento-01",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6432599723339081,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 1.0,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 0.27431761600018945,
+          "busca": 0.011347521998686716,
+          "total": 0.28566513799887616
+        },
+        "fontes_recuperadas": [
+          "lei-aurea.md",
+          "proclamacao-da-republica.md",
+          "independencia-do-brasil.md",
+          "revolta-da-vacina.md",
+          "correlacao.md"
+        ],
+        "chunks": [
+          55,
+          91,
+          38,
+          131,
+          30
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-seguimento-02",
+        "category": "seguimento",
+        "answerable": true,
+        "absteve": true,
+        "melhor_score": 0.6707139015197754,
+        "desfecho": "abstencao_indevida",
+        "metricas": {
+          "respondeu": 0.0,
+          "abstencao_indevida": 1.0,
+          "recall_fonte": 1.0,
+          "evidencia_recall": 1.0,
+          "evidencia_completa": 1.0,
+          "evidencia_mrr": 0.5,
+          "evidencia_perdida_no_corte": 0.0,
+          "precisao_contexto": 0.2,
+          "ganho_reescrita": 0.0
+        },
+        "tempos": {
+          "embedding": 1.3179088089964353,
+          "busca": 0.008898587999283336,
+          "total": 1.3268073969957186
+        },
+        "fontes_recuperadas": [
+          "revolta-da-vacina.md",
+          "respiracao-celular.md",
+          "media-mediana-moda.md"
+        ],
+        "chunks": [
+          134,
+          131,
+          135,
+          125,
+          59
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-sem_resposta-01",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6203086078166962,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.5267281779961195,
+          "busca": 0.010334867998608388,
+          "total": 0.5370630459947279
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-sem_resposta-02",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6597170531749725,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 0.3835227079980541,
+          "busca": 0.005882916011614725,
+          "total": 0.3894056240096688
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-sem_resposta-03",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": true,
+        "melhor_score": 0.6752431690692902,
+        "desfecho": "abstencao_correta",
+        "metricas": {
+          "respondeu": 0.0,
+          "resposta_indevida": 0.0
+        },
+        "tempos": {
+          "embedding": 1.5518039809976472,
+          "busca": 0.009847512003034353,
+          "total": 1.5616514930006815
+        },
+        "fontes_recuperadas": [],
+        "chunks": [],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-sem_resposta-04",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7457907199859619,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.5239611780125415,
+          "busca": 0.006771565997041762,
+          "total": 0.5307327440095833
+        },
+        "fontes_recuperadas": [
+          "lei-aurea.md"
+        ],
+        "chunks": [
+          57,
+          52,
+          54,
+          51,
+          55
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-sem_resposta-05",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7729183733463287,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.5545071309898049,
+          "busca": 0.008236781010054983,
+          "total": 0.5627439119998598
+        },
+        "fontes_recuperadas": [
+          "revolta-da-vacina.md"
+        ],
+        "chunks": [
+          133,
+          135,
+          130,
+          136,
+          132
+        ],
+        "respostas": [],
+        "contexto": []
+      },
+      {
+        "id": "g6-sem_resposta-06",
+        "category": "sem_resposta",
+        "answerable": false,
+        "absteve": false,
+        "melhor_score": 0.7516985386610031,
+        "desfecho": "resposta_indevida",
+        "metricas": {
+          "respondeu": 1.0,
+          "resposta_indevida": 1.0
+        },
+        "tempos": {
+          "embedding": 0.24975126300705597,
+          "busca": 0.004632945012417622,
+          "total": 0.2543842080194736
+        },
+        "fontes_recuperadas": [
+          "lei-aurea.md"
+        ],
+        "chunks": [
+          54,
+          52,
+          51,
+          53,
+          57
+        ],
+        "respostas": [],
+        "contexto": []
+      }
+    ],
+    "trechos": {}
+  }
+}
