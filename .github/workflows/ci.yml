@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
 
 permissions: {}
 
@@ -47,7 +47,7 @@ jobs:
           uv sync --locked --extra docs
           uv run --no-sync zensical build --strict --clean
 
-  # Check agregador único para usar nos rulesets de main e develop.
+  # Check agregador único para usar no ruleset da main.
   # Não renomear sem atualizar os rulesets do repositório.
   ci-ok:
     name: ci-ok

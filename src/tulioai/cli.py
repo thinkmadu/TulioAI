@@ -10,6 +10,7 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, NoReturn
 
+import structlog
 import typer
 from rich.console import Console
 from rich.table import Table
@@ -21,6 +22,7 @@ from tulioai.cli_juiz import registrar_comandos_juiz
 from tulioai.config import Settings
 from tulioai.core.entities import Fonte, Mensagem
 from tulioai.hardware import detectar_hardware, selecionar_perfil
+from tulioai.ingestion import listar_notas
 from tulioai.services.citacoes import validar_citacoes
 from tulioai.services.eval_comparacao import comparar_rodadas
 from tulioai.services.eval_relatorio import formatar_comparacao, gravar_relatorio
@@ -36,9 +38,9 @@ from tulioai.services.eval_service import (
     carregar_golden,
     formatar_relatorio_eval,
 )
-from tulioai.services.index_service import indexar_base, montar_assinatura
+from tulioai.services.index_service import conferir_base, indexar_base, montar_assinatura
 from tulioai.services.rag_service import RagService
-from tulioai.storage.sqlite_store import IndiceIncompativelError, SqliteStore
+from tulioai.storage.sqlite_store import IndiceIncompativelError, SqliteStore, ler_base_indexada
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 _DATASET_PADRAO = Path("tests/eval/golden_public.jsonl")
@@ -210,6 +212,9 @@ def main(
     ] = False,
 ) -> None:
     """CLI do TulioAI para indexar e consultar notas locais."""
+    # O padrão do structlog é stdout, que aqui pertence ao resultado (inclusive ao --json).
+    # A função resolve sys.stderr a cada uso, porque ele pode ser redirecionado depois.
+    structlog.configure(logger_factory=lambda *_: structlog.PrintLogger(sys.stderr))
 
 
 @app.command()
@@ -243,6 +248,11 @@ def index(
         if not raiz.is_dir():
             raise FileNotFoundError(f"Diretório base inexistente: {raiz}")
         criar_contexto(criar_diretorios=True)
+        if reconstruir and not trocar_base:
+            # Reconstruir apaga as tabelas ao abrir o banco: a conferência vem antes.
+            raiz_anterior, indexadas = ler_base_indexada(settings.db_path)
+            atuais = {rel.as_posix() for rel in listar_notas(raiz)}
+            conferir_base(raiz, raiz_anterior, indexadas, atuais)
         with criar_indexacao(settings, reconstruir) as (store, embedder):
             resultado = indexar_base(
                 raiz,
