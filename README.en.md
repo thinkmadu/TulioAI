@@ -67,7 +67,7 @@ In a test with 26 notes from one course, on CPU, the first indexing took 130 s a
 The answer is streamed and ends with numbered sources (note path and section).
 
 > [!NOTE]
-> The default abstention threshold (`MIN_RELEVANCE_SCORE=0.70`) was calibrated with `embeddinggemma-2` on the initial baseline (`N=12` and `N=40`, see [`docs/baseline-hardware.md`](docs/baseline-hardware.md)); you may want to tune it in `.env` for larger vaults or another embedding model.
+> The default abstention threshold (`MIN_RELEVANCE_SCORE=0.64`) was chosen with `embeddinggemma-2` on 160 questions over 24 notes ([results, in Portuguese](docs/avaliacao.md)). It lets through more questions the notes cannot answer than the previous value, 0.70, and relies on the model itself to decline. You may want to tune it in `.env` for larger vaults or another embedding model.
 
 ## 🔧 Configuration
 

@@ -56,6 +56,8 @@ Com `embeddinggemma-2` (`768`), o padrão `min_relevance_score=0.35` nunca abst�
 
 > [!NOTE]
 > Com base nesta medição, o padrão `min_relevance_score` em `src/tulioai/config.py` e `.env.example` foi ajustado de `0.35` para `0.70`. Vale revalidar o limiar em cofres maiores (dezenas ou centenas de notas).
+>
+> **Atualização de 26/12/2026:** com 160 perguntas sobre 24 notas, o padrão passou para `0.64` ([resultados](avaliacao.md)). No `golden_ptbr.jsonl`, o valor novo continua sem falsa abstenção (`0/32`), mas barra só `3/8` das perguntas sem resposta. As outras `5/8` chegam ao modelo, que precisa recusar.
 
 ## Síntese do baseline
 
