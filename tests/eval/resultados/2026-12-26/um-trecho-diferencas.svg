@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" width="720" height="200" role="img" font-family="system-ui, sans-serif" font-size="12">
+<title>B contra A: piorou em 1, equivalente em 1</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16.0" y="26.0" fill="#191919" text-anchor="start" font-size="15" font-weight="600">B contra A: piorou em 1, equivalente em 1</text>
+<text x="16.0" y="45.0" fill="#666666" text-anchor="start" >Ponto: diferença medida. Linha: intervalo de 98,3%. Faixa cinza: diferença irrelevante</text>
+<rect x="353.8" y="66.0" width="52.5" height="88.0" fill="#f1f1f1"/>
+<line x1="170.0" y1="66.0" x2="170.0" y2="154.0" stroke="#e2e2e2" />
+<text x="170.0" y="170.0" fill="#666666" text-anchor="middle" >−40</text>
+<line x1="222.5" y1="66.0" x2="222.5" y2="154.0" stroke="#e2e2e2" />
+<text x="222.5" y="170.0" fill="#666666" text-anchor="middle" >−30</text>
+<line x1="275.0" y1="66.0" x2="275.0" y2="154.0" stroke="#e2e2e2" />
+<text x="275.0" y="170.0" fill="#666666" text-anchor="middle" >−20</text>
+<line x1="327.5" y1="66.0" x2="327.5" y2="154.0" stroke="#e2e2e2" />
+<text x="327.5" y="170.0" fill="#666666" text-anchor="middle" >−10</text>
+<line x1="380.0" y1="66.0" x2="380.0" y2="154.0" stroke="#666666" />
+<text x="380.0" y="170.0" fill="#666666" text-anchor="middle" >0</text>
+<line x1="432.5" y1="66.0" x2="432.5" y2="154.0" stroke="#e2e2e2" />
+<text x="432.5" y="170.0" fill="#666666" text-anchor="middle" >+10</text>
+<line x1="485.0" y1="66.0" x2="485.0" y2="154.0" stroke="#e2e2e2" />
+<text x="485.0" y="170.0" fill="#666666" text-anchor="middle" >+20</text>
+<line x1="537.5" y1="66.0" x2="537.5" y2="154.0" stroke="#e2e2e2" />
+<text x="537.5" y="170.0" fill="#666666" text-anchor="middle" >+30</text>
+<line x1="590.0" y1="66.0" x2="590.0" y2="154.0" stroke="#e2e2e2" />
+<text x="590.0" y="170.0" fill="#666666" text-anchor="middle" >+40</text>
+<text x="16.0" y="92.0" fill="#191919" text-anchor="start" >Evidência completa</text>
+<line x1="199.3" y1="88.0" x2="298.6" y2="88.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="248.8" cy="88.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="604.0" y="86.0" fill="#191919" text-anchor="start" font-weight="600">piorou</text>
+<text x="604.0" y="101.0" fill="#666666" text-anchor="start" >−25,0 pontos</text>
+<text x="16.0" y="136.0" fill="#191919" text-anchor="start" >Decisão certa</text>
+<line x1="363.7" y1="132.0" x2="396.3" y2="132.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<circle cx="380.0" cy="132.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="604.0" y="130.0" fill="#191919" text-anchor="start" font-weight="600">equivalente</text>
+<text x="604.0" y="145.0" fill="#666666" text-anchor="start" >0,0 pontos</text>
+<text x="380.0" y="188.0" fill="#666666" text-anchor="middle" >Diferença em pontos percentuais (B menos A)</text>
+</svg>

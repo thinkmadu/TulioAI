@@ -9,6 +9,7 @@ Assistente de estudos que responde perguntas a partir das suas notas em Markdown
 
 - **[Referência da API](referencia/configuracao.md)**: gerada das docstrings de `src/tulioai/`.
 - **[Specs](specs/001-core-entities-and-rules.md)**: o que cada etapa precisa cumprir.
+- **[Resultados da avaliação](avaliacao.md)**: o que o sistema acerta, o que erra e quanto cada peça ajuda.
 - **[Baseline de hardware](baseline-hardware.md)**: máquina de referência e medições.
 
 ## Gerar a documentação localmente

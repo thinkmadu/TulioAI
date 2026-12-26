@@ -32,6 +32,7 @@ nav = [
     { "009: revisão ativa (proposta)" = "specs/009-revisao-ativa.md" },
     { "010: avaliação e comparação" = "specs/010-avaliacao.md" },
   ] },
+  { "Resultados da avaliação" = "avaliacao.md" },
   { "Baseline de hardware" = "baseline-hardware.md" },
 ]
 
