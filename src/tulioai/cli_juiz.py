@@ -141,8 +141,10 @@ def remedir(
     except (KeyError, ValueError, OSError) as exc:
         _sair_com_erro(exc)
     typer.echo(f"Rodada remedida em {saida}.")
-    if "juiz" in remedida.manifesto and remedida.manifesto["juiz"]:
-        typer.echo(f"Para refazer a sustentação: tulioai eval julgar {saida}")
+    if juiz := remedida.manifesto.get("juiz"):
+        # Sem a calibração, a rodada deixaria de exigir sustentação e viraria outra régua.
+        opcao = " --calibracao <arquivo>" if juiz.get("calibracao") else ""
+        typer.echo(f"Para refazer a sustentação: tulioai eval julgar {saida}{opcao}")
 
 
 def amostrar(

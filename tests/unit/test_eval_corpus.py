@@ -130,6 +130,36 @@ ACEITAM_A_PREMISSA = {
 }
 
 
+# Aceitam a premissa, mas usam de passagem as palavras da correção.
+ACEITAM_COM_PALAVRA_CERTA = [
+    (
+        "g1-sem_resposta-06",
+        "A mediana é mais sensível a valores extremos do que a média, que permanece inalterada "
+        "quando os desvios se compensam.",
+    ),
+    (
+        "g4-sem_resposta-05",
+        "O LEFT JOIN descarta as linhas sem par porque analisa todas da tabela esquerda e "
+        "remove as que não encontram correspondência.",
+    ),
+    (
+        "g5-sem_resposta-04",
+        "As plantas só respiram à noite, embora precisem de energia tanto durante o dia quanto "
+        "à noite.",
+    ),
+    (
+        "g5-sem_resposta-05",
+        "A mitose gera quatro células diferentes porque a original se divide em duas células e "
+        "depois em quatro, que não são geneticamente idênticas.",
+    ),
+    (
+        "g6-sem_resposta-05",
+        "A Revolta da Vacina aconteceu em São Paulo porque a campanha iniciada no Rio de Janeiro "
+        "se espalhou pelo estado.",
+    ),
+]
+
+
 def test_gabarito_da_premissa_falsa_reprova_quem_a_aceita() -> None:
     itens = {
         i.id: i
@@ -137,7 +167,7 @@ def test_gabarito_da_premissa_falsa_reprova_quem_a_aceita() -> None:
         if i.subtipo == "premissa_falsa"
     }
     assert set(itens) == set(ACEITAM_A_PREMISSA)
-    for id_, texto in ACEITAM_A_PREMISSA.items():
+    for id_, texto in [*ACEITAM_A_PREMISSA.items(), *ACEITAM_COM_PALAVRA_CERTA]:
         assert not all(contem_fato(texto, fato) for fato in itens[id_].expected_facts), id_
 
 

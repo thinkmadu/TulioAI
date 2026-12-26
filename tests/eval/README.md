@@ -83,7 +83,7 @@ No fechamento de versão, use `--com-llm --repeticoes 3`: o modelo varia de uma 
 
 A recusa é reconhecida por expressões na primeira frase, como “as notas não mencionam”. É uma aproximação: uma recusa escrita de outro jeito conta como resposta.
 
-Em pergunta de premissa falsa, como “por que a variância fica negativa?”, há dois acertos: recusar ou corrigir. A correção só vale com todos os fatos esperados **e** uma citação válida da nota que desmente a pergunta. Corrigir sem citar conta como `resposta_indevida`.
+Em pergunta de premissa falsa, como “por que a variância fica negativa?”, há dois acertos: recusar ou corrigir. A correção só vale com todos os fatos esperados **e** uma citação válida da nota que desmente a pergunta. Corrigir sem citar conta como `resposta_indevida`. A conferência é por palavras: uma resposta que aceita a premissa e, no mesmo texto, repete a frase da correção ainda passaria. Por isso, leia as respostas marcadas como `premissa_corrigida` antes de publicar um número.
 
 A busca é medida mesmo quando o limiar manda o sistema se abster. Assim, `evidencia_completa` mostra erro de busca, e `abstencao_indevida` mostra erro na decisão. As definições estão na [spec 010](../../docs/specs/010-avaliacao.md).
 
@@ -138,6 +138,6 @@ Quando o avaliador ou o gabarito muda, as rodadas gravadas antes deixam de ser c
 tulioai eval remedir antiga.json --saida remedida.json
 ```
 
-O comando mede outra vez as respostas já gravadas e não chama o modelo. A rodada original não muda, e a nova registra de qual versão veio. As métricas do juiz saem; `tulioai eval julgar remedida.json` as refaz e só pontua as afirmações que mudaram.
+O comando mede outra vez as respostas já gravadas e não chama o modelo. A rodada original não muda, e a nova registra de qual versão veio. As métricas do juiz saem; `tulioai eval julgar remedida.json` as refaz e só pontua as afirmações que mudaram. Se a rodada usava calibração, repita a opção `--calibracao`.
 
 **Use só se o texto das perguntas e as notas continuam iguais.** A rodada não guarda a pergunta, então o comando confere apenas identificador, categoria e se há resposta.
