@@ -4,7 +4,7 @@
 
 - Evidência completa: equivalente (89,2% para 89,2%, diferença de 0,0 pontos, intervalo de −1,7 a +2,3, 120 perguntas).
 - Resposta com todos os fatos: inconclusivo (73,3% para 67,5%, diferença de −5,8 pontos, intervalo de −12,1 a +0,1, 120 perguntas); seriam necessárias cerca de 312 perguntas para enxergar 5,0 pontos.
-- Decisão certa: inconclusivo (70,0% para 68,8%, diferença de −1,2 pontos, intervalo de −5,7 a +2,8, 160 perguntas); seriam necessárias cerca de 187 perguntas para enxergar 5,0 pontos.
+- Decisão certa: inconclusivo (80,0% para 78,8%, diferença de −1,3 pontos, intervalo de −8,3 a +5,9, 160 perguntas); seriam necessárias cerca de 542 perguntas para enxergar 5,0 pontos.
 
 O que mudou de A para B:
 
@@ -25,7 +25,7 @@ O que mudou de A para B:
 |---|---|---|---|---|---|---|---|
 | Evidência completa | 89,2% | 89,2% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | `equivalente` |
 | Resposta com todos os fatos | 73,3% | 67,5% | −5,8 | −12,1 a +0,1 | 0,039 | 120 | `inconclusivo` |
-| Decisão certa | 70,0% | 68,8% | −1,2 | −5,7 a +2,8 | 1,000 | 160 | `inconclusivo` |
+| Decisão certa | 80,0% | 78,8% | −1,3 | −8,3 a +5,9 | 1,000 | 160 | `inconclusivo` |
 | Recall de evidência | 90,8% | 90,8% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
 | MRR de evidência | 87,8% | 87,8% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
 | Evidência perdida no corte | 0,0% | 0,0% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
@@ -37,9 +37,10 @@ O que mudou de A para B:
 | Citações inválidas | 52,8% | 9,0% | −43,8 | −56,9 a −28,2 | 0,000 | 89 | diagnóstico |
 | Afirmações com citação | 20,8% | 80,7% | +59,9 | +48,3 a +68,5 | 0,000 | 104 | diagnóstico |
 | Ganho com pergunta reescrita | 18,8% | 18,8% | 0,0 | −11,8 a +11,8 | 1,000 | 16 | diagnóstico |
-| Recusa do modelo | 9,6% | 8,7% | −0,9 | −4,0 a +1,8 | 1,000 | 115 | diagnóstico |
+| Recusa do modelo | 9,6% | 7,8% | −1,7 | −5,7 a +1,2 | 0,500 | 115 | diagnóstico |
 | Abstenção indevida | 25,0% | 25,0% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
-| Resposta indevida | 35,0% | 37,5% | +2,5 | −5,1 a +11,5 | 1,000 | 40 | diagnóstico |
+| Resposta indevida | 15,0% | 17,5% | +2,5 | −11,5 a +17,0 | 1,000 | 40 | diagnóstico |
+| Premissa falsa corrigida | 66,7% | 75,0% | +8,3 | −34,2 a +47,9 | 1,000 | 12 | diagnóstico |
 
 ## Por categoria
 
@@ -50,7 +51,7 @@ Desfechos certos e intervalo de Wilson de 95%. São poucos casos por linha: serv
 | `exata` | 35/40 (74% a 95%) | 35/40 (74% a 95%) |
 | `multi_hop` | 23/24 (80% a 99%) | 18/24 (55% a 88%) |
 | `seguimento` | 6/16 (18% a 61%) | 5/16 (14% a 56%) |
-| `sem_resposta` | 26/40 (50% a 78%) | 25/40 (47% a 76%) |
+| `sem_resposta` | 34/40 (71% a 93%) | 33/40 (68% a 91%) |
 | `semantica` | 24/40 (45% a 74%) | 23/40 (42% a 71%) |
 
 ## Quando responder
@@ -83,12 +84,16 @@ Desfechos certos e intervalo de Wilson de 95%. São poucos casos por linha: serv
 | `g2-sem_resposta-03` | `sem_resposta` | Absteve-se certo | Respondeu sem ter base |
 | `g3-multi_hop-02` | `multi_hop` | Correta | Faltou fato |
 | `g5-semantica-01` | `semantica` | Correta | Faltou fato |
+| `g5-sem_resposta-04` | `sem_resposta` | Corrigiu a premissa | Respondeu sem ter base |
+| `g5-sem_resposta-05` | `sem_resposta` | Corrigiu a premissa | Respondeu sem ter base |
 | `g6-multi_hop-02` | `multi_hop` | Correta | Faltou fato |
 
 ### Passaram a acertar
 
 | Pergunta | Categoria | Antes | Depois |
 |---|---|---|---|
+| `g3-sem_resposta-06` | `sem_resposta` | Respondeu sem ter base | Corrigiu a premissa |
+| `g4-sem_resposta-06` | `sem_resposta` | Respondeu sem ter base | Corrigiu a premissa |
 | `g6-exata-01` | `exata` | Faltou fato | Correta |
 
 ## Limites
@@ -99,7 +104,7 @@ Desfechos certos e intervalo de Wilson de 95%. São poucos casos por linha: serv
 
 ## Manifesto
 
-Conjunto `golden_corpus.jsonl` (`793abb15bba6`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 4.
+Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 5.
 
 | Campo | A | B |
 |---|---|---|

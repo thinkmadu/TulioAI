@@ -4,7 +4,7 @@
 
 - Evidência completa: equivalente (89,2% para 89,2%, diferença de 0,0 pontos, intervalo de −1,7 a +2,3, 120 perguntas).
 - Resposta com todos os fatos: melhorou (73,3% para 93,3%, diferença de +20,0 pontos, intervalo de +11,2 a +28,7, 120 perguntas).
-- Decisão certa: melhorou (70,0% para 79,2%, diferença de +9,2 pontos, intervalo de +2,7 a +15,1, 160 perguntas).
+- Decisão certa: melhorou (80,0% para 90,4%, diferença de +10,4 pontos, intervalo de +4,9 a +15,8, 160 perguntas).
 
 O que mudou de A para B:
 
@@ -22,7 +22,7 @@ O que mudou de A para B:
 |---|---|---|---|---|---|---|---|
 | Evidência completa | 89,2% | 89,2% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | `equivalente` |
 | Resposta com todos os fatos | 73,3% | 93,3% | +20,0 | +11,2 a +28,7 | 0,000 | 120 | `melhorou` |
-| Decisão certa | 70,0% | 79,2% | +9,2 | +2,7 a +15,1 | 0,000 | 160 | `melhorou` |
+| Decisão certa | 80,0% | 90,4% | +10,4 | +4,9 a +15,8 | 0,000 | 160 | `melhorou` |
 | Recall de evidência | 90,8% | 90,8% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
 | MRR de evidência | 87,8% | 87,8% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
 | Evidência perdida no corte | 0,0% | 0,0% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
@@ -33,10 +33,13 @@ O que mudou de A para B:
 | Respostas sem citação | 57,7% | 57,7% | 0,0 | −2,7 a +2,7 | 1,000 | 104 | diagnóstico |
 | Citações inválidas | 54,3% | 54,3% | 0,0 | −2,9 a +2,2 | 1,000 | 94 | diagnóstico |
 | Afirmações com citação | 20,8% | 20,8% | 0,0 | −2,7 a +2,7 | 1,000 | 104 | diagnóstico |
+| Afirmações sustentadas | 95,2% | 95,2% | 0,0 | −2,7 a +2,7 | 1,000 | 104 | diagnóstico |
+| Citações que sustentam a afirmação | 96,8% | 96,8% | 0,0 | −4,7 a +4,7 | 1,000 | 43 | diagnóstico |
 | Ganho com pergunta reescrita | 18,8% | 18,8% | 0,0 | −11,8 a +11,8 | 1,000 | 16 | diagnóstico |
 | Recusa do modelo | 9,6% | 9,6% | 0,0 | −1,8 a +1,8 | 1,000 | 115 | diagnóstico |
 | Abstenção indevida | 25,0% | 4,2% | −20,8 | −30,1 a −11,7 | 0,000 | 120 | diagnóstico |
-| Resposta indevida | 35,0% | 37,5% | +2,5 | −5,1 a +11,2 | 1,000 | 40 | diagnóstico |
+| Resposta indevida | 15,0% | 15,0% | 0,0 | −5,1 a +6,7 | 1,000 | 40 | diagnóstico |
+| Premissa falsa corrigida | 66,7% | 66,7% | 0,0 | −20,2 a +15,2 | 1,000 | 12 | diagnóstico |
 
 ## Por categoria
 
@@ -47,7 +50,7 @@ Desfechos certos e intervalo de Wilson de 95%. São poucos casos por linha: serv
 | `exata` | 35/40 (74% a 95%) | 38/40 (83% a 99%) |
 | `multi_hop` | 23/24 (80% a 99%) | 24/24 (86% a 100%) |
 | `seguimento` | 6/16 (18% a 61%) | 14/16 (64% a 97%) |
-| `sem_resposta` | 26/40 (50% a 78%) | 25/40 (47% a 76%) |
+| `sem_resposta` | 34/40 (71% a 93%) | 34/40 (71% a 93%) |
 | `semantica` | 24/40 (45% a 74%) | 36/40 (77% a 96%) |
 
 ## Quando responder
@@ -70,9 +73,7 @@ Desfechos certos e intervalo de Wilson de 95%. São poucos casos por linha: serv
 
 ### Passaram a errar
 
-| Pergunta | Categoria | Antes | Depois |
-|---|---|---|---|
-| `g1-sem_resposta-01` | `sem_resposta` | Absteve-se certo | Respondeu sem ter base |
+Nenhuma.
 
 ### Passaram a acertar
 
@@ -107,11 +108,11 @@ Desfechos certos e intervalo de Wilson de 95%. São poucos casos por linha: serv
 
 - As conclusões valem para este conjunto de perguntas e estas notas, não para qualquer base.
 - `inconclusivo` não quer dizer igual: quer dizer que a amostra não permite saber.
-- A sustentação das afirmações nas notas não foi medida nas duas rodadas.
+- A sustentação foi estimada por um juiz sem calibração aprovada: é indício para leitura humana e não entra em nenhum veredito.
 
 ## Manifesto
 
-Conjunto `golden_corpus.jsonl` (`793abb15bba6`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 4.
+Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 5.
 
 | Campo | A | B |
 |---|---|---|
