@@ -90,7 +90,7 @@ Em pergunta como "aquele negócio do meio", pedir esclarecimento é acerto (`ped
 
 `tulioai eval comparar A.json B.json`:
 
-1. **As rodadas são comparáveis?** Cada uma grava commit, configuração, hash do corpus e das perguntas, digest dos modelos, versão do avaliador e hardware. Corpus, perguntas ou avaliador diferentes: recusa. Mais de uma configuração alterada: avisa que não dá para atribuir a causa. `tulioai eval remedir` traz uma rodada antiga para o avaliador atual sem gerar respostas.
+1. **As rodadas são comparáveis?** Cada uma grava commit, configuração, hash do corpus e das perguntas, digest dos modelos, versão do avaliador e hardware. Corpus, perguntas ou avaliador diferentes: recusa. Mais de uma configuração alterada: avisa que não dá para atribuir a causa. `tulioai eval remedir` traz uma rodada antiga para o avaliador atual sem gerar respostas. Uma rodada `--sem-notas`, em que o modelo responde de memória, só se compara com uma normal no acerto dos fatos e nas perguntas em comum.
 2. **Diferença pergunta a pergunta:** bootstrap pareado (10.000 reamostras, semente fixa) e teste de aleatorização. Os dois sorteiam a **nota de origem** inteira, não a pergunta: perguntas da mesma nota acertam e erram juntas, e tratá-las como independentes estreitaria o intervalo ([Error Bars to Evals](https://arxiv.org/html/2411.00640v1)). A nota é a primeira de `expected_sources`; sem fonte esperada, a pergunta é o próprio grupo. Com uma pergunta por grupo e métrica sim/não, o teste equivale ao McNemar exato. `numpy` basta.
 3. **Veredito**, com intervalo de 98,3% (95% ajustado para três métricas) e margem de 5 pontos, aplicado nesta ordem:
 
@@ -164,6 +164,8 @@ Gráficos em SVG gerados por código próprio, sem dependência nova. No termina
 - **CA-8 Juiz:** sem calibração aprovada, a sustentação não entra em veredito.
 - **CA-9 Sensibilidade:** `TOP_K_RERANK=1` sai como `piorou` em evidência completa.
 - **CA-10 CI:** nenhum teste exige Ollama, rede ou GPU.
+- **CA-11 Conjunto lacrado:** `golden_confirmacao.jsonl` não repete pergunta nem evidência do conjunto principal e só roda no fechamento de versão.
+- **CA-12 Sem notas:** `--sem-notas` não envia nenhum trecho ao modelo.
 
 ## Fora do escopo
 

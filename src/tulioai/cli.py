@@ -36,6 +36,7 @@ from tulioai.services.eval_rodada import (
 from tulioai.services.eval_service import (
     avaliar_conjunto,
     carregar_golden,
+    formatar_acertos_sem_notas,
     formatar_relatorio_eval,
 )
 from tulioai.services.index_service import conferir_base, indexar_base, montar_assinatura
@@ -492,6 +493,13 @@ def eval_cmd(
         int,
         typer.Option("--repeticoes", min=1, help="Gerações por pergunta, com --com-llm."),
     ] = 1,
+    sem_notas: Annotated[
+        bool,
+        typer.Option(
+            "--sem-notas",
+            help="Gera respostas sem enviar notas, para saber o que o modelo acerta de memória.",
+        ),
+    ] = False,
     saida: Annotated[
         Path | None,
         typer.Option("--saida", help="Grava a rodada em JSON para comparar depois."),
@@ -511,11 +519,13 @@ def eval_cmd(
         parte: Divisão do conjunto a avaliar; sem ela, avalia tudo.
         pergunta_autonoma: Troca as perguntas de seguimento pela versão reescrita.
         repeticoes: Quantas vezes gerar cada resposta; as métricas viram a média.
+        sem_notas: Gera respostas sem buscar nem enviar trechos, só nas perguntas respondíveis.
         saida: Arquivo em que a rodada é gravada; se a medição cair, o mesmo comando continua.
         como_json: Imprime a rodada em JSON no lugar do resumo.
     """
     if ctx.invoked_subcommand is not None:
         return
+    com_llm = com_llm or sem_notas
 
     def _progresso(feitas: int, total: int) -> None:
         if sys.stderr.isatty():
@@ -554,6 +564,7 @@ def eval_cmd(
                 pergunta_autonoma=pergunta_autonoma,
                 parte=parte,
                 repeticoes=repeticoes,
+                sem_notas=sem_notas,
             )
             parcial = RodadaParcial(saida, manifesto) if saida is not None else None
             prontos = parcial.carregar() if parcial is not None else {}
@@ -567,6 +578,7 @@ def eval_cmd(
                 com_llm=com_llm,
                 pergunta_autonoma=pergunta_autonoma,
                 repeticoes=repeticoes,
+                sem_notas=sem_notas,
                 prontos=prontos,
                 ao_avaliar=parcial.gravar if parcial is not None else None,
                 ao_concluir=_progresso,
@@ -585,6 +597,8 @@ def eval_cmd(
         _sair_com_erro(exc)
 
     typer.echo(rodada if como_json else formatar_relatorio_eval(resumo))
+    if sem_notas and not como_json:
+        typer.echo(formatar_acertos_sem_notas(resumo))
 
 
 @eval_app.command()

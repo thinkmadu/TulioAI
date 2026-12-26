@@ -1,4 +1,4 @@
-"""Valida o conjunto público de avaliação: 24 notas e 160 perguntas."""
+"""Valida os conjuntos públicos: 24 notas, 160 perguntas e as 60 de confirmação."""
 
 from collections import Counter
 from collections.abc import Sequence
@@ -99,6 +99,48 @@ def test_conjunto_publico_tem_gabarito_sustentado() -> None:
     for parte in ("desenvolvimento", "teste"):
         usadas = {f for i in itens if i.parte == parte and i.answerable for f in i.expected_sources}
         assert usadas == set(corpus)
+
+
+def listar_repetidas(novas: Sequence[EvalItem], atuais: Sequence[EvalItem]) -> list[str]:
+    """Aponta pergunta que já existe no outro conjunto ou que cobra a mesma evidência."""
+
+    def formas(item: EvalItem) -> set[str]:
+        # "E quando usar cada uma?" pode servir a conversas distintas: vale a versão completa.
+        return {normalizar_trecho(item.pergunta_autonoma or item.question)}
+
+    def trechos(item: EvalItem) -> set[str]:
+        return {normalizar_trecho(alt.trecho) for ev in item.evidencias for alt in ev}
+
+    return [
+        nova.id
+        for nova in novas
+        if any(
+            formas(nova) & formas(atual) or (trechos(nova) and trechos(nova) == trechos(atual))
+            for atual in atuais
+        )
+    ]
+
+
+def test_conjunto_de_confirmacao_tem_gabarito_sustentado_e_perguntas_novas() -> None:
+    itens = carregar_golden(PASTA / "golden_confirmacao.jsonl")
+    atuais = carregar_golden(PASTA / "golden_corpus.jsonl")
+
+    assert listar_problemas(itens, ler_corpus(PASTA / "corpus")) == []
+    assert listar_repetidas(itens, atuais) == []
+    assert listar_repetidas(atuais[:3], atuais) == [i.id for i in atuais[:3]]
+    assert Counter(i.category for i in itens) == {
+        "exata": 12,
+        "semantica": 12,
+        "multi_hop": 12,
+        "seguimento": 8,
+        "sem_resposta": 16,
+    }
+    assert Counter(i.subtipo for i in itens if not i.answerable) == {
+        "frase_vaga": 6,
+        "quase_presente": 6,
+        "assunto_ausente": 2,
+        "premissa_falsa": 2,
+    }
 
 
 # Respostas que caem na armadilha: aceitam a premissa e a explicam com ar de certeza.
