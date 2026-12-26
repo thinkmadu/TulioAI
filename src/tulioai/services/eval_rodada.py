@@ -4,7 +4,7 @@ import hashlib
 import json
 import platform
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from importlib.metadata import version
@@ -17,10 +17,17 @@ from tulioai.adapters.ollama import criar_cliente_ollama
 from tulioai.config import Settings
 from tulioai.hardware import HardwareInfo
 from tulioai.services.eval_resposta import Afirmacao, EvalResposta
-from tulioai.services.eval_service import EvalResultadoItem, EvalResumo, TrechoContexto
+from tulioai.services.eval_service import (
+    EvalItem,
+    EvalResultadoItem,
+    EvalResumo,
+    TrechoContexto,
+    remedir_item,
+    resumir,
+)
 from tulioai.services.index_service import VERSAO_INGESTAO
 
-VERSAO_AVALIADOR = 4
+VERSAO_AVALIADOR = 5
 """Muda quando o cálculo de alguma métrica muda: rodadas de versões distintas não se comparam."""
 
 _CAMPOS_CONFIGURACAO = (
@@ -192,6 +199,44 @@ def restaurar_itens(rodada: Rodada) -> list[EvalResultadoItem]:
         _ler_resultado({**item, "contexto": [trechos[c] for c in item["contexto"]]})
         for item in rodada.resumo["itens"]
     ]
+
+
+def remedir_rodada(rodada: Rodada, itens: Sequence[EvalItem], dataset: Path) -> Rodada:
+    """Aplica o avaliador e o gabarito atuais a uma rodada gravada, sem gerar respostas.
+
+    Serve para comparar uma rodada antiga com uma nova depois que o avaliador muda. Só o
+    gabarito pode ter mudado: a pergunta que o modelo respondeu precisa ser a mesma, e isso
+    a rodada não guarda. As métricas do juiz saem; ``julgar_rodada`` as refaz com as notas
+    que continuam valendo.
+
+    Args:
+        rodada: Rodada gravada por qualquer versão do avaliador.
+        itens: Perguntas de ``dataset``, com o gabarito atual.
+        dataset: Arquivo de onde ``itens`` saiu, para o hash do manifesto.
+
+    Raises:
+        ValueError: Se alguma pergunta da rodada não existir no conjunto ou tiver mudado de tipo.
+    """
+    por_id = {item.id: item for item in itens}
+    resultados = restaurar_itens(rodada)
+    for r in resultados:
+        atual = por_id.get(r.id)
+        if atual is None or (atual.category, atual.answerable) != (r.category, r.answerable):
+            raise ValueError(f"A pergunta {r.id} da rodada não corresponde à de {dataset}.")
+    anterior = rodada.manifesto
+    origem = anterior.get("remedida_de") or {
+        "versao_avaliador": anterior["versao_avaliador"],
+        "dataset_sha256": anterior["dataset"]["sha256"],
+    }
+    sha256 = hashlib.sha256(dataset.read_bytes()).hexdigest()
+    manifesto = anterior | {
+        "versao_avaliador": VERSAO_AVALIADOR,
+        "dataset": anterior["dataset"] | {"nome": dataset.name, "sha256": sha256},
+        "remedida_de": origem,
+    }
+    if juiz := anterior.get("juiz"):
+        manifesto["juiz"] = juiz | {"aprovado": False, "completo": False}
+    return criar_rodada(manifesto, resumir([remedir_item(por_id[r.id], r) for r in resultados]))
 
 
 class RodadaParcial:
