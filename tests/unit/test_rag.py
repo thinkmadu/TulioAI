@@ -3,6 +3,8 @@
 import copy
 import re
 from collections.abc import Iterator, Sequence
+from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -123,6 +125,36 @@ def test_fundir_rrf_desempate_denso_e_chunk_id() -> None:
     # Empate de RRF entre documento só lexical (score_denso=None) e só denso: denso vence.
     denso_vs_lex = fundir_rrf([[_doc(99, score=0.1)], [_doc(1, score=9.0)]], k=60, limite=2)
     assert [d.metadados["chunk_id"] for d in denso_vs_lex] == [99, 1]
+
+
+def test_fundir_rrf_com_peso_e_k_menor() -> None:
+    """Peso menor na lexical e k menor favorecem quem lidera a busca densa."""
+    denso = [_doc(1, score=0.9), _doc(2, score=0.8), _doc(3, score=0.7)]
+    lexical = [_doc(4, score=9.0), _doc(3, score=5.0)]
+
+    def ids(**opcoes: Any) -> list[int]:
+        return [d.metadados["chunk_id"] for d in fundir_rrf([denso, lexical], **opcoes)]
+
+    assert ids() == ids(k=60, pesos=[1.0, 1.0]) == [3, 1, 4, 2]
+    assert ids(k=1, pesos=[1.0, 0.5]) == [1, 3, 2, 4]
+    assert ids(pesos=[1.0, 0.0])[:3] == [1, 2, 3]
+    with pytest.raises(ValueError, match="um peso por lista"):
+        ids(pesos=[1.0])
+
+
+def test_configuracao_da_fusao_chega_a_busca() -> None:
+    """O padrão mantém a ordem antiga; RRF_K e PESO_LEXICAL mudam quem é enviado."""
+    store = MagicMock()
+    store.search_dense.return_value = [_doc(1, score=0.9), _doc(2, score=0.8), _doc(3, score=0.7)]
+    store.search_lexical.return_value = [_doc(4, score=9.0), _doc(3, score=5.0)]
+
+    def ids(**campos: Any) -> list[int]:
+        cfg = Settings(top_k_rerank=2, min_relevance_score=0.5, **campos)
+        achados = RagService(store, MagicMock(), MagicMock(), cfg).recuperar("O que é moda?")
+        return [d.metadados["chunk_id"] for d in achados.ranqueados]
+
+    assert ids() == [3, 1]
+    assert ids(rrf_k=1, peso_lexical=0.0) == [1, 2]
 
 
 def test_fundir_rrf_nao_altera_entradas() -> None:

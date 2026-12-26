@@ -45,9 +45,9 @@ Cliente `httpx.Client` com `base_url=settings.ollama_base_url`, injetável no co
 
 ## Fusão RRF
 
-`fundir_rrf(listas, *, k=60, limite)`: recebe listas de `Documento` já ordenadas e funde por `metadados["chunk_id"]`.
+`fundir_rrf(listas, *, k=60, limite, pesos)`: recebe listas de `Documento` já ordenadas e funde por `metadados["chunk_id"]`.
 
-- `score(d) = soma de 1 / (k + posição)`, posição contada a partir de 1 em cada lista onde `d` aparece.
+- `score(d) = soma de peso / (k + posição)`, posição contada a partir de 1 em cada lista onde `d` aparece. A densa tem peso 1; o da lexical vem de `PESO_LEXICAL` (padrão 1) e o `k`, de `RRF_K` (padrão 60).
 - O documento fundido é a primeira ocorrência; `score` passa a ser o RRF e `metadados` ganha `score_denso` e `score_lexical` (o `score` original de cada lista ou `None`) e `rrf`.
 - Ordem: RRF decrescente, depois `score_denso` decrescente (`None` por último), depois `chunk_id` crescente. Corta em `limite`.
 - Função pura: não altera os documentos de entrada (use `dataclasses.replace` e cópia de `metadados`).

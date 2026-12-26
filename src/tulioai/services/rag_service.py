@@ -138,6 +138,7 @@ def fundir_rrf(
     *,
     k: int = 60,
     limite: int | None = None,
+    pesos: Sequence[float] | None = None,
 ) -> list[Documento]:
     """Funde listas ordenadas de documentos usando Reciprocal Rank Fusion.
 
@@ -145,13 +146,14 @@ def fundir_rrf(
         listas: Sequência de listas ranqueadas (índice 0 densa, índice 1 lexical).
         k: Constante de amortecimento da fórmula ``1 / (k + posição)``.
         limite: Quantidade máxima de documentos retornados, ou ``None`` para todos.
+        pesos: Multiplicador de cada lista, na mesma ordem. Sem ele, todas valem 1.
 
     Returns:
         Nova lista de documentos ordenados por RRF, score denso e ``chunk_id``.
 
     Raises:
-        ValueError: Se ``k`` não for positivo, ``limite`` for negativo ou algum
-            documento não possuir ``metadados["chunk_id"]``.
+        ValueError: Se ``k`` não for positivo, ``limite`` for negativo, ``pesos`` não
+            tiver um valor por lista ou algum documento não possuir ``metadados["chunk_id"]``.
     """
     if k <= 0:
         raise ValueError("O parâmetro k deve ser positivo.")
@@ -159,9 +161,12 @@ def fundir_rrf(
         raise ValueError("O parâmetro limite não pode ser negativo.")
     if limite == 0:
         return []
+    pesos = [1.0] * len(listas) if pesos is None else pesos
+    if len(pesos) != len(listas):
+        raise ValueError("Informe um peso por lista.")
 
     acumulados: dict[Any, _AcumuladorRRF] = {}
-    for indice_lista, lista in enumerate(listas):
+    for indice_lista, (lista, peso) in enumerate(zip(listas, pesos, strict=True)):
         # Ignora repetições dentro da mesma lista para não inflar o RRF.
         vistos_na_lista: set[Any] = set()
         for posicao, doc in enumerate(lista, start=1):
@@ -177,7 +182,7 @@ def fundir_rrf(
                 item = _AcumuladorRRF(chunk_id=chunk_id, primeiro=doc)
                 acumulados[chunk_id] = item
 
-            item.rrf += 1.0 / (k + posicao)
+            item.rrf += peso / (k + posicao)
             if indice_lista == 0:
                 item.score_denso = doc.score
             elif indice_lista == 1:
@@ -435,13 +440,19 @@ class RagService:
                 tempos=tempos,
             )
 
-        if self._reranker is not None and self.usa_reranker:
-            fundidos = fundir_rrf([denso, lexical], limite=cfg.top_k_retrieval)
+        usa_reranker = self._reranker is not None and self.usa_reranker
+        fundidos = fundir_rrf(
+            [denso, lexical],
+            k=cfg.rrf_k,
+            limite=cfg.top_k_retrieval if usa_reranker else cfg.top_k_rerank,
+            pesos=[1.0, cfg.peso_lexical],
+        )
+        if self._reranker is not None and usa_reranker:
             inicio = time.perf_counter()
             ranqueados = self._reranker.rerank(pergunta, fundidos, top_k=cfg.top_k_rerank)
             tempos["reranker"] = time.perf_counter() - inicio
         else:
-            ranqueados = fundir_rrf([denso, lexical], limite=cfg.top_k_rerank)
+            ranqueados = fundidos
 
         bloco_hist = _formatar_historico(
             historico,

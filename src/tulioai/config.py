@@ -28,6 +28,8 @@ class Settings(BaseSettings):
         chunk_overlap: Sobreposição em caracteres entre chunks consecutivos.
         top_k_retrieval: Quantidade de candidatos por buscador (denso e lexical).
         top_k_rerank: Quantidade de chunks finais enviados ao LLM.
+        rrf_k: Amortecimento da fusão das buscas; menor dá mais peso aos primeiros lugares.
+        peso_lexical: Peso da busca lexical na fusão, em relação à densa, que vale 1.
         min_relevance_score: Limiar mínimo para responder sem abstenção.
         context_window: Janela de contexto padrão do modelo de linguagem.
         max_history_tokens: Teto aproximado de tokens do histórico no prompt.
@@ -59,6 +61,8 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=200, ge=0)
     top_k_retrieval: int = Field(default=30, ge=1)
     top_k_rerank: int = Field(default=5, ge=1)
+    rrf_k: int = Field(default=60, ge=1)
+    peso_lexical: float = Field(default=1.0, ge=0.0, allow_inf_nan=False)
     min_relevance_score: float = Field(default=0.64, ge=0.0, le=1.0)
 
     context_window: int = Field(default=4096, ge=512)

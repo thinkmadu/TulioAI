@@ -39,6 +39,8 @@ _CAMPOS_CONFIGURACAO = (
     "chunk_overlap",
     "top_k_retrieval",
     "top_k_rerank",
+    "rrf_k",
+    "peso_lexical",
     "min_relevance_score",
     "context_window",
     "max_history_tokens",
@@ -46,6 +48,9 @@ _CAMPOS_CONFIGURACAO = (
     "temperature",
     "max_new_tokens",
 )
+
+VALOR_ANTES_DO_CAMPO = {"rrf_k": 60, "peso_lexical": 1.0}
+"""Valor fixo no código antes de virar configuração: rodadas antigas não têm o campo."""
 
 
 @dataclass(frozen=True)

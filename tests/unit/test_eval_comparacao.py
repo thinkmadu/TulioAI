@@ -179,6 +179,14 @@ def test_avisa_quando_mais_de_uma_causa_mudou() -> None:
     assert "chunk_size, usa_reranker" in comparar_rodadas(a, duas).avisos[0]
 
 
+def test_rodada_antiga_sem_os_campos_da_fusao_nao_vira_mudanca() -> None:
+    antiga = _rodada([True] * 5)
+    nova = _rodada([True] * 5, rrf_k=60, peso_lexical=1.0)
+    outra = _rodada([True] * 5, rrf_k=10, peso_lexical=1.0)
+    assert comparar_rodadas(antiga, nova).mudancas_configuracao == {}
+    assert comparar_rodadas(antiga, outra).mudancas_configuracao == {"rrf_k": (60, 10)}
+
+
 def test_wilson_e_risco_cobertura_por_calculo_manual() -> None:
     inferior, superior = intervalo_wilson(8, 10)
     assert (inferior, superior) == (pytest.approx(0.490, abs=1e-3), pytest.approx(0.943, abs=1e-3))

@@ -7,7 +7,12 @@ from typing import Any, Literal
 
 import numpy as np
 
-from tulioai.services.eval_rodada import VERSAO_AVALIADOR, Rodada, usou_sem_notas
+from tulioai.services.eval_rodada import (
+    VALOR_ANTES_DO_CAMPO,
+    VERSAO_AVALIADOR,
+    Rodada,
+    usou_sem_notas,
+)
 from tulioai.services.eval_service import DESFECHOS_CERTOS
 
 Veredito = Literal["equivalente", "melhorou", "piorou", "inconclusivo"]
@@ -187,7 +192,8 @@ def _listar_mudancas(a: Rodada, b: Rodada) -> dict[str, tuple[Any, Any]]:
     if ma.get("commit") != mb.get("commit"):
         mudancas["commit"] = (ma.get("commit"), mb.get("commit"))
     for grupo in ("configuracao", "modelos"):
-        ga, gb = ma.get(grupo, {}), mb.get(grupo, {})
+        padrao = VALOR_ANTES_DO_CAMPO if grupo == "configuracao" else {}
+        ga, gb = padrao | ma.get(grupo, {}), padrao | mb.get(grupo, {})
         for chave in sorted(ga.keys() | gb.keys()):
             # Modelo ausente de um lado já aparece como mudança de configuração.
             if grupo == "modelos" and not (chave in ga and chave in gb):
