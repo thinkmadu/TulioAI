@@ -470,6 +470,33 @@ def test_fonte_respeita_pasta_e_auroc_conta_busca_vazia() -> None:
     assert resumo.metricas["auroc_abstencao"] == pytest.approx(1 / 3)
 
 
+def test_auroc_sem_nota_ignora_o_que_nenhum_limiar_separa() -> None:
+    docs = {
+        p: [_doc(1, "a.md", s, "x")] for p, s in (("Tem?", 0.8), ("Fora?", 0.5), ("Fale?", 0.9))
+    }
+    rag, _ = _rag(_StorePorPergunta(docs, {}), Settings())
+    itens = [
+        _item(id="a", question="Tem?"),
+        _item(
+            id="b",
+            category="sem_resposta",
+            question="Fora?",
+            answerable=False,
+            subtipo="assunto_ausente",
+        ),
+        _item(
+            id="c",
+            category="sem_resposta",
+            question="Fale?",
+            answerable=False,
+            subtipo="frase_vaga",
+        ),
+    ]
+    metricas = avaliar_conjunto(itens, rag).metricas
+
+    assert (metricas["auroc_abstencao"], metricas["auroc_sem_nota"]) == (0.5, 1.0)
+
+
 @pytest.mark.parametrize(
     ("texto", "fato", "esperado"),
     [

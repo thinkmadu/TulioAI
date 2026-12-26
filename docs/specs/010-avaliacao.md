@@ -21,7 +21,7 @@ Cada pergunta recebe **um desfecho**, que é a visão principal:
 | A nota tem a resposta? | Desfechos possíveis |
 |---|---|
 | Sim | `correta`, `incompleta`, `sem_sustentacao`, `abstencao_indevida` |
-| Não | `abstencao_correta`, `premissa_corrigida`, `resposta_indevida` |
+| Não | `abstencao_correta`, `premissa_corrigida`, `pediu_esclarecimento`, `resposta_indevida` |
 
 **Três métricas principais**, as únicas que geram veredito:
 
@@ -36,7 +36,7 @@ Cada pergunta recebe **um desfecho**, que é a visão principal:
 - **Busca:** recall de evidência@5, MRR@5, precisão do contexto (trechos inúteis podem atrapalhar o modelo) e evidência perdida no corte de tamanho.
 - **Resposta:** cobertura de fatos, fração de afirmações sustentadas, aproveitamento do contexto (a evidência chegou e foi usada?).
 - **Citação:** precisão, cobertura, citações inválidas e respostas sem nenhuma citação.
-- **Abstenção:** abstenção indevida e resposta indevida separadas, AUROC do score denso e curva risco-cobertura para escolher o limiar.
+- **Abstenção:** abstenção indevida e resposta indevida separadas, AUROC do score denso, com e sem premissa falsa e frase vaga (que nenhum limiar separa, porque o assunto está nas notas), e curva risco-cobertura para escolher o limiar.
 - **Seguimento:** pergunta como foi digitada contra a mesma pergunta reescrita à mão (`pergunta_autonoma`). A distância entre as duas é o ganho máximo de tratar o histórico na busca.
 - **Custo:** p50 e p95 por etapa, tokens/s e pico de RAM. É a guardiã: qualidade maior com 30 s a mais por pergunta precisa aparecer junto.
 
@@ -74,6 +74,10 @@ Decisão da mantenedora em 26/12/2026: corrigir a premissa citando a nota é ace
 
 `expected_facts` precisa aparecer na nota esperada e não na pergunta, e um teste reprova, para cada uma das 12 perguntas, uma resposta que aceita a premissa. A regra entrou na versão 5 do avaliador.
 
+## Frase vaga
+
+Em pergunta como "aquele negócio do meio", pedir esclarecimento é acerto (`pediu_esclarecimento`), como recusar. Vale só quando a resposta inteira é pedido, pergunta ou aviso de que a frase é vaga: avisar e responder em seguida continua `resposta_indevida`. Numa pergunta que as notas respondem, pedir esclarecimento conta como `abstencao_indevida`. A regra entrou na versão 6 do avaliador.
+
 ## Quem julga se a nota sustenta a resposta
 
 1. Fatos esperados e formato da citação: código, sem modelo.
@@ -87,7 +91,7 @@ Decisão da mantenedora em 26/12/2026: corrigir a premissa citando a nota é ace
 `tulioai eval comparar A.json B.json`:
 
 1. **As rodadas são comparáveis?** Cada uma grava commit, configuração, hash do corpus e das perguntas, digest dos modelos, versão do avaliador e hardware. Corpus, perguntas ou avaliador diferentes: recusa. Mais de uma configuração alterada: avisa que não dá para atribuir a causa. `tulioai eval remedir` traz uma rodada antiga para o avaliador atual sem gerar respostas.
-2. **Diferença pergunta a pergunta:** bootstrap pareado (10.000 reamostras, semente fixa) e teste de aleatorização. Em métrica sim/não, este equivale ao McNemar exato. `numpy` basta.
+2. **Diferença pergunta a pergunta:** bootstrap pareado (10.000 reamostras, semente fixa) e teste de aleatorização. Os dois sorteiam a **nota de origem** inteira, não a pergunta: perguntas da mesma nota acertam e erram juntas, e tratá-las como independentes estreitaria o intervalo ([Error Bars to Evals](https://arxiv.org/html/2411.00640v1)). A nota é a primeira de `expected_sources`; sem fonte esperada, a pergunta é o próprio grupo. Com uma pergunta por grupo e métrica sim/não, o teste equivale ao McNemar exato. `numpy` basta.
 3. **Veredito**, com intervalo de 98,3% (95% ajustado para três métricas) e margem de 5 pontos, aplicado nesta ordem:
 
 | Intervalo da diferença | Veredito |
@@ -154,7 +158,7 @@ Gráficos em SVG gerados por código próprio, sem dependência nova. No termina
 - **CA-2 Erros separados:** busca errada e abstenção indevida aparecem em métricas diferentes.
 - **CA-3 Conjuntos antigos:** arquivos sem `evidencias` continuam carregando, e as métricas de evidência ficam ausentes, não zero.
 - **CA-4 Comparação:** uma rodada contra ela mesma dá diferença zero e `equivalente`, desde que haja perguntas suficientes (com poucas, o certo é `inconclusivo`); melhora, piora e amostra insuficiente simuladas dão o veredito esperado.
-- **CA-5 Falso alarme:** em simulação sem diferença real, a taxa de vereditos de mudança fica perto da nominal.
+- **CA-5 Falso alarme:** em simulação sem diferença real, a taxa de vereditos de mudança fica perto da nominal, inclusive quando as perguntas da mesma nota mudam juntas.
 - **CA-6 Recusa:** corpus, perguntas ou avaliador diferentes impedem a comparação, com o motivo na mensagem.
 - **CA-7 Validador:** o CI falha se uma evidência não existir literalmente na nota, se houver ID repetido ou distribuição errada.
 - **CA-8 Juiz:** sem calibração aprovada, a sustentação não entra em veredito.

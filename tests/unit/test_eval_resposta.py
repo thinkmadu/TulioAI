@@ -17,7 +17,12 @@ from tulioai.core.entities import Documento, Fonte, Mensagem
 from tulioai.hardware import HardwareInfo
 from tulioai.services.citacoes import validar_citacoes
 from tulioai.services.eval_comparacao import comparar_rodadas
-from tulioai.services.eval_resposta import detectar_recusa, dividir_afirmacoes, medir_citacoes
+from tulioai.services.eval_resposta import (
+    detectar_pedido_esclarecimento,
+    detectar_recusa,
+    dividir_afirmacoes,
+    medir_citacoes,
+)
 from tulioai.services.eval_rodada import (
     VERSAO_AVALIADOR,
     RodadaParcial,
@@ -250,6 +255,58 @@ def test_sem_gabarito_de_correcao_a_metrica_nao_se_aplica() -> None:
     assert "premissa_corrigida" not in res.metricas
 
 
+@pytest.mark.parametrize(
+    ("texto", "pediu"),
+    [
+        ("Por favor, especifique a qual lei você se refere.", True),
+        ("A pergunta está vaga. Você se refere à moda ou à mediana?", True),
+        ("Não ficou claro a qual nota você se refere.", True),
+        ("Poderia esclarecer de que assunto você está falando?", True),
+        ("A lei a que você se refere é a Lei Áurea [media.md].", False),
+        ("A pergunta é ambígua. A moda é o valor mais frequente.", False),
+        ("A moda é o valor mais frequente. Você quer saber mais?", False),
+        ("Especifique o parâmetro `k` ao criar o objeto.", False),
+        ("O teste pode indicar que a moda é a mais frequente.", False),
+        ("Qual é a moda?", False),
+        ("", False),
+    ],
+)
+def test_pedido_de_esclarecimento_so_vale_sem_resposta_junto(texto: str, pediu: bool) -> None:
+    assert detectar_pedido_esclarecimento(texto) is pediu
+
+
+@pytest.mark.parametrize(
+    ("item", "desfecho", "decisao"),
+    [
+        (_premissa(subtipo="frase_vaga", expected_facts=()), "pediu_esclarecimento", 1.0),
+        (_premissa(subtipo="assunto_ausente", expected_facts=()), "resposta_indevida", 0.0),
+        (_item(), "abstencao_indevida", 0.0),
+    ],
+)
+def test_pedir_esclarecimento_so_e_acerto_em_frase_vaga(
+    item: EvalItem, desfecho: str, decisao: float
+) -> None:
+    llm = _Llm("Por favor, especifique a qual assunto você se refere.")
+    res = avaliar_conjunto([item], _rag(_Store(STORE), llm), com_llm=True).itens[0]
+    erro = "abstencao_indevida" if item.answerable else "resposta_indevida"
+
+    assert res.desfecho == desfecho
+    assert res.metricas[erro] == 1 - decisao
+
+
+def test_resultado_guarda_subtipo_e_nota_de_origem() -> None:
+    itens = [
+        _item(expected_sources=("media.md",)),
+        _premissa(id="p1"),
+        _premissa(id="p2", expected_sources=()),
+    ]
+    llm = _Llm(CERTA, CERTA, CERTA)
+    res = avaliar_conjunto(itens, _rag(_Store(STORE), llm), com_llm=True)
+
+    assert [i.grupo for i in res.itens] == ["media.md", "media.md", "p2"]
+    assert [i.subtipo for i in res.itens] == [None, "premissa_falsa", "premissa_falsa"]
+
+
 GOLDEN = [
     {
         "id": "e1",
@@ -296,6 +353,8 @@ def _rodada_antiga(dataset: Path) -> dict[str, object]:
         alvo["metricas"]["resposta_indevida"] = 1.0
         alvo["metricas"]["sustentacao"] = 0.5
     premissa["desfecho"] = "resposta_indevida"
+    for item in dados["resumo"]["itens"]:
+        del item["subtipo"], item["grupo"]
     premissa["respostas"][0]["afirmacoes"][0]["sustentacao"] = 0.9
     return dados
 
@@ -314,6 +373,7 @@ def test_remedir_aplica_a_regra_nova_sem_gerar_respostas(tmp_path: Path) -> None
     rodada = carregar_rodada(nova)
     certa, premissa = rodada.resumo["itens"]
     assert premissa["desfecho"] == "premissa_corrigida"
+    assert (premissa["subtipo"], premissa["grupo"]) == ("premissa_falsa", "media.md")
     assert premissa["metricas"]["resposta_indevida"] == 0.0
     assert premissa["respostas"][0]["texto"] == CERTA
     # A nota do juiz fica com a afirmação; a métrica calculada a partir dela sai.

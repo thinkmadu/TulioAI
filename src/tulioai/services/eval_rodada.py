@@ -27,7 +27,7 @@ from tulioai.services.eval_service import (
 )
 from tulioai.services.index_service import VERSAO_INGESTAO
 
-VERSAO_AVALIADOR = 5
+VERSAO_AVALIADOR = 6
 """Muda quando o cálculo de alguma métrica muda: rodadas de versões distintas não se comparam."""
 
 _CAMPOS_CONFIGURACAO = (

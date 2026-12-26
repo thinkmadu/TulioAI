@@ -319,3 +319,50 @@ def test_relatorio_nao_compara_desfechos_de_etapas_diferentes() -> None:
     assert "Passaram a errar" not in texto
     assert "só uma das rodadas gerou respostas" in texto
     assert "passaram a errar" not in formatar_comparacao(etapas)
+
+
+def test_um_grupo_por_pergunta_da_o_mesmo_resultado_de_nao_agrupar() -> None:
+    pares = [(0.0, 1.0)] * 9 + [(1.0, 0.0)] * 2 + [(1.0, 1.0)] * 30
+    grupos = [f"q{i}" for i in range(len(pares))]
+
+    assert comparar_valores("evidencia_completa", [pares], [grupos]) == comparar_valores(
+        "evidencia_completa", [pares]
+    )
+
+
+def test_perguntas_da_mesma_nota_contam_como_um_bloco() -> None:
+    # As 12 mudanças estão em 3 notas: a evidência vale 3 sorteios, não 12.
+    pares = [(0.0, 1.0)] * 12 + [(1.0, 1.0)] * 48
+    grupos = [f"nota{i // 4}" for i in range(60)]
+    solto = comparar_valores("evidencia_completa", [pares])
+    agrupado = comparar_valores("evidencia_completa", [pares], [grupos])
+
+    assert solto.veredito == "melhorou"
+    assert agrupado.diferenca == solto.diferenca
+    assert agrupado.superior - agrupado.inferior > solto.superior - solto.inferior
+    assert agrupado.p_valor == pytest.approx(2 / 2**3)
+
+
+def test_falso_alarme_com_perguntas_correlacionadas() -> None:
+    rng = np.random.default_rng(11)
+    grupos = [f"nota{i // 5}" for i in range(120)]
+    alarmes = {"solto": 0, "agrupado": 0}
+    for _ in range(300):
+        # Diferença real zero, mas a nota inteira muda junto.
+        por_nota = rng.choice([0.0, 1.0, -1.0], p=[0.7, 0.15, 0.15], size=24)
+        pares = [(max(0.0, -d), max(0.0, d)) for d in np.repeat(por_nota, 5)]
+        for nome, g in (("solto", None), ("agrupado", [grupos])):
+            m = comparar_valores("evidencia_completa", [pares], g)
+            alarmes[nome] += m.veredito in ("melhorou", "piorou")
+    assert alarmes["agrupado"] / 300 <= 0.05
+    assert alarmes["solto"] / 300 > 0.15
+
+
+def test_comparacao_usa_o_grupo_gravado_em_cada_pergunta() -> None:
+    a, b = _rodada([False] * 12 + [True] * 48), _rodada([True] * 60)
+    solta = comparar_rodadas(a, b).metricas[0]
+    for rodada in (a, b):
+        for i, item in enumerate(rodada.resumo["itens"]):
+            item["grupo"] = f"nota{i // 12}"
+
+    assert comparar_rodadas(a, b).metricas[0].inferior < solta.inferior
