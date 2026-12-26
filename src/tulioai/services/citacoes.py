@@ -10,7 +10,7 @@ from pathlib import PurePosixPath
 from tulioai.core.entities import Documento, Fonte
 
 _RE_CITACAO = re.compile(
-    r"(?<!\[)\[([^\[\]\n>]+?\.md(?:\s*>\s*[^\s\[\]\n][^\[\]\n]*)?)\](?!\()",
+    r"(?<!\[)\[([^\[\]\n>]+?\.md(?:\s*>\s*[^\s\[\]\n][^\[\]\n]*| \(não verificada\))?)\](?!\()",
     re.IGNORECASE,
 )
 _SUFIXO_NAO_VERIFICADA = " (não verificada)"

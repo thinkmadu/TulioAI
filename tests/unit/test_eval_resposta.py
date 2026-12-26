@@ -1,6 +1,7 @@
 """Testes da leitura da resposta: afirmações, citações, recusa, repetições e retomada."""
 
 import json
+import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,6 +13,8 @@ from tulioai import cli
 from tulioai.adapters.ollama import OllamaError
 from tulioai.config import Settings
 from tulioai.core.entities import Documento, Fonte, Mensagem
+from tulioai.hardware import HardwareInfo
+from tulioai.services.citacoes import validar_citacoes
 from tulioai.services.eval_comparacao import comparar_rodadas
 from tulioai.services.eval_resposta import detectar_recusa, dividir_afirmacoes, medir_citacoes
 from tulioai.services.eval_rodada import (
@@ -19,6 +22,7 @@ from tulioai.services.eval_rodada import (
     RodadaParcial,
     carregar_rodada,
     criar_rodada,
+    montar_manifesto,
 )
 from tulioai.services.eval_service import EvalItem, TrechoEsperado, avaliar_conjunto
 from tulioai.services.rag_service import RagService
@@ -306,3 +310,113 @@ def test_busca_contra_resposta_compara_so_o_limiar() -> None:
     com = {m.nome: m for m in comparar_rodadas(rodada(True), rodada(True)).metricas}
     assert com["decisao_certa"].valor_a == 0.0
     assert com["abstencao_indevida"].valor_a == 1.0
+
+
+def test_citacao_ja_sinalizada_pelo_validador_continua_invalida() -> None:
+    """A resposta chega com ``(não verificada)``; com ou sem seção, conta e sai da afirmação."""
+    for bruta in ("[outra.md]", "[outra.md > X]"):
+        texto = validar_citacoes(f"A média é a soma dividida. {bruta}", FONTES).texto_validado
+        assert "(não verificada)" in texto
+        afirmacoes = dividir_afirmacoes(texto, FONTES)
+        assert [a.texto for a in afirmacoes] == ["A média é a soma dividida."]
+        assert medir_citacoes(texto, FONTES, afirmacoes)["citacoes_invalidas"] == 1.0
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        (
+            "As causas foram:\n- Nacionalismo\n- Alianças\n\nObs.: as notas não mencionam isso.",
+            False,
+        ),
+        ("A moda é 3\n\nAs notas não mencionam a origem do nome.", False),
+        ("Zero.\nAs notas não mencionam a origem do nome.", False),
+        ("## Resposta\n\nAs notas não mencionam esse assunto.", True),
+        ("**Resposta:**\nAs notas não mencionam esse assunto.", True),
+    ],
+)
+def test_recusa_nao_avanca_alem_da_primeira_linha(texto: str, esperado: bool) -> None:
+    assert detectar_recusa(texto) is esperado
+
+
+def test_indice_em_prosa_nao_e_citacao() -> None:
+    texto = "O elemento v[0] é o primeiro e m[0][1] é o segundo [media.md > Moda]."
+    afirmacoes = dividir_afirmacoes(texto, FONTES)
+    assert [a.texto for a in afirmacoes] == ["O elemento v[0] é o primeiro e m[0][1] é o segundo."]
+    assert medir_citacoes(texto, FONTES, afirmacoes)["citacoes_invalidas"] == 0.0
+    seguidas = "A moda é frequente. [1][2] [media.md > Moda]"
+    assert medir_citacoes(seguidas, FONTES, ())["citacoes_invalidas"] == pytest.approx(2 / 3)
+
+
+@pytest.mark.parametrize(
+    "codigo",
+    [
+        "1. ```python\n   x = lista[1]\n   ```",
+        "```python x = lista[1]```",
+        "> ```\n> x = [1]\n> ```",
+        "~~~\n```\nx = [1]\n~~~",
+    ],
+)
+def test_bloco_de_codigo_nao_apaga_o_que_vem_depois(codigo: str) -> None:
+    texto = f"{codigo}\nA moda é o valor frequente [media.md > Moda]."
+    afirmacoes = dividir_afirmacoes(texto, FONTES)
+    assert [a.texto for a in afirmacoes] == ["A moda é o valor frequente."]
+    assert medir_citacoes(texto, FONTES, afirmacoes)["citacoes_invalidas"] == 0.0
+
+
+def test_cabecalho_de_tabela_nao_e_afirmacao() -> None:
+    texto = (
+        "| Medida | Como se calcula |\n|---|---|\n| Moda | valor mais frequente [media.md > Moda] |"
+    )
+    afirmacoes = dividir_afirmacoes(texto, FONTES)
+    assert len(afirmacoes) == 1
+    assert medir_citacoes(texto, FONTES, afirmacoes)["afirmacoes_citadas"] == 1.0
+
+
+def test_empate_fica_com_o_pior_em_qualquer_ordem() -> None:
+    """Pergunta sem fatos esperados: ``evidencia_completa`` também é desfecho certo."""
+    recusa = "As notas não mencionam isso."
+    for respostas in ((CERTA, recusa), (recusa, CERTA)):
+        rag = _rag(_Store(STORE), _Llm(*respostas))
+        res = avaliar_conjunto([_item(expected_facts=())], rag, com_llm=True, repeticoes=2)
+        assert res.itens[0].desfecho == "abstencao_indevida"
+
+
+def test_rodada_parcial_cortada_no_meio_de_um_acento(tmp_path: Path) -> None:
+    resumo = avaliar_conjunto([_item()], _rag(_Store(STORE), _Llm(CERTA)), com_llm=True)
+    parcial = RodadaParcial(tmp_path / "a.json", {"commit": "x"})
+    parcial.iniciar({})
+    parcial.gravar(resumo.itens[0])
+    with parcial.caminho.open("ab") as arquivo:
+        arquivo.write(b'{"id": "n\xc3')
+    assert parcial.carregar() == {"e1": resumo.itens[0]}
+
+
+def test_retomada_recusa_codigo_editado_no_mesmo_commit(tmp_path: Path) -> None:
+    """Duas edições sem commit têm o mesmo hash de commit, mas não o mesmo código."""
+    dataset = tmp_path / "g.jsonl"
+    dataset.write_text("{}", encoding="utf-8")
+    hardware = HardwareInfo("Linux", "x86_64", 8, 16000, 8000, (), (), False, ())
+
+    def manifesto(diferenca: str) -> dict[str, object]:
+        def git(comando: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+            saidas = {"status": " M a.py" if diferenca else "", "diff": diferenca}
+            return subprocess.CompletedProcess(comando, 0, saidas.get(comando[3], "abc"), "")
+
+        return montar_manifesto(
+            Settings(ollama_base_url="http://127.0.0.1:9"),
+            dataset,
+            {},
+            hardware,
+            usa_reranker=False,
+            com_llm=False,
+            pergunta_autonoma=False,
+            parte=None,
+            runner=git,
+        )
+
+    assert manifesto("")["alteracao_sha256"] is None
+    RodadaParcial(tmp_path / "a.json", manifesto("+x = 1")).iniciar({})
+    assert RodadaParcial(tmp_path / "a.json", manifesto("+x = 1")).carregar() == {}
+    with pytest.raises(ValueError, match="outras condições"):
+        RodadaParcial(tmp_path / "a.json", manifesto("+x = 2")).carregar()

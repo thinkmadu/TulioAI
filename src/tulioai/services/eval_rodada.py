@@ -76,7 +76,7 @@ def _consultar_git(
             check=False,
             timeout=5,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, UnicodeDecodeError, subprocess.SubprocessError):
         return None
     return res.stdout.strip() if res.returncode == 0 else None
 
@@ -138,12 +138,15 @@ def montar_manifesto(
     configuracao["pergunta_autonoma"] = pergunta_autonoma
     configuracao["repeticoes"] = repeticoes if com_llm else 1
     estado = _consultar_git(["status", "--porcelain", "--untracked-files=no"], runner)
+    diferenca = _consultar_git(["diff", "HEAD"], runner) if estado else None
     return {
         "versao_avaliador": VERSAO_AVALIADOR,
         "data": datetime.now(UTC).isoformat(timespec="seconds"),
         "versao": version("tulioai"),
         "commit": _consultar_git(["rev-parse", "HEAD"], runner),
         "codigo_alterado": None if estado is None else bool(estado),
+        # Distingue duas edições sobre o mesmo commit: a retomada não pode misturá-las.
+        "alteracao_sha256": (hashlib.sha256(diferenca.encode()).hexdigest() if diferenca else None),
         "dataset": {
             "nome": dataset.name,
             "sha256": hashlib.sha256(dataset.read_bytes()).hexdigest(),
@@ -206,7 +209,7 @@ class RodadaParcial:
         """
         if not self.caminho.is_file():
             return {}
-        linhas = self.caminho.read_text(encoding="utf-8").split("\n")
+        linhas = self.caminho.read_bytes().split(b"\n")
         try:
             # Sem quebra no fim, a última linha foi interrompida no meio da gravação.
             brutos = [json.loads(linha) for linha in linhas[:-1]]

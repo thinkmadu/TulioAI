@@ -569,10 +569,13 @@ def _medir_resposta(
     return EvalResposta(texto=texto, recusou=False, metricas=metricas, afirmacoes=afirmacoes)
 
 
+_DESFECHOS_CERTOS = ("correta", "evidencia_completa", "abstencao_correta")
+
+
 def _escolher_desfecho(desfechos: Sequence[Desfecho]) -> Desfecho:
     """Fica com o desfecho mais frequente entre as repetições; no empate, com o pior."""
     contagem = Counter(desfechos)
-    return max(contagem, key=lambda d: (contagem[d], d not in ("correta", "abstencao_correta")))
+    return max(contagem, key=lambda d: (contagem[d], d not in _DESFECHOS_CERTOS))
 
 
 def consolidar_respostas(resultado: EvalResultadoItem) -> EvalResultadoItem:

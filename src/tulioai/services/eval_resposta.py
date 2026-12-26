@@ -4,13 +4,16 @@ import re
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from itertools import pairwise
 
 from tulioai.core.entities import Fonte
 from tulioai.services.citacoes import remover_citacoes, substituir_citacoes, validar_citacoes
 
-_RE_BLOCO_CODIGO = re.compile(r"(?ms)^[ \t]*(```|~~~).*?(?:^[ \t]*\1[ \t]*$|\Z)")
-_RE_MARCADOR = re.compile(r"^\s*(?:>\s*)*(?:[-*+]\s+|\d+[.)]\s+)?")
-_RE_TITULO_OU_LINHA = re.compile(r"^\s*(?:#{1,6}\s|[-*_]{3,}\s*$|\|?[\s:|-]+\|[\s:|-]*$)")
+_MARCADOR = r"^\s*(?:>\s*)*(?:[-*+]\s+|\d+[.)]\s+)?"
+_RE_MARCADOR = re.compile(_MARCADOR)
+_RE_CERCA = re.compile(_MARCADOR + r"(`{3,}|~{3,})(.*)$")
+_RE_SEPARADOR_TABELA = re.compile(r"^(?=[^|]*\|)(?=[^-]*-)[\s:|-]+$")
+_RE_TITULO_OU_LINHA = re.compile(r"^(?:\s*#{1,6}\s|\s*[-*_]{3,}\s*$|(?=[^|]*\|)[\s:|-]+$)")
 # Fim de frase: pontuação seguida de espaço e de começo de frase. "p. ex. x" e "3.5" não quebram.
 _RE_FIM_FRASE = re.compile(
     r"(?<=[.!?])(?<!\b[A-Za-z]\.)(?<!\b(?:Dr|Sr|ex|Ex|nº|Eq)\.)(?<!\b(?:Dra|Sra|Fig|art)\.)(?<!\bProf\.)[*_)\"”]*\s+(?=[*_(\"“`]*[A-ZÀ-Ý0-9])"
@@ -18,9 +21,10 @@ _RE_FIM_FRASE = re.compile(
 _RE_PONTO_ANTES_DA_VAGA = re.compile(r"([.!?])((?:[ \t]*\ue000\d+\ue001)+)")
 _RE_VAGA = re.compile(r"\ue000(\d+)\ue001")
 # O modelo às vezes cita pelo número do bloco: "[nota 1]", '[nota id="1"]', "[1]". Vários números
-# só contam com a palavra "nota": "[0, 1]" sozinho é intervalo ou lista de dados.
+# só contam com a palavra "nota": "[0, 1]" sozinho é intervalo ou lista de dados. Colado a uma
+# palavra, como em "v[0]", o número é índice.
 _RE_CITACAO_POR_NUMERO = re.compile(
-    r"(?i)\[(?:notas?\s*(?:id\s*=\s*)?[\"']?\d[^\[\]\n]*|\d{1,2})\](?!\()"
+    r"(?i)\[(?:notas?\s*(?:id\s*=\s*)?[\"']?\d[^\[\]\n]*\]|(?<![\w)\]]\[)\d{1,2}\](?:\[\d{1,2}\])*)(?!\()"
 )
 _RE_CODIGO_EM_LINHA = re.compile(r"`[^`\n]*`")
 _MIN_PALAVRAS = 3
@@ -86,15 +90,41 @@ def detectar_recusa(texto: str) -> bool:
     """Diz se a primeira frase declara que as notas não bastam para responder.
 
     É uma heurística de texto: só a abertura conta, porque uma resposta completa pode
-    terminar avisando que um detalhe não está nas notas.
+    terminar avisando que um detalhe não está nas notas. A abertura é a primeira linha com
+    conteúdo, sem contar título nem rótulo curto como "Resposta:".
     """
-    corrido = " ".join(remover_citacoes(texto).replace("**", "").split())
-    return bool(_RE_RECUSA.search(normalizar_texto(_RE_FIM_FRASE.split(corrido, maxsplit=1)[0])))
+    for linha in remover_citacoes(texto).replace("**", "").splitlines():
+        corrida = " ".join(linha.split())
+        rotulo = corrida.endswith(":") and len(corrida.split()) < _MIN_PALAVRAS
+        if not corrida or rotulo or _RE_TITULO_OU_LINHA.match(corrida):
+            continue
+        abertura = _RE_FIM_FRASE.split(corrida, maxsplit=1)[0]
+        return bool(_RE_RECUSA.search(normalizar_texto(abertura)))
+    return False
 
 
-def _tirar_codigo(texto: str) -> str:
-    """Remove código, onde ``[1]`` é índice de lista e não citação."""
-    return _RE_CODIGO_EM_LINHA.sub(" ", _RE_BLOCO_CODIGO.sub("\n", texto))
+def _tirar_blocos_codigo(texto: str) -> str:
+    """Remove blocos cercados, inclusive em lista, em citação e abertos e fechados na linha."""
+    linhas: list[str] = []
+    cerca = ""
+    for linha in texto.splitlines():
+        achado = _RE_CERCA.match(linha)
+        if cerca:
+            if achado and achado[1].startswith(cerca) and not achado[2].strip():
+                cerca = ""
+        elif achado is None:
+            linhas.append(linha)
+        elif achado[1] in achado[2]:
+            linhas.append(achado[2].split(achado[1], 1)[1])
+        else:
+            cerca = achado[1]
+    return "\n".join(linhas)
+
+
+def _listar_citacoes_por_numero(texto: str) -> set[str]:
+    """Lista ``[nota 1]`` e ``[1]`` fora de código, onde ``[1]`` é índice de lista."""
+    sem_codigo = _RE_CODIGO_EM_LINHA.sub(" ", _tirar_blocos_codigo(texto))
+    return set(re.findall(r"\[[^\]]+\]", " ".join(_RE_CITACAO_POR_NUMERO.findall(sem_codigo))))
 
 
 def medir_citacoes(
@@ -105,9 +135,8 @@ def medir_citacoes(
     Citação pelo número do bloco conta como inválida: quem lê não tem como abri-la.
     """
     resultado = validar_citacoes(texto, fontes)
-    por_numero = _RE_CITACAO_POR_NUMERO.findall(_tirar_codigo(texto))
     validas = len(resultado.citacoes_validas)
-    invalidas = len(resultado.citacoes_invalidas) + len(set(por_numero))
+    invalidas = len(resultado.citacoes_invalidas) + len(_listar_citacoes_por_numero(texto))
     total = validas + invalidas
     return {
         "sem_citacao": float(validas == 0),
@@ -127,8 +156,9 @@ def _tirar_citacao_por_numero(frase: str) -> str:
 def dividir_afirmacoes(texto: str, fontes: Sequence[Fonte]) -> tuple[Afirmacao, ...]:
     """Divide a resposta em afirmações e liga cada citação válida à sua frase.
 
-    Ficam de fora títulos, blocos de código, perguntas, frases que só anunciam uma lista e
-    pedaços com menos de três palavras. Citação depois do ponto final pertence à frase anterior.
+    Ficam de fora títulos, cabeçalhos de tabela, blocos de código, perguntas, frases que só
+    anunciam uma lista e pedaços com menos de três palavras. Citação depois do
+    ponto final pertence à frase anterior.
 
     Args:
         texto: Resposta gerada.
@@ -140,14 +170,15 @@ def dividir_afirmacoes(texto: str, fontes: Sequence[Fonte]) -> tuple[Afirmacao, 
         citadas.append(bruto)
         return f" \ue000{len(citadas) - 1}\ue001"
 
-    corrido = substituir_citacoes(_RE_BLOCO_CODIGO.sub("\n", texto), _guardar)
+    corrido = substituir_citacoes(_tirar_blocos_codigo(texto), _guardar)
     corrido = _RE_PONTO_ANTES_DA_VAGA.sub(r"\2\1", corrido)
     validas = {
         i for i, c in enumerate(citadas) if validar_citacoes(f"[{c}]", fontes).citacoes_validas
     }
     afirmacoes: list[Afirmacao] = []
-    for linha in corrido.splitlines():
-        if _RE_TITULO_OU_LINHA.match(linha):
+    for linha, seguinte in pairwise([*corrido.splitlines(), ""]):
+        cabecalho = "|" in linha and _RE_SEPARADOR_TABELA.match(seguinte)
+        if cabecalho or _RE_TITULO_OU_LINHA.match(linha):
             continue
         for frase in _RE_FIM_FRASE.split(_RE_MARCADOR.sub("", linha, count=1)):
             indices = [int(i) for i in _RE_VAGA.findall(frase)]
