@@ -67,7 +67,7 @@ Fora: nota única agregada (esconde a causa), BLEU/ROUGE, UDCG (exige probabilid
 ## Quem julga se a nota sustenta a resposta
 
 1. Fatos esperados e formato da citação: código, sem modelo.
-2. Sustentação: candidato [mDeBERTa multilíngue](https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7), local, MIT, 0,3B de parâmetros, com português no treino (por tradução automática, sem acurácia publicada em português). Os MiniCheck são só para inglês. Roda pelo `onnxruntime`, já trazido pelo `fastembed`; o repositório do modelo traz `model_quantized.onnx` (339 MB).
+2. Sustentação: o `qwen3.5:4b`, pelo Ollama, lê os trechos e responde se eles sustentam a afirmação. A nota é a chance de “sim” contra “não”, com corte 0,5. **Revisado em 25/12/2026:** o primeiro candidato, um modelo de inferência textual ([mDeBERTa multilíngue](https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7)), foi descartado. Em 60 afirmações do tamanho das reais (34 apoiadas, tiradas de respostas do sistema, e 26 falsas, escritas trocando um fato), a melhor soma sensibilidade + especificidade − 1 dele foi 0,41, em qualquer forma de dividir os trechos. A do `qwen3.5:4b` foi 0,87, e a do `gemma4:e2b`, 0,72. São rótulos de triagem, feitos pelo Claude: servem para escolher o candidato, não para aprová-lo. Ressalva: o juiz é o mesmo modelo que escreve as respostas.
 3. **Calibração antes de confiar:** a mantenedora rotula 100 afirmações sem ver o voto do juiz, com ao menos 40 não sustentadas, e repete 20 em outro dia.
 4. **Regra fixada agora:** o juiz só entra no veredito se sensibilidade + especificidade − 1 for ≥ 0,60 (corte de projeto, não da literatura). A taxa sai corrigida, com a incerteza da calibração.
 5. **Se não passar:** ele só indica respostas para leitura humana. A métrica principal vira "resposta com todos os fatos", e o relatório avisa que a sustentação não foi medida.
@@ -125,7 +125,8 @@ Gráficos em SVG gerados por código próprio, sem dependência nova. No termina
 | `src/tulioai/services/eval_service.py` | Carrega o conjunto, executa pelo `RagService` e calcula as métricas |
 | `src/tulioai/services/eval_comparacao.py` | Compatibilidade entre rodadas, estatística pareada e vereditos |
 | `src/tulioai/services/eval_relatorio.py` | Relatório Markdown e gráficos SVG |
-| `src/tulioai/services/eval_juiz.py` | Sustentação por inferência textual e calibração |
+| `src/tulioai/services/eval_juiz.py` | Sustentação das afirmações pelo juiz local |
+| `src/tulioai/services/eval_calibracao.py` | Amostra, rótulos humanos e regra de aprovação do juiz |
 | `src/tulioai/cli.py` | `eval` vira grupo; `tulioai eval --dataset ...` continua funcionando |
 | `tests/eval/` | Corpus, perguntas, validador e resultados públicos |
 

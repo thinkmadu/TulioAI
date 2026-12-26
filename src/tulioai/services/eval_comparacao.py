@@ -113,7 +113,7 @@ def _regra_sustentacao(rodada: Rodada) -> dict[str, Any] | None:
 
 def _mesmo_juiz(a: Rodada, b: Rodada) -> bool:
     """Notas de juízes ou cortes diferentes não se comparam."""
-    campos = ("modelo", "revisao", "arquivo", "corte", "premissa")
+    campos = ("modelo", "digest", "instrucao", "corte")
     ja, jb = a.manifesto.get("juiz") or {}, b.manifesto.get("juiz") or {}
     return all(ja.get(c) == jb.get(c) for c in campos)
 

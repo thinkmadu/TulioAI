@@ -7,7 +7,7 @@ from typing import Any, Protocol
 from tulioai.core.entities import Fonte
 from tulioai.services.citacoes import validar_citacoes
 from tulioai.services.eval_calibracao import Calibracao
-from tulioai.services.eval_resposta import Afirmacao, EvalResposta, dividir_frases
+from tulioai.services.eval_resposta import Afirmacao, EvalResposta
 from tulioai.services.eval_rodada import Rodada, criar_rodada, restaurar_itens
 from tulioai.services.eval_service import (
     EvalResultadoItem,
@@ -16,8 +16,8 @@ from tulioai.services.eval_service import (
     resumir,
 )
 
-CORTE_SUSTENTACAO = 0.95
-"""Nota mínima para contar como sustentada. Fixada em 28 pares antes da calibração."""
+CORTE_SUSTENTACAO = 0.5
+"""O juiz acha "sim" mais provável que "não". Fixado antes da calibração, sem ajuste nos dados."""
 
 _METRICAS_DO_JUIZ = ("afirmacoes_sustentadas", "precisao_citacao")
 
@@ -30,50 +30,41 @@ class JuizProtocol(Protocol):
         """O que identifica o juiz e seus pesos."""
         ...
 
-    def pontuar(self, premissas: Sequence[str], afirmacao: str) -> list[float]:
-        """Nota de 0 a 1 de cada premissa como apoio da afirmação."""
+    def pontuar(self, trechos: Sequence[str], afirmacao: str) -> float:
+        """Nota de 0 a 1 dos trechos, lidos juntos, como apoio da afirmação."""
         ...
 
 
 def descrever_juiz(juiz: JuizProtocol) -> dict[str, Any]:
     """Reúne o que precisa ser igual para duas notas serem comparáveis."""
-    return {**juiz.identidade, "corte": CORTE_SUSTENTACAO, "premissa": "frase"}
-
-
-def _pontuar_afirmacao(
-    afirmacao: Afirmacao, contexto: Sequence[TrechoContexto], juiz: JuizProtocol
-) -> Afirmacao:
-    """Dá a maior nota entre as frases do contexto e entre as dos trechos citados."""
-    limpa = afirmacao.texto.replace("**", "").replace("`", "")
-    premissas: list[str] = []
-    das_citadas: list[bool] = []
-    for trecho in contexto:
-        fonte = [Fonte(trecho.fonte, trecho.secao)]
-        citado = any(validar_citacoes(f"[{c}]", fonte).citacoes_validas for c in afirmacao.citacoes)
-        frases = dividir_frases(trecho.conteudo)
-        premissas += frases
-        das_citadas += [citado] * len(frases)
-    notas = juiz.pontuar(premissas, limpa)
-    citadas = [n for n, citado in zip(notas, das_citadas, strict=True) if citado]
-    return replace(
-        afirmacao,
-        sustentacao=max(notas, default=0.0),
-        sustentacao_citada=max(citadas, default=0.0) if afirmacao.citacoes else None,
-    )
+    return {**juiz.identidade, "corte": CORTE_SUSTENTACAO}
 
 
 def _julgar_item(item: EvalResultadoItem, juiz: JuizProtocol) -> EvalResultadoItem:
-    respostas = tuple(
-        replace(
-            resposta,
-            afirmacoes=tuple(
-                a if a.sustentacao is not None else _pontuar_afirmacao(a, item.contexto, juiz)
-                for a in resposta.afirmacoes
-            ),
-        )
-        for resposta in item.respostas
-    )
-    return replace(item, respostas=respostas)
+    """Pontua cada afirmação com o contexto inteiro e, se houver citação, só com o que ela cita."""
+    textos = [f"[{t.secao}]\n{t.conteudo}" for t in item.contexto]
+    # Primeiro tudo com o contexto inteiro: repetir o começo do pedido poupa muito tempo do modelo.
+    notas = [[juiz.pontuar(textos, a.texto) for a in r.afirmacoes] for r in item.respostas]
+    respostas = []
+    for resposta, da_resposta in zip(item.respostas, notas, strict=True):
+        afirmacoes = []
+        for afirmacao, nota in zip(resposta.afirmacoes, da_resposta, strict=True):
+            citados = [
+                texto
+                for texto, trecho in zip(textos, item.contexto, strict=True)
+                if _cita(afirmacao, trecho)
+            ]
+            citada = None
+            if citados:
+                citada = nota if citados == textos else juiz.pontuar(citados, afirmacao.texto)
+            afirmacoes.append(replace(afirmacao, sustentacao=nota, sustentacao_citada=citada))
+        respostas.append(replace(resposta, afirmacoes=tuple(afirmacoes)))
+    return replace(item, respostas=tuple(respostas))
+
+
+def _cita(afirmacao: Afirmacao, trecho: TrechoContexto) -> bool:
+    fonte = [Fonte(trecho.fonte, trecho.secao)]
+    return any(validar_citacoes(f"[{c}]", fonte).citacoes_validas for c in afirmacao.citacoes)
 
 
 def _sem_notas(item: EvalResultadoItem) -> EvalResultadoItem:

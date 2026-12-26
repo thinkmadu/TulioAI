@@ -74,7 +74,7 @@ No fechamento de versão, use `--com-llm --repeticoes 3`: o modelo varia de uma 
 | `sem_citacao` | Respostas sem nenhuma citação válida. |
 | `citacoes_invalidas` | Citações que não apontam para uma nota enviada, inclusive as numéricas, como `[nota 1]`. |
 | `afirmacoes_citadas` | Afirmações que trazem citação válida. |
-| `afirmacoes_sustentadas` | Afirmações apoiadas por alguma frase dos trechos enviados, segundo o juiz local. |
+| `afirmacoes_sustentadas` | Afirmações apoiadas pelos trechos enviados, segundo o juiz local. |
 | `precisao_citacao` | Afirmações com citação que o próprio trecho citado sustenta. |
 | `ganho_reescrita` | Quanto a busca melhoraria se a pergunta de seguimento viesse completa. |
 
@@ -86,13 +86,13 @@ O arquivo de `--saida` guarda respostas e nomes de notas. Rodada feita sobre not
 
 ## Conferir se as notas sustentam a resposta
 
-Uma resposta pode trazer o fato certo e, junto, algo que não está nas notas. Um modelo local de inferência textual compara cada afirmação com cada frase dos trechos enviados:
+Uma resposta pode trazer o fato certo e, junto, algo que não está nas notas. Um segundo pedido ao modelo local (`qwen3.5:4b`, o juiz) lê os trechos enviados e diz se eles sustentam cada afirmação:
 
 ```bash
 tulioai eval julgar rodada.json
 ```
 
-Na primeira vez, ele baixa 1,1 GB. O comando grava as notas na própria rodada e continua de onde parou se for interrompido.
+Leva cerca de 5 segundos por afirmação sem GPU dedicada. O comando grava as notas na própria rodada e continua de onde parou se for interrompido.
 
 **O juiz erra, então ele só vale depois de calibrado.** Sem isso, a sustentação aparece como indício e não muda nenhum veredito. Para calibrar:
 
@@ -102,7 +102,9 @@ Na primeira vez, ele baixa 1,1 GB. O comando grava as notas na própria rodada e
 4. `tulioai eval calibrar amostra.jsonl --saida calibracao.json` diz se o juiz foi aprovado.
 5. `tulioai eval julgar rodada.json --calibracao calibracao.json` aplica o resultado, sem pontuar de novo.
 
-A aprovação exige 100 afirmações rotuladas, 40 delas sem apoio, 20 repetições e sensibilidade + especificidade − 1 de pelo menos 0,60. Aprovado, `resposta_correta` passa a exigir todos os fatos e nenhuma afirmação sem apoio, e surge o desfecho `sem_sustentacao`.
+A aprovação exige 100 afirmações rotuladas, 40 delas sem apoio, 20 repetições e sensibilidade + especificidade − 1 de pelo menos 0,60. O juiz padrão é também o modelo que escreve as respostas, e pode ser mais tolerante com o próprio texto. A calibração mede esse erro nas afirmações dele; ao comparar modelos geradores diferentes, leia a sustentação com essa ressalva.
+
+Aprovado, `resposta_correta` passa a exigir todos os fatos e nenhuma afirmação sem apoio, e surge o desfecho `sem_sustentacao`.
 
 ## Comparar duas rodadas
 

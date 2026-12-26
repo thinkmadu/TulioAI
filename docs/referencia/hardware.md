@@ -6,8 +6,6 @@ Detecção de hardware, seleção segura de perfil, reranker ONNX sem PyTorch e 
 
 ::: tulioai.adapters.reranker
 
-::: tulioai.adapters.juiz_nli
-
 ::: tulioai.services.eval_service
 
 ::: tulioai.services.eval_resposta

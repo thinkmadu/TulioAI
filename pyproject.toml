@@ -22,9 +22,6 @@ dependencies = [
     "structlog",
     "streamlit",
     "fastembed",
-    "huggingface-hub",
-    "onnxruntime",
-    "tokenizers",
 ]
 
 [project.scripts]

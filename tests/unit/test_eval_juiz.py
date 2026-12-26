@@ -1,18 +1,20 @@
 """Testes do juiz de sustentação: julgamento, amostra, rótulos, calibração e comandos."""
 
 import json
+import math
 import random
 from collections.abc import Sequence
 from dataclasses import asdict, replace
 from datetime import date, timedelta
 from pathlib import Path
 
+import httpx
 import numpy as np
 import pytest
 from typer.testing import CliRunner
 
 from tulioai import cli, cli_juiz
-from tulioai.adapters.juiz_nli import JuizNli
+from tulioai.adapters.ollama import OllamaError, OllamaJuiz
 from tulioai.services.eval_calibracao import (
     Amostra,
     Calibracao,
@@ -32,7 +34,7 @@ from tulioai.services.eval_calibracao import (
 from tulioai.services.eval_comparacao import RodadasIncompativeisError, comparar_rodadas
 from tulioai.services.eval_juiz import descrever_juiz, julgar_rodada
 from tulioai.services.eval_relatorio import montar_relatorio
-from tulioai.services.eval_resposta import Afirmacao, EvalResposta, dividir_frases
+from tulioai.services.eval_resposta import Afirmacao, EvalResposta
 from tulioai.services.eval_rodada import (
     VERSAO_AVALIADOR,
     Rodada,
@@ -53,18 +55,18 @@ MEDIA = TrechoContexto("media.md", "Média", "A média soma os valores e divide 
 
 
 class _Juiz:
-    """Sustenta só a premissa idêntica à afirmação; conta as chamadas."""
+    """Sustenta só a frase que aparece igual nos trechos; conta as chamadas."""
 
-    def __init__(self, nome: str = "duble") -> None:
+    def __init__(self, nome: str = "duble", **_: object) -> None:
         self.nome, self.chamadas = nome, 0
 
     @property
     def identidade(self) -> dict[str, str]:
         return {"modelo": self.nome}
 
-    def pontuar(self, premissas: Sequence[str], afirmacao: str) -> list[float]:
+    def pontuar(self, trechos: Sequence[str], afirmacao: str) -> float:
         self.chamadas += 1
-        return [0.99 if p == afirmacao else 0.1 for p in premissas]
+        return 0.99 if afirmacao.replace("**", "") in "\n".join(trechos) else 0.1
 
 
 def _item(id_: str, *afirmacoes: Afirmacao, cobertura: float = 1.0) -> EvalResultadoItem:
@@ -126,37 +128,41 @@ def _calibracao(juiz: _Juiz | None = None, *, aprovado: bool = True) -> Calibrac
     )
 
 
-def test_juiz_nli_devolve_notas_na_ordem_das_premissas() -> None:
-    """Os lotes são reordenados por tamanho, mas a nota volta para a premissa certa."""
-    lotes: list[int] = []
+def _ollama(resposta: dict[str, object], pedidos: list[dict[str, object]]) -> OllamaJuiz:
+    def atender(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "m:1", "digest": "abc"}]})
+        pedidos.append(json.loads(request.content))
+        return httpx.Response(200, json=resposta)
 
-    def inferencia(pares: Sequence[tuple[str, str]]) -> np.ndarray:
-        lotes.append(len(pares))
-        return np.array([[float(len(p)), 0.0, 0.0] for p, _ in pares])
-
-    juiz = JuizNli(tamanho_lote=2, inferencia=inferencia)
-    notas = juiz.pontuar(["aaaa", "a", "aaa"], "x")
-    assert lotes == [2, 1]
-    esperadas = [np.exp(n) / (np.exp(n) + 2) for n in (4, 1, 3)]
-    assert notas == pytest.approx(esperadas)
-    assert juiz.pontuar([], "x") == []
-    with pytest.raises(ValueError, match="positivo"):
-        JuizNli(tamanho_lote=0)
+    cliente = httpx.Client(transport=httpx.MockTransport(atender), base_url="http://ollama")
+    return OllamaJuiz("m:1", client=cliente)
 
 
-def test_dividir_frases_de_uma_nota() -> None:
-    texto = (
-        "## Título fora\n\nA moda é **frequente**. Pode haver duas, p. ex. em `x`.\n"
-        "- Item de lista vale\n"
-        "| Forma | Ordem típica aqui |\n|---|---|\n```python\nx = lista[0]\n```"
+def _logprobs(**chances: float) -> dict[str, object]:
+    tokens = [{"token": t, "logprob": math.log(p)} for t, p in chances.items()]
+    return {"logprobs": [{"top_logprobs": tokens}]}
+
+
+def test_juiz_usa_a_chance_de_sim_contra_nao() -> None:
+    pedidos: list[dict[str, object]] = []
+    juiz = _ollama(_logprobs(Sim=0.5, sim=0.1, Não=0.2, Talvez=0.2), pedidos)
+    assert juiz.pontuar(["[Moda]\nTexto."], "Afirmação.") == pytest.approx(0.75)
+    assert "Texto." in str(pedidos[0]["messages"])
+    assert "Afirmação." in str(pedidos[0]["messages"])
+    assert juiz.identidade["digest"] == "abc"
+    assert _ollama(_logprobs(Talvez=0.9), []).pontuar(["x"], "y") == 0.0
+    with pytest.raises(OllamaError, match="Atualize o Ollama"):
+        _ollama({"message": {"content": "sim"}}, []).pontuar(["x"], "y")
+
+
+def test_juiz_ausente_diz_como_baixar() -> None:
+    cliente = httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"models": []})),
+        base_url="http://ollama",
     )
-    assert dividir_frases(texto) == [
-        "A moda é frequente.",
-        "Pode haver duas, p. ex. em x.",
-        "Item de lista vale",
-        "| Forma | Ordem típica aqui |",
-        "x = lista[0]",
-    ]
+    with pytest.raises(OllamaError, match="ollama pull m:1"):
+        _ = OllamaJuiz("m:1", client=cliente).identidade
 
 
 def test_sem_calibracao_a_sustentacao_nao_muda_o_veredito() -> None:
@@ -181,16 +187,16 @@ def test_juiz_aprovado_exige_sustentacao_e_volta_atras() -> None:
         "incompleta",
     ]
     assert julgada.resumo["metricas"]["resposta_correta"] == pytest.approx(1 / 3)
-    assert juiz.chamadas == 4
+    assert juiz.chamadas == 6
 
     # Trocar a calibração não pontua de novo, e tirar a calibração desfaz a exigência.
     de_volta = julgar_rodada(julgada, juiz)
-    assert juiz.chamadas == 4
+    assert juiz.chamadas == 6
     assert [i["desfecho"] for i in de_volta.resumo["itens"]] == ["correta", "correta", "incompleta"]
 
     outro = _Juiz("outro")
     julgar_rodada(julgada, outro)
-    assert outro.chamadas == 4
+    assert outro.chamadas == 6
     with pytest.raises(ValueError, match="outro juiz"):
         julgar_rodada(julgada, outro, calibracao=_calibracao())
 
@@ -250,13 +256,13 @@ def test_comparacao_recusa_regras_de_sustentacao_diferentes() -> None:
 
 
 def _populacao(tamanho: int, semente: int) -> list[tuple[float, bool]]:
-    """Notas e verdade com sensibilidade 0,85 e especificidade 0,80 no corte 0,95."""
+    """Notas e verdade com sensibilidade 0,85 e especificidade 0,80 no corte 0,5."""
     sorteio = random.Random(semente)  # noqa: S311
     casos = []
     for _ in range(tamanho):
         verdade = sorteio.random() < 0.8
         passa = sorteio.random() < (0.85 if verdade else 0.20)
-        casos.append((sorteio.uniform(0.95, 1) if passa else sorteio.uniform(0, 0.95), verdade))
+        casos.append((sorteio.uniform(0.5, 1) if passa else sorteio.uniform(0, 0.5), verdade))
     return casos
 
 
@@ -303,14 +309,14 @@ def test_incerteza_inclui_as_que_nao_se_aplicam() -> None:
 
 
 def test_faixas_acompanham_o_corte() -> None:
-    """Com outro corte, só a última faixa passa, e a estimativa fica dentro do intervalo."""
+    """Com outro corte, só a primeira faixa é barrada, e a estimativa cai no intervalo."""
     casos = [(n / 400, n > 200) for n in range(400)]
     rodada = _rodada(
         _item("p1", *(Afirmacao(f"Frase {i}", (), n) for i, (n, _) in enumerate(casos)))
     )
     juiz = {**descrever_juiz(_Juiz()), "corte": 0.8, "completo": True}
     amostra = sortear_amostra(Rodada(rodada.manifesto | {"juiz": juiz}, rodada.resumo), {"p1": "?"})
-    assert amostra.populacao == (200, 120, 80)
+    assert amostra.populacao == (320, 60, 20)
     rotulos = [RegistroRotulo(i.id, _rotulo(i.nota > 0.6), "2026-12-24") for i in amostra.itens]
     c = calibrar(amostra, rotulos)
     assert c.youden_inferior <= c.youden <= c.youden_superior
@@ -321,7 +327,7 @@ def test_amostra_e_cega_e_nao_sobrescreve(tmp_path: Path) -> None:
     assert len(amostra.itens) == 120
     assert sum(amostra.populacao) == 400
     por_faixa = [sum(i.faixa == f for i in amostra.itens) for f in range(3)]
-    assert por_faixa == [42, 36, 42]
+    assert por_faixa == [73, 24, 23]
     assert [i.faixa for i in amostra.itens] != sorted(i.faixa for i in amostra.itens)
     destino = tmp_path / "a.jsonl"
     gravar_amostra(amostra, destino)
@@ -405,7 +411,7 @@ def test_comandos_do_julgamento_a_calibracao(
     ).hexdigest()
     arquivo, amostra = tmp_path / "r.json", tmp_path / "a.jsonl"
     arquivo.write_text(serializar_rodada(rodada), encoding="utf-8")
-    monkeypatch.setattr(cli_juiz, "JuizNli", _Juiz)
+    monkeypatch.setattr(cli_juiz, "OllamaJuiz", _Juiz)
     executar = CliRunner().invoke
 
     julgou = executar(cli.app, ["eval", "julgar", str(arquivo)])

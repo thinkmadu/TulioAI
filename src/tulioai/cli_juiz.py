@@ -13,7 +13,8 @@ from rich.console import Console
 from rich.markup import escape
 from rich.text import Text
 
-from tulioai.adapters.juiz_nli import JuizNli
+from tulioai.adapters.ollama import OllamaJuiz
+from tulioai.config import Settings
 from tulioai.services.eval_calibracao import (
     Amostra,
     Calibracao,
@@ -80,8 +81,9 @@ def julgar(
 
     try:
         aprovacao = carregar_calibracao(calibracao) if calibracao is not None else None
+        juiz = OllamaJuiz(base_url=Settings().ollama_base_url)
         julgada = julgar_rodada(
-            carregar_rodada(rodada), JuizNli(), calibracao=aprovacao, ao_julgar=_salvar
+            carregar_rodada(rodada), juiz, calibracao=aprovacao, ao_julgar=_salvar
         )
         _gravar_rodada(julgada, rodada)
     except (ValueError, OSError, RuntimeError) as exc:

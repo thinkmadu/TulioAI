@@ -24,7 +24,8 @@ MIN_YOUDEN = 0.60
 """Sensibilidade + especificidade − 1 mínimo. É um corte de projeto, não da literatura."""
 
 _N_FAIXAS = 3
-_FRACAO_POR_FAIXA = (0.35, 0.30, 0.35)
+_FRACAO_POR_FAIXA = (0.5, 0.2, 0.3)
+"""As barradas pelo juiz são poucas, mas é nelas que está a maioria das não sustentadas."""
 _REAMOSTRAS = 5_000
 _SEMENTE = 20261225
 
@@ -39,7 +40,7 @@ class ItemAmostra:
         afirmacao: Texto a conferir.
         trechos: Trechos enviados ao modelo, com ``fonte``, ``secao`` e ``conteudo``.
         nota: Nota do juiz; nunca é mostrada a quem rotula.
-        faixa: 0 até 0,5; 1 até o corte do juiz; 2 a partir dele.
+        faixa: 0 se o juiz barrou; 1 se passou com nota abaixo de 0,95; 2 acima disso.
         origem: Pergunta de origem no conjunto.
     """
 
@@ -121,8 +122,8 @@ class Calibracao:
 
 
 def _faixa(nota: float, corte: float) -> int:
-    """Só a última faixa passa no corte: a calibração conta com isso."""
-    return 2 if nota >= corte else int(nota >= 0.5)
+    """Só a primeira faixa fica abaixo do corte: a calibração conta com isso."""
+    return 0 if nota < corte else 1 + int(nota >= 0.95)
 
 
 def _repartir(total: int, disponiveis: Sequence[int]) -> list[int]:
@@ -308,7 +309,7 @@ def calibrar(amostra: Amostra, rotulos: Sequence[RegistroRotulo]) -> Calibracao:
     contagem = np.zeros((_N_FAIXAS, 2, 2))
     for r in validos:
         item = por_id[r.id]
-        contagem[item.faixa, int(r.rotulo == "sustentada"), int(item.faixa == 2)] += 1
+        contagem[item.faixa, int(r.rotulo == "sustentada"), int(item.faixa > 0)] += 1
     nao, sim = contagem.sum(axis=(0, 2))
     if not nao or not sim:
         raise ValueError(
@@ -324,7 +325,7 @@ def calibrar(amostra: Amostra, rotulos: Sequence[RegistroRotulo]) -> Calibracao:
     rng = np.random.default_rng(_SEMENTE)
     sorteios = np.zeros((_REAMOSTRAS, *contagem.shape))
     for f, n in vistas.items():
-        lado = int(f == 2)
+        lado = int(f > 0)
         rotuladas = contagem[f][:, lado]
         suave = np.array([*(rotuladas + 0.5), n - rotuladas.sum()])
         sorteios[:, f, :, lado] = rng.multinomial(n, suave / suave.sum(), size=_REAMOSTRAS)[:, :2]
