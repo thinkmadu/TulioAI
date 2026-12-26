@@ -17,6 +17,7 @@ from tulioai.core.entities import Documento, Fonte, Mensagem
 from tulioai.hardware import HardwareInfo
 from tulioai.services.citacoes import validar_citacoes
 from tulioai.services.eval_comparacao import comparar_rodadas
+from tulioai.services.eval_relatorio import gravar_relatorio
 from tulioai.services.eval_resposta import (
     detectar_pedido_esclarecimento,
     detectar_recusa,
@@ -29,6 +30,7 @@ from tulioai.services.eval_rodada import (
     carregar_rodada,
     criar_rodada,
     montar_manifesto,
+    remedir_rodada,
     serializar_rodada,
 )
 from tulioai.services.eval_service import (
@@ -537,6 +539,113 @@ def test_busca_contra_resposta_compara_so_o_limiar() -> None:
     com = {m.nome: m for m in comparar_rodadas(rodada(True), rodada(True)).metricas}
     assert com["decisao_certa"].valor_a == 0.0
     assert com["abstencao_indevida"].valor_a == 1.0
+
+
+class _LlmEspiao(_Llm):
+    """Guarda o que foi enviado ao modelo."""
+
+    def __init__(self, *respostas: str | Exception) -> None:
+        super().__init__(*respostas)
+        self.enviados: list[str] = []
+
+    def gerar(self, sistema: str, usuario: str, *, think: bool = False) -> str:
+        self.enviados.append(f"{sistema}\n{usuario}")
+        return super().gerar(sistema, usuario, think=think)
+
+
+def test_sem_notas_nao_envia_trecho_e_mede_so_os_fatos() -> None:
+    historico = (Mensagem("user", "Fale de moda."), Mensagem("assistant", "É uma medida."))
+    itens = [
+        _item(historico=historico, pergunta_autonoma="Na estatística, o que é moda?"),
+        _item(id="e2", category="sem_resposta", answerable=False, evidencias=()),
+    ]
+    llm = _LlmEspiao(CERTA, "Não sei.")
+
+    resumo = avaliar_conjunto(itens, _rag(_Store(STORE), llm), sem_notas=True, repeticoes=2)
+
+    assert [r.id for r in resumo.itens] == [itens[0].id]
+    assert all(t not in e for e in llm.enviados for t in (*STORE.values(), "<nota"))
+    assert all("Fale de moda." in e for e in llm.enviados)
+    assert resumo.itens[0].metricas == {
+        "respondeu": 1.0,
+        "cobertura_factual": 0.5,
+        "resposta_correta": 0.5,
+    }
+    assert resumo.itens[0].contexto == ()
+
+
+def test_comparar_com_rodada_sem_notas_avisa_e_mede_so_os_fatos(tmp_path: Path) -> None:
+    itens = [_item(), _item(id="e2", category="sem_resposta", answerable=False, evidencias=())]
+
+    def rodada(sem_notas: bool):
+        rag = _rag(_Store(STORE), _Llm("Uma resposta diferente." if sem_notas else CERTA, CERTA))
+        configuracao = {"com_llm": True, "min_relevance_score": 0.5}
+        manifesto = {
+            "versao_avaliador": VERSAO_AVALIADOR,
+            "dataset": {"nome": "g.jsonl", "sha256": "x", "parte": None},
+            "corpus": {"notas": 1, "sha256": "y"},
+            "configuracao": configuracao | ({"sem_notas": True} if sem_notas else {}),
+        }
+        return criar_rodada(
+            manifesto, avaliar_conjunto(itens, rag, com_llm=True, sem_notas=sem_notas)
+        )
+
+    comparacao = comparar_rodadas(rodada(True), rodada(False))
+
+    assert {m.nome for m in comparacao.metricas} == {"resposta_correta", "cobertura_factual"}
+    assert [m.id for m in comparacao.melhoraram] == [itens[0].id]
+    assert any("sem as notas" in aviso for aviso in comparacao.avisos)
+    assert gravar_relatorio(comparacao, tmp_path / "r.md")
+
+
+def test_remedir_rodada_sem_notas_continua_medindo_so_os_fatos(tmp_path: Path) -> None:
+    dataset = tmp_path / "g.jsonl"
+    dataset.write_text("{}", encoding="utf-8")
+    resumo = avaliar_conjunto([_item()], _rag(_Store(STORE), _Llm(CERTA)), sem_notas=True)
+    rodada = criar_rodada(
+        {
+            "versao_avaliador": VERSAO_AVALIADOR,
+            "dataset": {"nome": "g.jsonl", "sha256": "x", "parte": None},
+            "configuracao": {"com_llm": True, "sem_notas": True},
+        },
+        resumo,
+    )
+
+    remedida = remedir_rodada(rodada, [_item()], dataset)
+
+    assert remedida.resumo["metricas"] == rodada.resumo["metricas"]
+
+
+def test_cli_sem_notas_lista_o_que_o_modelo_ja_sabia(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dataset = tmp_path / "g.jsonl"
+    linhas = [
+        {"id": i, "category": "exata", "question": "O que é moda?", "answerable": True}
+        | {"expected_facts": ["frequente"]}
+        for i in ("p1", "p2")
+    ]
+    dataset.write_text("\n".join(json.dumps(x) for x in linhas), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "i.db"))
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    with SqliteStore(tmp_path / "i.db", "embeddinggemma-2", 768):
+        pass
+
+    @contextmanager
+    def _rag_falso(_settings: Settings) -> Iterator[RagService]:
+        yield _rag(_Store(STORE), _Llm(CERTA, "Não sei."))
+
+    monkeypatch.setattr(cli, "criar_rag", _rag_falso)
+    saida = tmp_path / "a.json"
+    args = ["eval", "--dataset", str(dataset), "--sem-notas", "--saida", str(saida)]
+    res = CliRunner().invoke(cli.app, args)
+
+    assert res.exit_code == 0, res.output
+    assert "Acertadas sem as notas: 1 de 2 (p1)" in res.output
+    configuracao = carregar_rodada(saida).manifesto["configuracao"]
+    assert configuracao["sem_notas"] is True
+    assert configuracao["com_llm"] is True
 
 
 def test_citacao_ja_sinalizada_pelo_validador_continua_invalida() -> None:

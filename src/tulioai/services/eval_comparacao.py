@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 import numpy as np
 
-from tulioai.services.eval_rodada import VERSAO_AVALIADOR, Rodada
+from tulioai.services.eval_rodada import VERSAO_AVALIADOR, Rodada, usou_sem_notas
 from tulioai.services.eval_service import DESFECHOS_CERTOS
 
 Veredito = Literal["equivalente", "melhorou", "piorou", "inconclusivo"]
@@ -123,6 +123,17 @@ def _mesmo_juiz(a: Rodada, b: Rodada) -> bool:
     return all(ja.get(c) == jb.get(c) for c in campos)
 
 
+def _so_uma_sem_notas(a: Rodada, b: Rodada) -> bool:
+    """Diz se a comparação é entre responder de memória e responder com as notas."""
+    return usou_sem_notas(a) != usou_sem_notas(b)
+
+
+def _filtrar_itens(rodada: Rodada, ids: set[str]) -> Rodada:
+    """Deixa na rodada só as perguntas indicadas."""
+    itens = [i for i in rodada.resumo["itens"] if i["id"] in ids]
+    return replace(rodada, resumo=rodada.resumo | {"itens": itens})
+
+
 def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
     """Recusa rodadas de outro avaliador ou com perguntas ou corpus diferentes."""
     ma, mb = a.manifesto, b.manifesto
@@ -141,7 +152,11 @@ def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
     ):
         if ma.get(campo, {}).get(chave) != mb.get(campo, {}).get(chave):
             motivos.append(motivo)
-    if not motivos and {i["id"] for i in a.resumo["itens"]} != {i["id"] for i in b.resumo["itens"]}:
+    if (
+        not _so_uma_sem_notas(a, b)
+        and not motivos
+        and {i["id"] for i in a.resumo["itens"]} != {i["id"] for i in b.resumo["itens"]}
+    ):
         motivos.append("perguntas avaliadas")
     if _regra_sustentacao(a) != _regra_sustentacao(b):
         raise RodadasIncompativeisError(
@@ -177,6 +192,11 @@ def _listar_avisos(a: Rodada, b: Rodada, mudancas: dict[str, tuple[Any, Any]]) -
     """Reúne ameaças à interpretação do resultado."""
     avisos = []
     causas = [m for m in mudancas if m not in ("com_llm", "repeticoes")]
+    if _so_uma_sem_notas(a, b):
+        avisos.append(
+            "Uma das rodadas respondeu sem as notas: a comparação cobre só as perguntas em "
+            "comum e o acerto dos fatos. Ignore os tempos."
+        )
     if len(causas) > 1:
         avisos.append(
             f"Mudaram {len(causas)} coisas ao mesmo tempo ({', '.join(causas)}): "
@@ -393,6 +413,10 @@ def comparar_rodadas(a: Rodada, b: Rodada) -> Comparacao:
         RodadasIncompativeisError: Se avaliador, perguntas ou corpus forem diferentes.
     """
     _conferir_compatibilidade(a, b)
+    so_uma_sem_notas = _so_uma_sem_notas(a, b)
+    if so_uma_sem_notas:
+        comuns = {i["id"] for i in a.resumo["itens"]} & {i["id"] for i in b.resumo["itens"]}
+        a, b = _filtrar_itens(a, comuns), _filtrar_itens(b, comuns)
     itens_b = {item["id"]: item for item in b.resumo["itens"]}
     pares = [(item, itens_b[item["id"]]) for item in a.resumo["itens"]]
 
@@ -403,6 +427,9 @@ def comparar_rodadas(a: Rodada, b: Rodada) -> Comparacao:
     omitidas = set() if mesma_etapa else {"abstencao_indevida", "resposta_indevida"}
     if not _mesmo_juiz(a, b):
         omitidas |= {"afirmacoes_sustentadas", "precisao_citacao"}
+    if so_uma_sem_notas:
+        # Quem responde de memória nunca se abstém: a decisão não teria sentido.
+        omitidas |= {"decisao_certa", "abstencao_indevida", "resposta_indevida"}
     exige = _regra_sustentacao(a) is not None
     metricas = [
         replace(

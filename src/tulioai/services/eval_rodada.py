@@ -61,6 +61,11 @@ class Rodada:
     resumo: dict[str, Any]
 
 
+def usou_sem_notas(rodada: Rodada) -> bool:
+    """Diz se a rodada foi gerada sem enviar trechos ao modelo."""
+    return bool(rodada.manifesto.get("configuracao", {}).get("sem_notas"))
+
+
 def calcular_hash_corpus(notas: dict[str, str]) -> str:
     """Resume caminhos e conteúdos indexados em um único SHA-256.
 
@@ -118,6 +123,7 @@ def montar_manifesto(
     pergunta_autonoma: bool,
     parte: str | None,
     repeticoes: int = 1,
+    sem_notas: bool = False,
     runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> dict[str, Any]:
     """Reúne tudo o que pode explicar uma diferença entre duas rodadas.
@@ -134,6 +140,7 @@ def montar_manifesto(
         pergunta_autonoma: Se as perguntas de seguimento foram trocadas pela reescrita.
         parte: Divisão avaliada, ou ``None`` para o conjunto inteiro.
         repeticoes: Gerações por pergunta.
+        sem_notas: Se o modelo respondeu sem receber trechos.
         runner: Função de subprocesso, injetável em testes.
     """
     configuracao: dict[str, Any] = {
@@ -144,6 +151,9 @@ def montar_manifesto(
     configuracao["com_llm"] = com_llm
     configuracao["pergunta_autonoma"] = pergunta_autonoma
     configuracao["repeticoes"] = repeticoes if com_llm else 1
+    if sem_notas:
+        # Só aparece quando ligado: rodadas antigas não têm o campo e seguem comparáveis.
+        configuracao["sem_notas"] = True
     estado = _consultar_git(["status", "--porcelain", "--untracked-files=no"], runner)
     diferenca = _consultar_git(["diff", "HEAD"], runner) if estado else None
     return {
@@ -236,7 +246,9 @@ def remedir_rodada(rodada: Rodada, itens: Sequence[EvalItem], dataset: Path) -> 
     }
     if juiz := anterior.get("juiz"):
         manifesto["juiz"] = juiz | {"aprovado": False, "completo": False}
-    return criar_rodada(manifesto, resumir([remedir_item(por_id[r.id], r) for r in resultados]))
+    sem_notas = usou_sem_notas(rodada)
+    remedidos = [remedir_item(por_id[r.id], r, sem_notas=sem_notas) for r in resultados]
+    return criar_rodada(manifesto, resumir(remedidos))
 
 
 class RodadaParcial:
