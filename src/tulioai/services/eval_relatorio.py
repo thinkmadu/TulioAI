@@ -238,7 +238,7 @@ def desenhar_desfechos(a: Rodada, b: Rodada) -> str:
     return _svg(
         y - 8,
         f"Perguntas com desfecho certo: {resumo}",
-        "Número de perguntas por desfecho; azul é sempre o desfecho certo",
+        "Número de perguntas por desfecho",
         corpo,
     )
 

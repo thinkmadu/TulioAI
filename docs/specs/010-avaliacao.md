@@ -29,7 +29,7 @@ Cada pergunta recebe **um desfecho**, que é a visão principal:
 |---|---|---|
 | **Evidência completa@5** | Todos os trechos necessários estão entre os 5 enviados ao modelo | 5 é o `TOP_K_RERANK`, ou seja, o que o modelo de fato lê |
 | **Resposta correta e sustentada** | Todos os fatos esperados presentes e nenhuma afirmação sem apoio no contexto | É o que importa para quem estuda |
-| **Decisão certa de responder** | Média entre acerto nas respondíveis (respondeu) e nas sem resposta (se absteve ou corrigiu a premissa falsa) | Impede ganhar abstendo-se sempre ou nunca |
+| **Decisão certa de responder** | Média entre acerto nas respondíveis (respondeu) e nas sem resposta (se absteve, corrigiu a premissa falsa ou pediu esclarecimento em frase vaga) | Impede ganhar abstendo-se sempre ou nunca |
 
 **Métricas de diagnóstico** (explicam a causa, sem veredito):
 
@@ -103,7 +103,7 @@ Em pergunta como "aquele negócio do meio", pedir esclarecimento é acerto (`ped
 
 4. **Lista do que mudou:** perguntas que passaram a acertar e a errar, com o desfecho antes e depois.
 
-O intervalo recebe a correção de Agresti e Min para pares: duas diferenças fictícias opostas por grupo de perguntas. Sem ela, dez perguntas sem nenhuma mudança dariam um intervalo de largura zero e um `equivalente` falso.
+O intervalo recebe a correção de Agresti e Min para pares: duas diferenças fictícias opostas nas respondíveis e duas nas sem resposta. Sem ela, dez perguntas sem nenhuma mudança dariam um intervalo de largura zero e um `equivalente` falso. Como ela vale por pergunta, e não por nota, `equivalente` exige também ao menos 20 grupos.
 
 **O que cada tamanho enxerga** (menor diferença detectável com 80% de poder e 5% de erro, supondo que 20% das perguntas mudem de resultado; o ajuste para três métricas aumenta um pouco estes valores):
 

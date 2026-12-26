@@ -74,7 +74,7 @@ No fechamento de versão, use `--com-llm --repeticoes 3`: o modelo varia de uma 
 | `aproveitamento` | Fatos presentes quando a busca entregou toda a evidência. Baixo aqui é erro do modelo, não da busca. |
 | `recusa_do_modelo` | O limiar deixou passar, mas o modelo disse que as notas não bastam. Conta como abstenção. |
 | `premissa_corrigida` | A pergunta supunha algo falso, e a resposta trouxe a correção com citação da nota esperada. Conta como acerto. |
-| `pediu_esclarecimento` | O modelo só pediu que a pessoa explicasse melhor. Acerto em frase vaga, abstenção indevida numa pergunta que as notas respondem. |
+| `pediu_esclarecimento` | O modelo só pediu que a pessoa explicasse melhor. Medido só em frase vaga, onde é acerto; numa pergunta que as notas respondem, conta em `abstencao_indevida`. |
 | `sem_citacao` | Respostas sem nenhuma citação válida. |
 | `citacoes_invalidas` | Citações que não apontam para uma nota enviada, inclusive as numéricas, como `[nota 1]`. |
 | `afirmacoes_citadas` | Afirmações que trazem citação válida. |

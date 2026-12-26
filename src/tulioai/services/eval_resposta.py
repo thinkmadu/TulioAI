@@ -45,15 +45,18 @@ _RE_RECUSA = re.compile(
 )
 _VERBO_DE_PEDIDO = (
     r"(?:especifi\w+|esclare\w+|fornec\w+|inform\w+|indi(?:que|car)|dizer|diga|"
-    r"detalh\w+|explicar melhor|reformul\w+)"
+    r"detalh\w+|expli(?:que|car) melhor|reformul\w+)"
 )
 _RE_PEDIDO = re.compile(
     rf"\b(?:por favor|preciso que voce)\b[^.!?]{{0,40}}?\b{_VERBO_DE_PEDIDO}\b"
     rf"|\b(?:poderia|pode|consegue)\b[^.!?]{{0,20}}?\b{_VERBO_DE_PEDIDO}\b[^.!]*\?"
-    r"|\bvoce (?:se refere|quer dizer|quer saber|esta falando|fala|esta perguntando)\b[^.!]*\?"
-    r"|\bnao (?:ficou|esta|e|deixa) clar[oa]\b"
-    r"|\b(?:pergunta|frase|termo|pedido)\b[^.!?]{0,60}?\b(?:vag[oa]|ambigu[oa]|incomplet[oa])\b"
+    r"|\b(?:preciso de|dar|de|forneca|fornecer) mais (?:contexto|detalhes|informac\w+)\b"
+    r"|\bvoce (?:se refere|quer dizer|(?:quer|gostaria de) saber|esta falando|fala|"
+    r"esta perguntando)\b[^.!]*\?"
+    r"|\bnao (?:ficou|esta) clar[oa]\b|\bnao (?:entendi|compreendi)\b"
+    r"|\b(?:pergunta|frase|pedido)\b[^.!?]{0,60}?\b(?:vag[oa]|ambigu[oa]|incomplet[oa])\b"
 )
+_RE_FIM_ORACAO = re.compile(r"\n|[:;]\s")
 
 
 @dataclass(frozen=True)
@@ -120,8 +123,9 @@ def detectar_pedido_esclarecimento(texto: str) -> bool:
     Toda frase precisa ser pergunta, pedido ou aviso de que a frase é vaga. Avisar que é vaga
     e responder em seguida, ou responder e perguntar algo no fim, não conta.
     """
-    corrido = " ".join(remover_citacoes(texto).replace("**", "").split())
-    frases = [f for f in _RE_FIM_FRASE.split(corrido) if f.strip()]
+    # Quebra de linha e dois-pontos também separam: "a pergunta é vaga: a média é..." responde.
+    oracoes = _RE_FIM_ORACAO.split(remover_citacoes(texto).replace("**", ""))
+    frases = [f for oracao in oracoes for f in _RE_FIM_FRASE.split(oracao) if f.strip()]
     pedidos = [bool(_RE_PEDIDO.search(normalizar_texto(f))) for f in frases]
     return any(pedidos) and all(
         pedido or frase.rstrip().endswith("?")

@@ -343,6 +343,14 @@ def test_perguntas_da_mesma_nota_contam_como_um_bloco() -> None:
     assert agrupado.p_valor == pytest.approx(2 / 2**3)
 
 
+def test_poucas_notas_nunca_viram_equivalente() -> None:
+    pares = [(1.0, 1.0)] * 240
+    poucas = comparar_valores("evidencia_completa", [pares], [[f"n{i // 24}" for i in range(240)]])
+    muitas = comparar_valores("evidencia_completa", [pares], [[f"n{i // 10}" for i in range(240)]])
+
+    assert (poucas.veredito, muitas.veredito) == ("inconclusivo", "equivalente")
+
+
 def test_falso_alarme_com_perguntas_correlacionadas() -> None:
     rng = np.random.default_rng(11)
     grupos = [f"nota{i // 5}" for i in range(120)]

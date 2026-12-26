@@ -39,6 +39,9 @@ MARGEM_EQUIVALENCIA = 0.05
 CONFIANCA = 1 - 0.05 / len(METRICAS_PRINCIPAIS)
 """95% repartidos entre as métricas principais (Bonferroni), fixos mesmo se faltar alguma."""
 
+MIN_GRUPOS_EQUIVALENCIA = 20
+"""Com menos notas, não ver mudança diz pouco: `equivalente` vira `inconclusivo`."""
+
 _REAMOSTRAS = 10_000
 _MAX_ENUMERACAO = 14
 _SEMENTE = 20261225
@@ -260,6 +263,7 @@ def _intervalo(estratos: Sequence[_Estrato], rng: np.random.Generator) -> tuple[
     Cada estrato recebe duas diferenças fictícias opostas, de tamanho ``sqrt(1/2)``.
     É o equivalente, para médias, da correção de Agresti e Min para pares binários:
     sem ela, poucas perguntas sem nenhuma mudança dariam um intervalo de largura zero.
+    Os estratos são sorteados em separado, mesmo que uma nota apareça nos dois.
     """
     medias = np.zeros(_REAMOSTRAS)
     for estrato in estratos:
@@ -355,6 +359,10 @@ def comparar_valores(
     n = sum(d.n for d in diferencas)
     principal = nome in METRICAS_PRINCIPAIS
     veredito = decidir_veredito(inferior, superior) if principal else None
+    if veredito == "equivalente" and min(len(d.somas) for d in diferencas) < (
+        MIN_GRUPOS_EQUIVALENCIA
+    ):
+        veredito = "inconclusivo"
     necessarias = _estimar_perguntas(diferencas) if veredito == "inconclusivo" else None
     return DiferencaMetrica(
         nome=nome,

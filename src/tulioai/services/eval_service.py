@@ -488,7 +488,8 @@ def _percentil(valores: Sequence[float], fracao: float) -> float:
 def decisao_certa(itens: Sequence[EvalResultadoItem]) -> float | None:
     """Média entre o acerto nas respondíveis e o acerto nas perguntas sem resposta.
 
-    Nas sem resposta, acerta quem se cala e quem corrige a premissa falsa.
+    Nas sem resposta, acerta quem se cala, quem corrige a premissa falsa e quem pede
+    esclarecimento diante de uma frase vaga.
     """
     responder = _media([r.metricas.get("respondeu") for r in itens if r.answerable])
     abster = _media(
@@ -613,7 +614,7 @@ def _medir_resposta(
             metricas["resposta_indevida"] = 0.0
     if not absteve:
         metricas["recusa_do_modelo"] = float(recusou)
-        if aceita_pedido:
+        if item.subtipo == "frase_vaga":
             metricas["pediu_esclarecimento"] = float(pediu)
     if cobertura is not None:
         metricas["cobertura_factual"] = cobertura
