@@ -101,7 +101,7 @@ Nenhuma.
 
 ## Manifesto
 
-Conjunto `golden_corpus.jsonl` (`793abb15bba6`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 4.
+Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 5.
 
 | Campo | A | B |
 |---|---|---|

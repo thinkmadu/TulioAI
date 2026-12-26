@@ -1,6 +1,6 @@
 {
   "manifesto": {
-    "versao_avaliador": 4,
+    "versao_avaliador": 5,
     "data": "2026-12-26T02:14:41+00:00",
     "versao": "0.2.0",
     "commit": "ea42376fcd85fc5a5d5bc23f872dd162fad3f156",
@@ -8,7 +8,7 @@
     "alteracao_sha256": null,
     "dataset": {
       "nome": "golden_corpus.jsonl",
-      "sha256": "793abb15bba62faf60c60ea589fa6c66965caa3d8e083b2a3a92ddd331409c61",
+      "sha256": "f7f723280a8e1bc88b191769a1109ed00fd0abe9a9791ea06ece9ec0d3e66545",
       "parte": null
     },
     "corpus": {
@@ -45,6 +45,10 @@
       "cpu_threads": 8,
       "ram_total_mib": 19773,
       "python": "3.12.3"
+    },
+    "remedida_de": {
+      "versao_avaliador": 4,
+      "dataset_sha256": "793abb15bba62faf60c60ea589fa6c66965caa3d8e083b2a3a92ddd331409c61"
     }
   },
   "resumo": {
@@ -70,6 +74,7 @@
       "recusa_do_modelo": null,
       "abstencao_indevida": 0.23333333333333334,
       "resposta_indevida": 0.575,
+      "premissa_corrigida": null,
       "decisao_certa": 0.5958333333333333,
       "auroc_abstencao": 0.6097916666666666
     },
@@ -112,6 +117,7 @@
           "recusa_do_modelo": null,
           "abstencao_indevida": 0.075,
           "resposta_indevida": null,
+          "premissa_corrigida": null,
           "decisao_certa": null,
           "auroc_abstencao": null
         }
@@ -137,6 +143,7 @@
           "recusa_do_modelo": null,
           "abstencao_indevida": 0.35,
           "resposta_indevida": null,
+          "premissa_corrigida": null,
           "decisao_certa": null,
           "auroc_abstencao": null
         }
@@ -162,6 +169,7 @@
           "recusa_do_modelo": null,
           "abstencao_indevida": 0.041666666666666664,
           "resposta_indevida": null,
+          "premissa_corrigida": null,
           "decisao_certa": null,
           "auroc_abstencao": null
         }
@@ -187,6 +195,7 @@
           "recusa_do_modelo": null,
           "abstencao_indevida": 0.625,
           "resposta_indevida": null,
+          "premissa_corrigida": null,
           "decisao_certa": null,
           "auroc_abstencao": null
         }
@@ -212,6 +221,7 @@
           "recusa_do_modelo": null,
           "abstencao_indevida": null,
           "resposta_indevida": 0.575,
+          "premissa_corrigida": null,
           "decisao_certa": null,
           "auroc_abstencao": null
         }
