@@ -16,10 +16,11 @@ import httpx
 from tulioai.adapters.ollama import criar_cliente_ollama
 from tulioai.config import Settings
 from tulioai.hardware import HardwareInfo
-from tulioai.services.eval_service import EvalResumo
+from tulioai.services.eval_resposta import Afirmacao, EvalResposta
+from tulioai.services.eval_service import EvalResultadoItem, EvalResumo, TrechoContexto
 from tulioai.services.index_service import VERSAO_INGESTAO
 
-VERSAO_AVALIADOR = 3
+VERSAO_AVALIADOR = 4
 """Muda quando o cálculo de alguma métrica muda: rodadas de versões distintas não se comparam."""
 
 _CAMPOS_CONFIGURACAO = (
@@ -75,7 +76,7 @@ def _consultar_git(
             check=False,
             timeout=5,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, UnicodeDecodeError, subprocess.SubprocessError):
         return None
     return res.stdout.strip() if res.returncode == 0 else None
 
@@ -109,6 +110,7 @@ def montar_manifesto(
     com_llm: bool,
     pergunta_autonoma: bool,
     parte: str | None,
+    repeticoes: int = 1,
     runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> dict[str, Any]:
     """Reúne tudo o que pode explicar uma diferença entre duas rodadas.
@@ -124,6 +126,7 @@ def montar_manifesto(
         com_llm: Se houve geração de respostas.
         pergunta_autonoma: Se as perguntas de seguimento foram trocadas pela reescrita.
         parte: Divisão avaliada, ou ``None`` para o conjunto inteiro.
+        repeticoes: Gerações por pergunta.
         runner: Função de subprocesso, injetável em testes.
     """
     configuracao: dict[str, Any] = {
@@ -133,13 +136,17 @@ def montar_manifesto(
     configuracao["usa_reranker"] = usa_reranker
     configuracao["com_llm"] = com_llm
     configuracao["pergunta_autonoma"] = pergunta_autonoma
+    configuracao["repeticoes"] = repeticoes if com_llm else 1
     estado = _consultar_git(["status", "--porcelain", "--untracked-files=no"], runner)
+    diferenca = _consultar_git(["diff", "HEAD"], runner) if estado else None
     return {
         "versao_avaliador": VERSAO_AVALIADOR,
         "data": datetime.now(UTC).isoformat(timespec="seconds"),
         "versao": version("tulioai"),
         "commit": _consultar_git(["rev-parse", "HEAD"], runner),
         "codigo_alterado": None if estado is None else bool(estado),
+        # Distingue duas edições sobre o mesmo commit: a retomada não pode misturá-las.
+        "alteracao_sha256": (hashlib.sha256(diferenca.encode()).hexdigest() if diferenca else None),
         "dataset": {
             "nome": dataset.name,
             "sha256": hashlib.sha256(dataset.read_bytes()).hexdigest(),
@@ -159,8 +166,109 @@ def montar_manifesto(
 
 
 def criar_rodada(manifesto: dict[str, Any], resumo: EvalResumo) -> Rodada:
-    """Une manifesto e métricas em um registro serializável."""
-    return Rodada(manifesto=manifesto, resumo=asdict(resumo))
+    """Une manifesto e métricas em um registro serializável.
+
+    O mesmo trecho serve a várias perguntas: o texto fica uma vez em ``trechos``, e cada
+    pergunta guarda só as chaves, na ordem de relevância.
+    """
+    dados = asdict(resumo)
+    trechos: dict[str, dict[str, Any]] = {}
+    for item in dados["itens"]:
+        chaves = []
+        for trecho in item["contexto"]:
+            bruto = json.dumps(trecho, ensure_ascii=False, sort_keys=True).encode()
+            chave = hashlib.sha256(bruto).hexdigest()[:16]
+            trechos[chave] = trecho
+            chaves.append(chave)
+        item["contexto"] = chaves
+    dados["trechos"] = trechos
+    return Rodada(manifesto=manifesto, resumo=dados)
+
+
+class RodadaParcial:
+    """Guarda cada pergunta assim que termina, para uma falha não perder horas de medição.
+
+    O arquivo fica ao lado da saída, com sufixo ``.parcial``: a primeira linha é o manifesto
+    e cada linha seguinte é o resultado de uma pergunta.
+    """
+
+    def __init__(self, saida: Path, manifesto: dict[str, Any]) -> None:
+        """Prepara a gravação para a rodada que será salva em ``saida``."""
+        self.caminho = saida.with_name(saida.name + ".parcial")
+        self._manifesto = manifesto
+
+    def _condicoes(self, manifesto: dict[str, Any]) -> dict[str, Any]:
+        """Tudo no manifesto, menos a data, precisa ser igual para continuar."""
+        return {k: v for k, v in manifesto.items() if k != "data"}
+
+    def carregar(self) -> dict[str, EvalResultadoItem]:
+        """Lê os resultados já gravados, ou devolve vazio se não houver arquivo.
+
+        Raises:
+            ValueError: Se o arquivo for de outra versão, configuração ou conjunto.
+        """
+        if not self.caminho.is_file():
+            return {}
+        linhas = self.caminho.read_bytes().split(b"\n")
+        try:
+            # Sem quebra no fim, a última linha foi interrompida no meio da gravação.
+            brutos = [json.loads(linha) for linha in linhas[:-1]]
+            iguais = bool(brutos) and self._condicoes(brutos[0]) == self._condicoes(self._manifesto)
+            itens = [_ler_resultado(b) for b in brutos[1:]] if iguais else []
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Rodada parcial ilegível: {self.caminho}. Apague-a.") from exc
+        if not iguais:
+            raise ValueError(
+                f"Há uma rodada parcial feita em outras condições em {self.caminho}. "
+                "Apague-a ou use outro arquivo em --saida."
+            )
+        return {item.id: item for item in itens}
+
+    def iniciar(self, prontos: dict[str, EvalResultadoItem]) -> None:
+        """Regrava o arquivo só com o que está íntegro."""
+        self.caminho.parent.mkdir(parents=True, exist_ok=True)
+        registros = [self._manifesto, *(asdict(item) for item in prontos.values())]
+        temporario = self.caminho.with_name(self.caminho.name + ".tmp")
+        temporario.write_text("".join(map(_serializar_linha, registros)), encoding="utf-8")
+        temporario.replace(self.caminho)
+
+    def gravar(self, item: EvalResultadoItem) -> None:
+        """Acrescenta o resultado de uma pergunta."""
+        with self.caminho.open("a", encoding="utf-8") as arquivo:
+            arquivo.write(_serializar_linha(asdict(item)))
+
+    def concluir(self) -> None:
+        """Remove o arquivo parcial depois que a rodada completa foi gravada."""
+        self.caminho.unlink(missing_ok=True)
+
+
+def _serializar_linha(registro: dict[str, Any]) -> str:
+    return json.dumps(registro, ensure_ascii=False) + "\n"
+
+
+def _ler_resultado(bruto: dict[str, Any]) -> EvalResultadoItem:
+    """Reconstrói o resultado de uma pergunta a partir do JSON."""
+    respostas = tuple(
+        EvalResposta(
+            **{
+                **resposta,
+                "afirmacoes": tuple(
+                    Afirmacao(**{**a, "citacoes": tuple(a["citacoes"])})
+                    for a in resposta["afirmacoes"]
+                ),
+            }
+        )
+        for resposta in bruto["respostas"]
+    )
+    return EvalResultadoItem(
+        **{
+            **bruto,
+            "fontes_recuperadas": tuple(bruto["fontes_recuperadas"]),
+            "chunks": tuple(bruto["chunks"]),
+            "respostas": respostas,
+            "contexto": tuple(TrechoContexto(**t) for t in bruto["contexto"]),
+        }
+    )
 
 
 def serializar_rodada(rodada: Rodada) -> str:

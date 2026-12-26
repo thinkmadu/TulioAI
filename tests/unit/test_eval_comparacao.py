@@ -25,7 +25,7 @@ from tulioai.services.eval_relatorio import (
     desenhar_risco_cobertura,
     montar_relatorio,
 )
-from tulioai.services.eval_rodada import Rodada, serializar_rodada
+from tulioai.services.eval_rodada import VERSAO_AVALIADOR, Rodada, serializar_rodada
 
 
 def _item(numero: int, *, certo: bool, answerable: bool = True) -> dict[str, Any]:
@@ -55,7 +55,7 @@ def _rodada(acertos: list[bool], negativas: list[bool] | None = None, **config: 
     ]
     return Rodada(
         manifesto={
-            "versao_avaliador": 3,
+            "versao_avaliador": VERSAO_AVALIADOR,
             "data": "2026-12-25T00:00:00+00:00",
             "versao": "0.2.0",
             "commit": "a" * 40,

@@ -3,14 +3,14 @@
 import html
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from tulioai.core.entities import Documento, Fonte
 
 _RE_CITACAO = re.compile(
-    r"(?<!\[)\[([^\[\]\n>]+?\.md(?:\s*>\s*[^\s\[\]\n][^\[\]\n]*)?)\](?!\()",
+    r"(?<!\[)\[([^\[\]\n>]+?\.md(?:\s*>\s*[^\s\[\]\n][^\[\]\n]*| \(não verificada\))?)\](?!\()",
     re.IGNORECASE,
 )
 _SUFIXO_NAO_VERIFICADA = " (não verificada)"
@@ -193,3 +193,8 @@ def validar_citacoes(
 def remover_citacoes(texto: str) -> str:
     """Tira as citações, para que o título de uma seção não conte como resposta."""
     return _RE_CITACAO.sub(" ", texto)
+
+
+def substituir_citacoes(texto: str, funcao: Callable[[str], str]) -> str:
+    """Troca cada citação pelo que ``funcao`` devolver para o conteúdo entre colchetes."""
+    return _RE_CITACAO.sub(lambda m: funcao(m.group(1).strip()), texto)

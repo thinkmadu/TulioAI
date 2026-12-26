@@ -27,7 +27,7 @@ _LARGURA_CARACTERE = 6.6
 
 _ROTULOS_DESFECHO = {
     "correta": "Correta",
-    "incompleta": "Incompleta",
+    "incompleta": "Faltou fato",
     "evidencia_completa": "Achou tudo",
     "evidencia_incompleta": "Faltou evidência",
     "abstencao_indevida": "Absteve-se sem motivo",
