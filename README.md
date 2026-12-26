@@ -67,7 +67,7 @@ Num teste com 26 notas de uma disciplina, em CPU, a primeira indexação levou 1
 A resposta sai em fluxo e termina com as fontes numeradas (caminho da nota e seção).
 
 > [!NOTE]
-> O limiar padrão de abstenção (`MIN_RELEVANCE_SCORE=0.70`) foi calibrado com `embeddinggemma-2` sobre o baseline inicial (`N=12` e `N=40`, veja [`docs/baseline-hardware.md`](docs/baseline-hardware.md)); em 160 perguntas sobre 24 notas, 0,64 recusou bem menos perguntas que tinham resposta ([resultados](docs/avaliacao.md)). Vale reajustar no `.env` em cofres maiores ou com outro modelo de embeddings.
+> O limiar padrão de abstenção (`MIN_RELEVANCE_SCORE=0.64`) foi escolhido com `embeddinggemma-2` em 160 perguntas sobre 24 notas ([resultados](docs/avaliacao.md)). Ele deixa passar mais perguntas sem resposta nas notas do que o valor anterior, 0,70, e conta com a recusa do próprio modelo. Vale reajustar no `.env` em cofres maiores ou com outro modelo de embeddings.
 
 ## 🔧 Configuração
 

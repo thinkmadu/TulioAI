@@ -27,7 +27,7 @@ Centralizar o carregamento e validação de variáveis de ambiente em `tulioai.c
 | `CHUNK_OVERLAP` | `int` | `200` | `>= 0` e `< CHUNK_SIZE` |
 | `TOP_K_RETRIEVAL` | `int` | `30` | `>= 1` |
 | `TOP_K_RERANK` | `int` | `5` | `>= 1` e `<= TOP_K_RETRIEVAL` |
-| `MIN_RELEVANCE_SCORE` | `float` | `0.70` | `[0.0, 1.0]` |
+| `MIN_RELEVANCE_SCORE` | `float` | `0.64` | `[0.0, 1.0]` |
 | `CONTEXT_WINDOW` | `int` | `4096` | `>= 512` |
 | `MAX_HISTORY_TOKENS` | `int` | `1000` | `> 0` |
 | `MAX_HISTORY_TURNS` | `int` | `5` | `>= 0` |

@@ -5,7 +5,7 @@ Primeira medição completa do TulioAI, feita em 26/12/2026 com o avaliador da [
 ## Em resumo
 
 - **A busca encontra o que precisa em 89% das perguntas**, e com a evidência em mãos o modelo quase nunca erra os fatos.
-- **O maior defeito é recusar demais.** Com o limiar padrão (`MIN_RELEVANCE_SCORE=0.70`), o sistema se cala em 25% das perguntas que as notas respondem.
+- **O maior defeito é recusar demais.** Com o limiar usado na medição (`MIN_RELEVANCE_SCORE=0.70`), o sistema se calava em 25% das perguntas que as notas respondem.
 - **Baixar o limiar para 0,64 sobe as respostas com todos os fatos de 73,3% para 93,3%.** Nas perguntas liberadas, o próprio modelo recusou 6 das 7 que as notas não respondem.
 - **O reranker melhora a busca, mas custa cerca de 31 segundos por pergunta** no notebook de referência.
 - **As citações são o segundo defeito:** 58% das respostas saem sem nenhuma citação válida. Com o `gemma4:e2b`, foram cerca de 11%.
@@ -61,12 +61,12 @@ Antes de chamar o modelo, o sistema compara a nota do melhor trecho com o limiar
 
 | Limiar | Respostas com todos os fatos | Abstenção indevida | Resposta indevida |
 | --- | --- | --- | --- |
-| 0,70 (padrão) | 73,3% | 25,0% | 35,0% |
+| 0,70 (padrão na medição) | 73,3% | 25,0% | 35,0% |
 | 0,68 | 85,0% | 13,3% | 37,5% |
 | 0,66 | 90,0% | 7,5% | 37,5% |
 | 0,64 | 93,3% | 4,2% | 37,5% |
 
-O valor 0,64 foi o melhor na metade de `desenvolvimento`, e a metade de `teste` confirmou: de 70,0% para 90,0%. Valores abaixo dele não foram medidos com resposta gerada. **O padrão continua 0,70**; esta página só registra a medição.
+O valor 0,64 foi o melhor na metade de `desenvolvimento`, e a metade de `teste` confirmou: de 70,0% para 90,0%. Valores abaixo dele não foram medidos com resposta gerada. **O padrão passou para 0,64 depois desta medição.** O custo: nas notas pessoais usadas como segundo conjunto, 0,70 barra 7 das 8 perguntas sem resposta e 0,64 barra 3. As outras chegam ao modelo, que precisa recusar por conta própria. Quem já definiu `MIN_RELEVANCE_SCORE` no `.env` continua com o valor escolhido.
 
 Só as 35 perguntas com nota entre 0,64 e 0,70 foram respondidas de novo. As outras 125 repetem a linha de base, porque o limiar não muda nada para elas.
 
