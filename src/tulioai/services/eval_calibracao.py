@@ -23,7 +23,7 @@ MIN_REPETICOES = 20
 MIN_YOUDEN = 0.60
 """Sensibilidade + especificidade − 1 mínimo. É um corte de projeto, não da literatura."""
 
-_FAIXAS = ((0.0, 0.5), (0.5, 0.95), (0.95, math.inf))
+_N_FAIXAS = 3
 _FRACAO_POR_FAIXA = (0.35, 0.30, 0.35)
 _REAMOSTRAS = 5_000
 _SEMENTE = 20261225
@@ -39,7 +39,7 @@ class ItemAmostra:
         afirmacao: Texto a conferir.
         trechos: Trechos enviados ao modelo, com ``fonte``, ``secao`` e ``conteudo``.
         nota: Nota do juiz; nunca é mostrada a quem rotula.
-        faixa: Faixa de nota de onde a afirmação saiu.
+        faixa: 0 até 0,5; 1 até o corte do juiz; 2 a partir dele.
         origem: Pergunta de origem no conjunto.
     """
 
@@ -120,13 +120,14 @@ class Calibracao:
         }
 
 
-def _faixa(nota: float) -> int:
-    return next(i for i, (inicio, fim) in enumerate(_FAIXAS) if inicio <= nota < fim)
+def _faixa(nota: float, corte: float) -> int:
+    """Só a última faixa passa no corte: a calibração conta com isso."""
+    return 2 if nota >= corte else int(nota >= 0.5)
 
 
 def _repartir(total: int, disponiveis: Sequence[int]) -> list[int]:
     """Divide a amostra entre as faixas e passa adiante o que uma faixa não consegue preencher."""
-    cotas = [min(d, round(total * f)) for d, f in zip(disponiveis, _FRACAO_POR_FAIXA, strict=True)]
+    cotas = [min(d, int(total * f)) for d, f in zip(disponiveis, _FRACAO_POR_FAIXA, strict=True)]
     while sum(cotas) < min(total, sum(disponiveis)):
         # A folga vai primeiro para as notas baixas, onde estão as não sustentadas.
         livre = next(i for i, d in enumerate(disponiveis) if cotas[i] < d)
@@ -149,7 +150,7 @@ def sortear_amostra(rodada: Rodada, perguntas: dict[str, str], total: int = 120)
     if not juiz.get("completo"):
         raise ValueError("A rodada ainda não foi julgada. Rode tulioai eval julgar antes.")
     trechos = rodada.resumo["trechos"]
-    grupos: list[list[dict[str, Any]]] = [[] for _ in _FAIXAS]
+    grupos: list[list[dict[str, Any]]] = [[] for _ in range(_N_FAIXAS)]
     vistas: set[tuple[str, str]] = set()
     for item in rodada.resumo["itens"]:
         for afirmacao in (a for r in item["respostas"] for a in r["afirmacoes"]):
@@ -157,7 +158,7 @@ def sortear_amostra(rodada: Rodada, perguntas: dict[str, str], total: int = 120)
             if chave in vistas:
                 continue
             vistas.add(chave)
-            faixa = _faixa(afirmacao["sustentacao"])
+            faixa = _faixa(afirmacao["sustentacao"], juiz["corte"])
             grupos[faixa].append(
                 {
                     "pergunta": perguntas[item["id"]],
@@ -301,44 +302,44 @@ def calibrar(amostra: Amostra, rotulos: Sequence[RegistroRotulo]) -> Calibracao:
         ValueError: Se faltar rótulo de um dos dois tipos.
     """
     por_id = {i.id: i for i in amostra.itens}
-    corte = amostra.juiz["corte"]
     validos = [
         r for r in rotulos if not r.repeticao and r.rotulo != "nao_se_aplica" and r.id in por_id
     ]
-    contagem = np.zeros((len(_FAIXAS), 2, 2))
+    contagem = np.zeros((_N_FAIXAS, 2, 2))
     for r in validos:
         item = por_id[r.id]
-        contagem[item.faixa, int(r.rotulo == "sustentada"), int(item.nota >= corte)] += 1
+        contagem[item.faixa, int(r.rotulo == "sustentada"), int(item.faixa == 2)] += 1
     nao, sim = contagem.sum(axis=(0, 2))
     if not nao or not sim:
         raise ValueError(
             "Faltam rótulos: é preciso ao menos uma afirmação sustentada e uma não sustentada."
         )
-    por_faixa = contagem.sum(axis=(1, 2))
     # As que não se aplicam contam aqui: elas também existem na rodada inteira.
     vistas = Counter(por_id[r.id].faixa for r in rotulos if not r.repeticao and r.id in por_id)
     pesos = np.array([p / vistas[f] if vistas[f] else 0.0 for f, p in enumerate(amostra.populacao)])
     sens, espec = (float(x) for x in _taxas(contagem, pesos))
 
-    # Reamostra dentro de cada faixa, com meio caso fictício por rótulo: sem isso, uma taxa
-    # de 100% em poucos rótulos teria incerteza zero.
+    # Reamostra dentro de cada faixa, com as que não se aplicam, porque a proporção delas
+    # também é incerta. O meio caso fictício por rótulo evita incerteza zero em taxas de 100%.
     rng = np.random.default_rng(_SEMENTE)
     sorteios = np.zeros((_REAMOSTRAS, *contagem.shape))
-    for f, n in enumerate(por_faixa.astype(int)):
-        if n:
-            lado = int(_FAIXAS[f][0] >= corte)
-            suave = np.zeros((2, 2))
-            suave[:, lado] = contagem[f][:, lado] + 0.5
-            sorteios[:, f] = rng.multinomial(
-                n, (suave / suave.sum()).ravel(), size=_REAMOSTRAS
-            ).reshape(-1, 2, 2)
+    for f, n in vistas.items():
+        lado = int(f == 2)
+        rotuladas = contagem[f][:, lado]
+        suave = np.array([*(rotuladas + 0.5), n - rotuladas.sum()])
+        sorteios[:, f, :, lado] = rng.multinomial(n, suave / suave.sum(), size=_REAMOSTRAS)[:, :2]
     s, e = _taxas(sorteios, pesos)
     completos = np.isfinite(s) & np.isfinite(e)
     s, e = s[completos], e[completos]
     inferior, superior = np.quantile(s + e - 1, [0.025, 0.975])
 
-    primeiros = {r.id: r.rotulo for r in validos}
-    pares = [(primeiros[r.id], r.rotulo) for r in rotulos if r.repeticao and r.id in primeiros]
+    primeiros = {r.id: r for r in validos}
+    pares = [
+        (antes.rotulo, r.rotulo)
+        for r in rotulos
+        if r.repeticao and (antes := primeiros.get(r.id)) is not None and r.data > antes.data
+    ]
+    sem_rotulo = [f for f, p in enumerate(amostra.populacao) if p and not vistas[f]]
     youden = sens + espec - 1
     exigencias = (
         (len(validos) >= MIN_ROTULOS, f"{len(validos)} de {MIN_ROTULOS} afirmações rotuladas"),
@@ -350,6 +351,7 @@ def calibrar(amostra: Amostra, rotulos: Sequence[RegistroRotulo]) -> Calibracao:
             len(pares) >= MIN_REPETICOES,
             f"{len(pares)} de {MIN_REPETICOES} repetições em outro dia",
         ),
+        (not sem_rotulo, "há uma faixa de notas sem nenhum rótulo"),
         (youden >= MIN_YOUDEN, "o juiz erra mais do que a regra permite"),
     )
     pendencias = tuple(texto for ok, texto in exigencias if not ok)

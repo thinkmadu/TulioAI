@@ -2,7 +2,7 @@
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import numpy as np
@@ -65,6 +65,7 @@ class DiferencaMetrica:
         veredito: Conclusão, ou ``None`` nas métricas de diagnóstico.
         perguntas_necessarias: Estimativa de perguntas para enxergar a margem com
             80% de poder, informada quando o resultado é inconclusivo por falta delas.
+        exige_sustentacao: Se ``resposta_correta`` também cobrou apoio nas notas.
     """
 
     nome: str
@@ -78,6 +79,7 @@ class DiferencaMetrica:
     p_valor: float
     veredito: Veredito | None = None
     perguntas_necessarias: int | None = None
+    exige_sustentacao: bool = False
 
 
 @dataclass(frozen=True)
@@ -344,8 +346,12 @@ def comparar_rodadas(a: Rodada, b: Rodada) -> Comparacao:
     omitidas = set() if mesma_etapa else {"abstencao_indevida", "resposta_indevida"}
     if not _mesmo_juiz(a, b):
         omitidas |= {"afirmacoes_sustentadas", "precisao_citacao"}
+    exige = _regra_sustentacao(a) is not None
     metricas = [
-        comparar_valores(nome, estratos)
+        replace(
+            comparar_valores(nome, estratos),
+            exige_sustentacao=exige and nome == "resposta_correta",
+        )
         for nome in (*METRICAS_PRINCIPAIS, *METRICAS_DIAGNOSTICO)
         if nome not in omitidas and (estratos := _estratos(nome, pares, so_limiar=not mesma_etapa))
     ]

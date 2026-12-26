@@ -25,6 +25,7 @@ from tulioai.services.eval_calibracao import (
     carregar_amostra,
     carregar_calibracao,
     carregar_rotulos,
+    corrigir_taxa,
     gravar_amostra,
     gravar_rotulo,
     listar_pendentes,
@@ -34,7 +35,7 @@ from tulioai.services.eval_calibracao import (
 )
 from tulioai.services.eval_juiz import julgar_rodada
 from tulioai.services.eval_rodada import Rodada, carregar_rodada, serializar_rodada
-from tulioai.services.eval_service import carregar_golden
+from tulioai.services.eval_service import ROTULO_SUSTENTADA, ROTULOS, carregar_golden
 
 _TECLAS: dict[str, Rotulo] = {"s": "sustentada", "n": "nao_sustentada", "x": "nao_se_aplica"}
 _AJUDA_ROTULOS = """[bold]Os trechos sustentam a afirmação?[/bold]
@@ -87,14 +88,24 @@ def julgar(
         _sair_com_erro(exc)
 
     metricas = julgada.resumo["metricas"]
+    registro = julgada.manifesto["juiz"]
+    aprovado = registro["aprovado"]
     for nome, rotulo in (
         ("afirmacoes_sustentadas", "Afirmações sustentadas (nota do juiz, sem correção)"),
         ("precisao_citacao", "Citações que sustentam a afirmação"),
-        ("resposta_correta", "Resposta correta"),
+        ("resposta_correta", ROTULO_SUSTENTADA if aprovado else ROTULOS["resposta_correta"]),
     ):
         if (valor := metricas.get(nome)) is not None:
             typer.echo(f"{rotulo}: {valor:.3f}")
-    if not julgada.manifesto["juiz"]["aprovado"]:
+    if aprovado:
+        taxa = corrigir_taxa(julgada.resumo["itens"], registro["corte"], registro["calibracao"])
+        if taxa is not None:
+            valor, inferior, superior = taxa
+            typer.echo(
+                f"Afirmações sustentadas, corrigidas pelos erros do juiz: {valor:.3f} "
+                f"(de {inferior:.3f} a {superior:.3f})"
+            )
+    else:
         typer.echo(
             "Sem calibração aprovada, isto é só indício e não muda a resposta correta. "
             "Próximo passo: tulioai eval amostrar."

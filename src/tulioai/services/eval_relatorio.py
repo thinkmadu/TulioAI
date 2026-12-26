@@ -18,7 +18,7 @@ from tulioai.services.eval_comparacao import (
     intervalo_wilson,
 )
 from tulioai.services.eval_rodada import Rodada
-from tulioai.services.eval_service import ROTULOS
+from tulioai.services.eval_service import ROTULO_SUSTENTADA, ROTULOS
 
 _AZUL, _LARANJA, _AQUA, _AMARELO = "#257de0", "#f47230", "#00b894", "#f2a600"
 _FUNDO, _TINTA, _TINTA_FRACA, _GRADE = "#ffffff", "#191919", "#666666", "#e2e2e2"
@@ -71,8 +71,10 @@ def _pontos(valor: float, *, sinal: bool = True) -> str:
     return _numero(valor * 100, sinal=sinal)
 
 
-def _rotulo(nome: str) -> str:
-    return ROTULOS.get(nome, nome)
+def _rotulo(metrica: DiferencaMetrica) -> str:
+    if metrica.exige_sustentacao:
+        return ROTULO_SUSTENTADA
+    return ROTULOS.get(metrica.nome, metrica.nome)
 
 
 def _faixa(metrica: DiferencaMetrica) -> str:
@@ -86,7 +88,7 @@ def _principais(comparacao: Comparacao) -> list[DiferencaMetrica]:
 def descrever_veredito(metrica: DiferencaMetrica) -> str:
     """Escreve em uma frase o veredito, a diferença, o intervalo e o tamanho da amostra."""
     frase = (
-        f"{_rotulo(metrica.nome)}: {metrica.veredito} "
+        f"{_rotulo(metrica)}: {metrica.veredito} "
         f"({_porcento(metrica.valor_a)} para {_porcento(metrica.valor_b)}, diferença de "
         f"{_pontos(metrica.diferenca)} pontos, intervalo de {_faixa(metrica)}, "
         f"{metrica.n} perguntas)"
@@ -260,7 +262,7 @@ def desenhar_diferencas(metricas: Sequence[DiferencaMetrica]) -> str:
         marca += passo
     for i, m in enumerate(metricas):
         y = topo + 22 + 44 * i
-        corpo.append(_texto(16, y + 4, _rotulo(m.nome)))
+        corpo.append(_texto(16, y + 4, _rotulo(m)))
         corpo.append(
             _linha(
                 px(m.inferior * 100),
@@ -381,11 +383,11 @@ def desenhar_risco_cobertura(a: Rodada, b: Rodada) -> str | None:
     )
 
 
-def desenhar_qualidade_tempo(a: Rodada, b: Rodada, metrica: str) -> str | None:
+def desenhar_qualidade_tempo(a: Rodada, b: Rodada, metrica: DiferencaMetrica) -> str | None:
     """Qualidade contra tempo mediano por pergunta, um ponto por rodada."""
     casos = []
     for nome, rodada, cor in (("A", a, _AZUL), ("B", b, _LARANJA)):
-        valor = rodada.resumo["metricas"].get(metrica)
+        valor = rodada.resumo["metricas"].get(metrica.nome)
         tempo = rodada.resumo["tempos"].get("total", {}).get("p50")
         if valor is None or tempo is None:
             return None
@@ -596,7 +598,7 @@ def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[st
         ["Métrica", "A", "B", "Diferença", "Intervalo", "p", "n", "Veredito"],
         [
             [
-                _rotulo(m.nome),
+                _rotulo(m),
                 _porcento(m.valor_a),
                 _porcento(m.valor_b),
                 _pontos(m.diferenca),
@@ -633,9 +635,7 @@ def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[st
 
     linhas += ["## Qualidade contra tempo", ""]
     if principais:
-        qualidade = next(
-            (m.nome for m in principais if m.nome == "resposta_correta"), principais[0].nome
-        )
+        qualidade = next((m for m in principais if m.nome == "resposta_correta"), principais[0])
         linhas += imagem(
             "tempo", "Qualidade contra tempo", desenhar_qualidade_tempo(a, b, qualidade)
         )

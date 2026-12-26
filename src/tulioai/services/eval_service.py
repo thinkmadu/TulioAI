@@ -740,7 +740,7 @@ def avaliar_conjunto(
 
 ROTULOS = {
     "evidencia_completa": "Evidência completa",
-    "resposta_correta": "Resposta correta",
+    "resposta_correta": "Resposta com todos os fatos",
     "decisao_certa": "Decisão certa",
     "evidencia_recall": "Recall de evidência",
     "evidencia_mrr": "MRR de evidência",
@@ -760,6 +760,8 @@ ROTULOS = {
     "resposta_indevida": "Resposta indevida",
     "auroc_abstencao": "AUROC da abstenção",
 }
+ROTULO_SUSTENTADA = "Resposta correta e sustentada"
+"""Nome de ``resposta_correta`` quando um juiz aprovado também cobra apoio nas notas."""
 
 
 def _linha_metricas(metricas: dict[str, float | None]) -> str:

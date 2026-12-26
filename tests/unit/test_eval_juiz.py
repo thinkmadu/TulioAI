@@ -193,6 +193,13 @@ def test_juiz_aprovado_exige_sustentacao_e_volta_atras() -> None:
     assert outro.chamadas == 4
     with pytest.raises(ValueError, match="outro juiz"):
         julgar_rodada(julgada, outro, calibracao=_calibracao())
+
+    # Interromper a troca de juiz não deixa para trás a exigência do anterior.
+    parciais: list[Rodada] = []
+    julgar_rodada(julgada, outro, ao_julgar=lambda parcial, *_: parciais.append(parcial))
+    primeira = parciais[0].resumo
+    assert [i["desfecho"] for i in primeira["itens"]] == ["correta", "correta", "incompleta"]
+    assert "afirmacoes_sustentadas" not in primeira["itens"][1]["metricas"]
     vazia = replace(itens[0], respostas=())
     with pytest.raises(ValueError, match="não tem respostas"):
         julgar_rodada(_rodada(vazia), juiz)
@@ -230,10 +237,12 @@ def test_comparacao_recusa_regras_de_sustentacao_diferentes() -> None:
     texto, _ = montar_relatorio(comparar_rodadas(exigente, exigente), "r")
     assert "nenhuma afirmação sem apoio" in texto
     assert "já corrigidas pelos erros do juiz" in texto
+    assert "Resposta correta e sustentada" in texto
 
     so_indicio = julgar_rodada(rodada, _Juiz())
     texto, _ = montar_relatorio(comparar_rodadas(so_indicio, so_indicio), "r")
     assert "não entra em nenhum veredito" in texto
+    assert "Resposta com todos os fatos" in texto
     comparacao = comparar_rodadas(so_indicio, julgar_rodada(rodada, _Juiz("outro")))
     assert "afirmacoes_sustentadas" not in {m.nome for m in comparacao.metricas}
     texto, _ = montar_relatorio(comparar_rodadas(rodada, so_indicio), "r")
@@ -278,6 +287,35 @@ def test_pesos_desfazem_o_vies_da_amostra() -> None:
     assert cobertura >= 0.88
 
 
+def test_incerteza_inclui_as_que_nao_se_aplicam() -> None:
+    """O erro padrão informado acompanha a variação real entre amostras."""
+    sorteio = random.Random(7)  # noqa: S311
+    resultados = []
+    for semente in range(60):
+        amostra, rotulos = _amostrar_populacao(_populacao(600, semente))
+        trocados = [
+            replace(r, rotulo="nao_se_aplica") if sorteio.random() < 0.4 else r for r in rotulos
+        ]
+        resultados.append(calibrar(amostra, trocados))
+    real = np.std([r.sensibilidade for r in resultados])
+    informado = np.mean([r.erro_sensibilidade for r in resultados])
+    assert informado == pytest.approx(real, rel=0.25)
+
+
+def test_faixas_acompanham_o_corte() -> None:
+    """Com outro corte, só a última faixa passa, e a estimativa fica dentro do intervalo."""
+    casos = [(n / 400, n > 200) for n in range(400)]
+    rodada = _rodada(
+        _item("p1", *(Afirmacao(f"Frase {i}", (), n) for i, (n, _) in enumerate(casos)))
+    )
+    juiz = {**descrever_juiz(_Juiz()), "corte": 0.8, "completo": True}
+    amostra = sortear_amostra(Rodada(rodada.manifesto | {"juiz": juiz}, rodada.resumo), {"p1": "?"})
+    assert amostra.populacao == (200, 120, 80)
+    rotulos = [RegistroRotulo(i.id, _rotulo(i.nota > 0.6), "2026-12-24") for i in amostra.itens]
+    c = calibrar(amostra, rotulos)
+    assert c.youden_inferior <= c.youden <= c.youden_superior
+
+
 def test_amostra_e_cega_e_nao_sobrescreve(tmp_path: Path) -> None:
     amostra, _ = _amostrar_populacao(_populacao(400, 1))
     assert len(amostra.itens) == 120
@@ -305,7 +343,7 @@ def test_regra_de_aprovacao_exige_tudo() -> None:
 
     pendentes = listar_pendentes(amostra, rotulos, repetir=True, hoje=HOJE)
     assert len(pendentes) == 20
-    primeiros = {r.id: r.rotulo for r in rotulos}
+    primeiros: dict[str, Rotulo] = {r.id: r.rotulo for r in rotulos}
     repeticoes = [
         RegistroRotulo(i.id, primeiros[i.id], HOJE.isoformat(), repeticao=True) for i in pendentes
     ]
@@ -313,6 +351,13 @@ def test_regra_de_aprovacao_exige_tudo() -> None:
     assert aprovada.aprovado
     assert aprovada.kappa == 1.0
     assert listar_pendentes(amostra, [*rotulos, *repeticoes], repetir=True, hoje=HOJE) == []
+
+    no_mesmo_dia = [replace(r, data=rotulos[0].data) for r in repeticoes]
+    assert calibrar(amostra, [*rotulos, *no_mesmo_dia]).n_repeticoes == 0
+    com_faixa_vazia = replace(amostra, populacao=(200, 50, 200))
+    assert (
+        "há uma faixa de notas sem nenhum rótulo" in calibrar(com_faixa_vazia, rotulos).pendencias
+    )
 
     poucos = calibrar(amostra, rotulos[:50])
     assert "50 de 100 afirmações rotuladas" in poucos.pendencias

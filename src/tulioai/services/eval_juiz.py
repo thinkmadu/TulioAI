@@ -19,6 +19,8 @@ from tulioai.services.eval_service import (
 CORTE_SUSTENTACAO = 0.95
 """Nota mínima para contar como sustentada. Fixada em 28 pares antes da calibração."""
 
+_METRICAS_DO_JUIZ = ("afirmacoes_sustentadas", "precisao_citacao")
+
 
 class JuizProtocol(Protocol):
     """Contrato mínimo de um juiz de sustentação."""
@@ -75,17 +77,15 @@ def _julgar_item(item: EvalResultadoItem, juiz: JuizProtocol) -> EvalResultadoIt
 
 
 def _sem_notas(item: EvalResultadoItem) -> EvalResultadoItem:
-    """Descarta notas dadas por outro juiz."""
-    respostas = tuple(
-        replace(
-            r,
-            afirmacoes=tuple(
-                replace(a, sustentacao=None, sustentacao_citada=None) for a in r.afirmacoes
-            ),
-        )
-        for r in item.respostas
-    )
-    return replace(item, respostas=respostas)
+    """Descarta as notas de outro juiz e tudo o que elas mudaram nas métricas."""
+    respostas = []
+    for r in item.respostas:
+        medidas = _medir_sustentacao(r, CORTE_SUSTENTACAO, aprovado=False).metricas
+        limpas = tuple(replace(a, sustentacao=None, sustentacao_citada=None) for a in r.afirmacoes)
+        restantes = {k: v for k, v in medidas.items() if k not in _METRICAS_DO_JUIZ}
+        respostas.append(replace(r, metricas=restantes, afirmacoes=limpas))
+    metricas = {k: v for k, v in item.metricas.items() if k not in _METRICAS_DO_JUIZ}
+    return consolidar_respostas(replace(item, metricas=metricas, respostas=tuple(respostas)))
 
 
 def _medir_sustentacao(resposta: EvalResposta, corte: float, *, aprovado: bool) -> EvalResposta:
