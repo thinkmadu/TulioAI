@@ -23,6 +23,8 @@ METRICAS_DIAGNOSTICO = (
     "sem_citacao",
     "citacoes_invalidas",
     "afirmacoes_citadas",
+    "afirmacoes_sustentadas",
+    "precisao_citacao",
     "ganho_reescrita",
     "recusa_do_modelo",
     "abstencao_indevida",
@@ -101,6 +103,19 @@ class Comparacao:
     melhoraram: tuple[MudancaItem, ...]
 
 
+def _regra_sustentacao(rodada: Rodada) -> dict[str, Any] | None:
+    """Juiz que pesa em ``resposta_correta``, ou ``None`` se ele não foi aprovado."""
+    juiz = rodada.manifesto.get("juiz") or {}
+    return juiz if juiz.get("aprovado") else None
+
+
+def _mesmo_juiz(a: Rodada, b: Rodada) -> bool:
+    """Notas de juízes ou cortes diferentes não se comparam."""
+    campos = ("modelo", "revisao", "arquivo", "corte", "premissa")
+    ja, jb = a.manifesto.get("juiz") or {}, b.manifesto.get("juiz") or {}
+    return all(ja.get(c) == jb.get(c) for c in campos)
+
+
 def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
     """Recusa rodadas de outro avaliador ou com perguntas ou corpus diferentes."""
     ma, mb = a.manifesto, b.manifesto
@@ -121,6 +136,11 @@ def _conferir_compatibilidade(a: Rodada, b: Rodada) -> None:
             motivos.append(motivo)
     if not motivos and {i["id"] for i in a.resumo["itens"]} != {i["id"] for i in b.resumo["itens"]}:
         motivos.append("perguntas avaliadas")
+    if _regra_sustentacao(a) != _regra_sustentacao(b):
+        raise RodadasIncompativeisError(
+            "Só uma das rodadas exige sustentação em resposta_correta, ou as calibrações são "
+            "diferentes. Rode tulioai eval julgar nas duas com a mesma --calibracao."
+        )
     if motivos:
         raise RodadasIncompativeisError(
             f"As rodadas não são comparáveis: diferem em {', '.join(motivos)}. "
@@ -321,12 +341,13 @@ def comparar_rodadas(a: Rodada, b: Rodada) -> Comparacao:
     mesma_etapa = a.manifesto["configuracao"].get("com_llm") == b.manifesto["configuracao"].get(
         "com_llm"
     )
-    decisao_do_modelo = {"abstencao_indevida", "resposta_indevida"}
+    omitidas = set() if mesma_etapa else {"abstencao_indevida", "resposta_indevida"}
+    if not _mesmo_juiz(a, b):
+        omitidas |= {"afirmacoes_sustentadas", "precisao_citacao"}
     metricas = [
         comparar_valores(nome, estratos)
         for nome in (*METRICAS_PRINCIPAIS, *METRICAS_DIAGNOSTICO)
-        if (mesma_etapa or nome not in decisao_do_modelo)
-        and (estratos := _estratos(nome, pares, so_limiar=not mesma_etapa))
+        if nome not in omitidas and (estratos := _estratos(nome, pares, so_limiar=not mesma_etapa))
     ]
 
     pioraram: list[MudancaItem] = []

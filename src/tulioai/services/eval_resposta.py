@@ -147,6 +147,19 @@ def medir_citacoes(
     }
 
 
+def dividir_frases(texto: str) -> list[str]:
+    """Divide um trecho de nota em frases, linhas de tabela e linhas de código."""
+    frases = []
+    for linha in texto.splitlines():
+        if _RE_TITULO_OU_LINHA.match(linha) or _RE_CERCA.match(linha):
+            continue
+        for frase in _RE_FIM_FRASE.split(_RE_MARCADOR.sub("", linha, count=1)):
+            limpa = " ".join(frase.replace("**", "").replace("`", "").split())
+            if len(re.findall(r"\w+", limpa)) >= _MIN_PALAVRAS:
+                frases.append(limpa)
+    return frases
+
+
 def _tirar_citacao_por_numero(frase: str) -> str:
     """Remove ``[nota 1]`` da frase, mas preserva o que está entre crases."""
     partes = re.split(r"(`[^`\n]*`)", frase)

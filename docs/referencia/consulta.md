@@ -9,3 +9,5 @@ Responde perguntas com busca densa e lexical fundidas por RRF, gera a resposta p
 ::: tulioai.adapters.ollama
 
 ::: tulioai.cli
+
+::: tulioai.cli_juiz

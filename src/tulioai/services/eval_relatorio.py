@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from tulioai.services.eval_calibracao import corrigir_taxa
 from tulioai.services.eval_comparacao import (
     CONFIANCA,
     DESFECHOS_CERTOS,
@@ -28,6 +29,7 @@ _LARGURA_CARACTERE = 6.6
 _ROTULOS_DESFECHO = {
     "correta": "Correta",
     "incompleta": "Faltou fato",
+    "sem_sustentacao": "Afirmou sem apoio",
     "evidencia_completa": "Achou tudo",
     "evidencia_incompleta": "Faltou evidência",
     "abstencao_indevida": "Absteve-se sem motivo",
@@ -39,6 +41,7 @@ _CORES_DESFECHO = {
     "correta": _AZUL,
     "evidencia_completa": _AZUL,
     "incompleta": _LARANJA,
+    "sem_sustentacao": _AMARELO,
     "evidencia_incompleta": _LARANJA,
     "abstencao_indevida": _AQUA,
     "sem_gabarito": _AMARELO,
@@ -524,6 +527,30 @@ def _secao_manifesto(comparacao: Comparacao) -> list[str]:
     ]
 
 
+def _descrever_sustentacao(a: Rodada, b: Rodada) -> list[str]:
+    """Diz se a sustentação foi medida, se pesa no veredito e qual é a taxa corrigida."""
+    juizes = [r.manifesto.get("juiz") or {} for r in (a, b)]
+    if not all(j.get("completo") for j in juizes):
+        return ["A sustentação das afirmações nas notas não foi medida nas duas rodadas."]
+    if not all(j.get("aprovado") for j in juizes):
+        return [
+            "A sustentação foi estimada por um juiz sem calibração aprovada: é indício para "
+            "leitura humana e não entra em nenhum veredito."
+        ]
+    frases = ["`resposta_correta` exige todos os fatos e nenhuma afirmação sem apoio nas notas."]
+    for nome, rodada, juiz in zip("AB", (a, b), juizes, strict=True):
+        calibracao = juiz["calibracao"]
+        if taxa := corrigir_taxa(rodada.resumo["itens"], juiz["corte"], calibracao):
+            valor, inferior, superior = taxa
+            frases.append(
+                f"Afirmações sustentadas em {nome}, já corrigidas pelos erros do juiz: "
+                f"{_porcento(valor)} (de {_porcento(inferior)} a {_porcento(superior)}). O juiz "
+                f"reconhece {_porcento(calibracao['sensibilidade'])} das sustentadas e barra "
+                f"{_porcento(calibracao['especificidade'])} das não sustentadas."
+            )
+    return frases
+
+
 def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[str, str]]:
     """Monta o relatório em Markdown e os gráficos que ele referencia.
 
@@ -620,7 +647,7 @@ def montar_relatorio(comparacao: Comparacao, prefixo: str) -> tuple[str, dict[st
         "- As conclusões valem para este conjunto de perguntas e estas notas, não para "
         "qualquer base.",
         "- `inconclusivo` não quer dizer igual: quer dizer que a amostra não permite saber.",
-        "- A sustentação das afirmações nas notas ainda não é medida.",
+        *(f"- {frase}" for frase in _descrever_sustentacao(a, b)),
         "",
     ]
     linhas += _secao_manifesto(comparacao)

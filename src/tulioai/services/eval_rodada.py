@@ -185,6 +185,15 @@ def criar_rodada(manifesto: dict[str, Any], resumo: EvalResumo) -> Rodada:
     return Rodada(manifesto=manifesto, resumo=dados)
 
 
+def restaurar_itens(rodada: Rodada) -> list[EvalResultadoItem]:
+    """Desfaz ``criar_rodada``: devolve cada pergunta com o texto dos seus trechos."""
+    trechos = rodada.resumo.get("trechos", {})
+    return [
+        _ler_resultado({**item, "contexto": [trechos[c] for c in item["contexto"]]})
+        for item in rodada.resumo["itens"]
+    ]
+
+
 class RodadaParcial:
     """Guarda cada pergunta assim que termina, para uma falha não perder horas de medição.
 
