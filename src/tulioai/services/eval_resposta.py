@@ -20,11 +20,11 @@ _RE_FIM_FRASE = re.compile(
 )
 _RE_PONTO_ANTES_DA_VAGA = re.compile(r"([.!?])((?:[ \t]*\ue000\d+\ue001)+)")
 _RE_VAGA = re.compile(r"\ue000(\d+)\ue001")
-# O modelo às vezes cita pelo número do bloco: "[nota 1]", '[nota id="1"]', "[1]". Vários números
-# só contam com a palavra "nota": "[0, 1]" sozinho é intervalo ou lista de dados. Colado a uma
-# palavra, como em "v[0]", o número é índice.
+# O modelo às vezes cita pelo número do bloco ("[nota 1]", '[nota id="1"]', "[1]") ou sem o
+# arquivo ("[nota > Seção]"). Vários números só contam com a palavra "nota": "[0, 1]" sozinho é
+# intervalo ou lista de dados. Colado a uma palavra, como em "v[0]", o número é índice.
 _RE_CITACAO_POR_NUMERO = re.compile(
-    r"(?i)\[(?:notas?\s*(?:id\s*=\s*)?[\"']?\d[^\[\]\n]*\]|(?<![\w)\]]\[)\d{1,2}\](?:\[\d{1,2}\])*)(?!\()"
+    r"(?i)\[(?:notas?\s*(?:>|(?:id\s*=\s*)?[\"']?\d)[^\[\]\n]*\]|(?<![\w)\]]\[)\d{1,2}\](?:\[\d{1,2}\])*)(?!\()"
 )
 _RE_CODIGO_EM_LINHA = re.compile(r"`[^`\n]*`")
 _MIN_PALAVRAS = 3

@@ -146,6 +146,12 @@ def test_citacao_pelo_numero_do_bloco_conta_como_invalida() -> None:
     m = medir_citacoes(texto, FONTES, afirmacoes)
     assert m == {"sem_citacao": 1.0, "citacoes_invalidas": 1.0, "afirmacoes_citadas": 0.0}
 
+    sem_arquivo = "A moda é o mais frequente [nota > Média > Moda]."
+    assert [a.texto for a in dividir_afirmacoes(sem_arquivo, FONTES)] == [
+        "A moda é o mais frequente."
+    ]
+    assert medir_citacoes(sem_arquivo, FONTES, ())["citacoes_invalidas"] == 1.0
+
     etiqueta = 'A moda é frequente.\n\n[nota id="1" caminho="media.md" secao="A &gt; Moda"]'
     assert [a.texto for a in dividir_afirmacoes(etiqueta, FONTES)] == ["A moda é frequente."]
     assert medir_citacoes(etiqueta, FONTES, ())["citacoes_invalidas"] == 1.0
