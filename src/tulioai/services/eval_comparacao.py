@@ -19,6 +19,12 @@ METRICAS_DIAGNOSTICO = (
     "precisao_contexto",
     "recall_fonte",
     "cobertura_factual",
+    "aproveitamento",
+    "sem_citacao",
+    "citacoes_invalidas",
+    "afirmacoes_citadas",
+    "ganho_reescrita",
+    "recusa_do_modelo",
     "abstencao_indevida",
     "resposta_indevida",
 )
@@ -143,7 +149,7 @@ def _listar_mudancas(a: Rodada, b: Rodada) -> dict[str, tuple[Any, Any]]:
 def _listar_avisos(a: Rodada, b: Rodada, mudancas: dict[str, tuple[Any, Any]]) -> tuple[str, ...]:
     """Reúne ameaças à interpretação do resultado."""
     avisos = []
-    causas = [m for m in mudancas if m != "com_llm"]
+    causas = [m for m in mudancas if m not in ("com_llm", "repeticoes")]
     if len(causas) > 1:
         avisos.append(
             f"Mudaram {len(causas)} coisas ao mesmo tempo ({', '.join(causas)}): "
@@ -156,12 +162,21 @@ def _listar_avisos(a: Rodada, b: Rodada, mudancas: dict[str, tuple[Any, Any]]) -
     return tuple(avisos)
 
 
-def _estratos(nome: str, pares: Sequence[tuple[Any, Any]]) -> list[list[tuple[float, float]]]:
+def _acerto_decisao(item: dict[str, Any], *, so_limiar: bool) -> float:
+    """Acerto da decisão de responder; ``so_limiar`` ignora a recusa escrita pelo modelo."""
+    limiar = float(not item["absteve"])
+    respondeu = limiar if so_limiar else float(item["metricas"].get("respondeu", limiar))
+    return respondeu if item["answerable"] else 1 - respondeu
+
+
+def _estratos(
+    nome: str, pares: Sequence[tuple[Any, Any]], *, so_limiar: bool = False
+) -> list[list[tuple[float, float]]]:
     """Separa os valores pareados da métrica; ``decisao_certa`` pesa as duas classes igual."""
     if nome == "decisao_certa":
         grupos = [
             [
-                (float(a["absteve"] != r), float(b["absteve"] != r))
+                (_acerto_decisao(a, so_limiar=so_limiar), _acerto_decisao(b, so_limiar=so_limiar))
                 for a, b in pares
                 if a["answerable"] is r
             ]
@@ -302,18 +317,20 @@ def comparar_rodadas(a: Rodada, b: Rodada) -> Comparacao:
     itens_b = {item["id"]: item for item in b.resumo["itens"]}
     pares = [(item, itens_b[item["id"]]) for item in a.resumo["itens"]]
 
+    # Busca e resposta não se comparam entre si: sem geração, não há recusa do modelo.
+    mesma_etapa = a.manifesto["configuracao"].get("com_llm") == b.manifesto["configuracao"].get(
+        "com_llm"
+    )
+    decisao_do_modelo = {"abstencao_indevida", "resposta_indevida"}
     metricas = [
         comparar_valores(nome, estratos)
         for nome in (*METRICAS_PRINCIPAIS, *METRICAS_DIAGNOSTICO)
-        if (estratos := _estratos(nome, pares))
+        if (mesma_etapa or nome not in decisao_do_modelo)
+        and (estratos := _estratos(nome, pares, so_limiar=not mesma_etapa))
     ]
 
     pioraram: list[MudancaItem] = []
     melhoraram: list[MudancaItem] = []
-    # Desfecho de busca e desfecho de resposta não se comparam entre si.
-    mesma_etapa = a.manifesto["configuracao"].get("com_llm") == b.manifesto["configuracao"].get(
-        "com_llm"
-    )
     for item_a, item_b in pares if mesma_etapa else ():
         antes, depois = item_a["desfecho"], item_b["desfecho"]
         if "sem_gabarito" in (antes, depois):

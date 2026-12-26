@@ -3,7 +3,7 @@
 import html
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
@@ -193,3 +193,8 @@ def validar_citacoes(
 def remover_citacoes(texto: str) -> str:
     """Tira as citações, para que o título de uma seção não conte como resposta."""
     return _RE_CITACAO.sub(" ", texto)
+
+
+def substituir_citacoes(texto: str, funcao: Callable[[str], str]) -> str:
+    """Troca cada citação pelo que ``funcao`` devolver para o conteúdo entre colchetes."""
+    return _RE_CITACAO.sub(lambda m: funcao(m.group(1).strip()), texto)

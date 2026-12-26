@@ -60,6 +60,24 @@ tulioai eval --sem-reranker                   # sem o reranker, bem mais rápido
 tulioai eval --com-llm --saida rodada.json    # gera respostas e grava a rodada
 ```
 
+Com `--saida`, cada pergunta é gravada assim que termina. Se o Ollama cair no meio, rode o mesmo comando: ele continua de onde parou. O arquivo `.parcial` some quando a rodada termina.
+
+No fechamento de versão, use `--com-llm --repeticoes 3`: o modelo varia de uma geração para outra, e a média por pergunta reduz esse ruído.
+
+### O que é medido na resposta
+
+| Métrica | Significado |
+| --- | --- |
+| `resposta_correta` | Todos os fatos esperados aparecem na resposta. |
+| `aproveitamento` | Fatos presentes quando a busca entregou toda a evidência. Baixo aqui é erro do modelo, não da busca. |
+| `recusa_do_modelo` | O limiar deixou passar, mas o modelo disse que as notas não bastam. Conta como abstenção. |
+| `sem_citacao` | Respostas sem nenhuma citação válida. |
+| `citacoes_invalidas` | Citações que não apontam para uma nota enviada, inclusive as numéricas, como `[nota 1]`. |
+| `afirmacoes_citadas` | Afirmações que trazem citação válida. |
+| `ganho_reescrita` | Quanto a busca melhoraria se a pergunta de seguimento viesse completa. |
+
+A recusa é reconhecida por expressões na primeira frase, como “as notas não mencionam”. É uma aproximação: uma recusa escrita de outro jeito conta como resposta.
+
 A busca é medida mesmo quando o limiar manda o sistema se abster. Assim, `evidencia_completa` mostra erro de busca, e `abstencao_indevida` mostra erro na decisão. As definições estão na [spec 010](../../docs/specs/010-avaliacao.md).
 
 O arquivo de `--saida` guarda respostas e nomes de notas. Rodada feita sobre notas pessoais deve ficar em `tests/eval/local/`.

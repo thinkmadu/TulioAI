@@ -24,6 +24,7 @@ from tulioai.services.citacoes import validar_citacoes
 from tulioai.services.eval_comparacao import comparar_rodadas
 from tulioai.services.eval_relatorio import formatar_comparacao, gravar_relatorio
 from tulioai.services.eval_rodada import (
+    RodadaParcial,
     carregar_rodada,
     criar_rodada,
     montar_manifesto,
@@ -475,6 +476,10 @@ def eval_cmd(
             help="Usa a versão reescrita das perguntas de seguimento.",
         ),
     ] = False,
+    repeticoes: Annotated[
+        int,
+        typer.Option("--repeticoes", min=1, help="Gerações por pergunta, com --com-llm."),
+    ] = 1,
     saida: Annotated[
         Path | None,
         typer.Option("--saida", help="Grava a rodada em JSON para comparar depois."),
@@ -493,7 +498,8 @@ def eval_cmd(
         com_llm: Habilita geração de respostas para calcular cobertura factual.
         parte: Divisão do conjunto a avaliar; sem ela, avalia tudo.
         pergunta_autonoma: Troca as perguntas de seguimento pela versão reescrita.
-        saida: Arquivo em que a rodada é gravada.
+        repeticoes: Quantas vezes gerar cada resposta; as métricas viram a média.
+        saida: Arquivo em que a rodada é gravada; se a medição cair, o mesmo comando continua.
         como_json: Imprime a rodada em JSON no lugar do resumo.
     """
     if ctx.invoked_subcommand is not None:
@@ -535,18 +541,28 @@ def eval_cmd(
                 com_llm=com_llm,
                 pergunta_autonoma=pergunta_autonoma,
                 parte=parte,
+                repeticoes=repeticoes,
             )
+            parcial = RodadaParcial(saida, manifesto) if saida is not None else None
+            prontos = parcial.carregar() if parcial is not None else {}
+            if parcial is not None:
+                parcial.iniciar(prontos)
+            if prontos:
+                typer.echo(f"Continuando: {len(prontos)} perguntas já medidas.", err=True)
             resumo = avaliar_conjunto(
                 itens,
                 rag,
                 com_llm=com_llm,
                 pergunta_autonoma=pergunta_autonoma,
+                repeticoes=repeticoes,
+                prontos=prontos,
+                ao_avaliar=parcial.gravar if parcial is not None else None,
                 ao_concluir=_progresso,
             )
         rodada = serializar_rodada(criar_rodada(manifesto, resumo))
-        if saida is not None:
-            saida.parent.mkdir(parents=True, exist_ok=True)
+        if saida is not None and parcial is not None:
             saida.write_text(rodada, encoding="utf-8")
+            parcial.concluir()
     except (
         OllamaError,
         IndiceIncompativelError,

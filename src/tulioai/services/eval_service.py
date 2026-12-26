@@ -4,15 +4,22 @@ import json
 import math
 import re
 import time
-import unicodedata
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from collections import Counter
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal, cast, get_args
 
-from tulioai.core.entities import Documento, Mensagem
+from tulioai.core.entities import Documento, Fonte, Mensagem
 from tulioai.services.citacoes import remover_citacoes
-from tulioai.services.rag_service import RagService
+from tulioai.services.eval_resposta import (
+    EvalResposta,
+    detectar_recusa,
+    dividir_afirmacoes,
+    medir_citacoes,
+    normalizar_texto,
+)
+from tulioai.services.rag_service import RagService, Recuperacao
 
 EvalCategory = Literal["exata", "semantica", "multi_hop", "seguimento", "sem_resposta"]
 EvalParte = Literal["desenvolvimento", "teste"]
@@ -44,6 +51,12 @@ METRICAS_MEDIA = (
     "precisao_contexto",
     "recall_fonte",
     "cobertura_factual",
+    "aproveitamento",
+    "sem_citacao",
+    "citacoes_invalidas",
+    "afirmacoes_citadas",
+    "ganho_reescrita",
+    "recusa_do_modelo",
     "abstencao_indevida",
     "resposta_indevida",
 )
@@ -92,6 +105,15 @@ class EvalItem:
 
 
 @dataclass(frozen=True)
+class TrechoContexto:
+    """Trecho enviado ao modelo, guardado para conferir a resposta depois."""
+
+    fonte: str
+    secao: str | None
+    conteudo: str
+
+
+@dataclass(frozen=True)
 class EvalResultadoItem:
     """Resultado de uma pergunta do conjunto.
 
@@ -99,14 +121,15 @@ class EvalResultadoItem:
         id: Identificador da pergunta.
         category: Categoria da pergunta.
         answerable: Se a resposta existe no corpus.
-        absteve: Decisão real do sistema, pelo limiar de relevância.
+        absteve: Se o limiar de relevância barrou a pergunta, antes da geração.
         melhor_score: Maior score denso, usado na curva de abstenção.
         desfecho: Rótulo único do que aconteceu com a pergunta.
         metricas: Valor de cada métrica; ``None`` quando ela não se aplica.
         tempos: Segundos por etapa; ``total`` é a espera de quem perguntou.
         fontes_recuperadas: Notas distintas dos trechos enviados ao modelo.
         chunks: Identificadores dos trechos enviados, na ordem de relevância.
-        resposta: Texto gerado, ou ``None`` na medição só de busca.
+        respostas: Uma por repetição; vazio na medição só de busca.
+        contexto: Trechos enviados ao modelo; vazio na medição só de busca.
     """
 
     id: str
@@ -119,7 +142,13 @@ class EvalResultadoItem:
     tempos: dict[str, float]
     fontes_recuperadas: tuple[str, ...]
     chunks: tuple[int, ...]
-    resposta: str | None = None
+    respostas: tuple[EvalResposta, ...] = ()
+    contexto: tuple[TrechoContexto, ...] = ()
+
+    @property
+    def resposta(self) -> str | None:
+        """Texto da primeira geração, ou ``None`` na medição só de busca."""
+        return self.respostas[0].texto if self.respostas else None
 
 
 @dataclass(frozen=True)
@@ -141,13 +170,6 @@ class EvalResumo:
     tempos: dict[str, dict[str, float]]
     por_categoria: dict[str, EvalCategoriaResumo]
     itens: tuple[EvalResultadoItem, ...] = field(default=())
-
-
-def normalizar_texto(texto: str) -> str:
-    """Remove acentos e converte para minúsculas para comparação lexical estável."""
-    decomposto = unicodedata.normalize("NFKD", texto)
-    sem_acento = "".join(ch for ch in decomposto if not unicodedata.combining(ch))
-    return sem_acento.casefold()
 
 
 def normalizar_trecho(texto: str) -> str:
@@ -449,8 +471,8 @@ def _percentil(valores: Sequence[float], fracao: float) -> float:
 
 def decisao_certa(itens: Sequence[EvalResultadoItem]) -> float | None:
     """Média entre o acerto nas respondíveis e o acerto nas perguntas sem resposta."""
-    responder = _media([float(not r.absteve) for r in itens if r.answerable])
-    abster = _media([float(r.absteve) for r in itens if not r.answerable])
+    responder = _media([r.metricas.get("respondeu") for r in itens if r.answerable])
+    abster = _media([1 - (r.metricas.get("respondeu") or 0.0) for r in itens if not r.answerable])
     if responder is None or abster is None:
         return None
     return (responder + abster) / 2
@@ -501,11 +523,11 @@ def resumir(resultados: Sequence[EvalResultadoItem]) -> EvalResumo:
     )
 
 
-def _classificar(answerable: bool, absteve: bool, metricas: dict[str, float | None]) -> Desfecho:
+def _classificar(answerable: bool, respondeu: bool, metricas: dict[str, float | None]) -> Desfecho:
     """Resume a pergunta em um desfecho: pela resposta, se houve geração, ou pela busca."""
     if not answerable:
-        return "abstencao_correta" if absteve else "resposta_indevida"
-    if absteve:
+        return "resposta_indevida" if respondeu else "abstencao_correta"
+    if not respondeu:
         return "abstencao_indevida"
     if (correta := metricas.get("resposta_correta")) is not None:
         return "correta" if correta == 1.0 else "incompleta"
@@ -514,8 +536,83 @@ def _classificar(answerable: bool, absteve: bool, metricas: dict[str, float | No
     return "sem_gabarito"
 
 
+def _medir_decisao(answerable: bool, respondeu: bool) -> dict[str, float | None]:
+    """Registra a decisão final: responder ou não, seja pelo limiar ou pelo modelo."""
+    erro = "abstencao_indevida" if answerable else "resposta_indevida"
+    return {"respondeu": float(respondeu), erro: float(respondeu != answerable)}
+
+
+def _medir_resposta(
+    item: EvalItem, texto: str, fontes: Sequence[Fonte], *, absteve: bool, evidencia_completa: bool
+) -> EvalResposta:
+    """Mede uma geração: decisão, fatos esperados e citações."""
+    cobertura = (
+        _calcular_cobertura_factual("" if absteve else texto, item.expected_facts)
+        if item.answerable
+        else None
+    )
+    # Quem traz todos os fatos respondeu, mesmo que abra dizendo que falta algo nas notas.
+    recusou = not absteve and cobertura != 1.0 and detectar_recusa(texto)
+    respondeu = not absteve and not recusou
+    metricas = _medir_decisao(item.answerable, respondeu)
+    if not absteve:
+        metricas["recusa_do_modelo"] = float(recusou)
+    if cobertura is not None:
+        metricas["cobertura_factual"] = cobertura
+        metricas["resposta_correta"] = float(cobertura == 1.0)
+        if evidencia_completa and respondeu:
+            metricas["aproveitamento"] = cobertura
+    if not respondeu:
+        return EvalResposta(texto=texto, recusou=recusou, metricas=metricas)
+    afirmacoes = dividir_afirmacoes(texto, fontes)
+    metricas |= medir_citacoes(texto, fontes, afirmacoes)
+    return EvalResposta(texto=texto, recusou=False, metricas=metricas, afirmacoes=afirmacoes)
+
+
+def _escolher_desfecho(desfechos: Sequence[Desfecho]) -> Desfecho:
+    """Fica com o desfecho mais frequente entre as repetições; no empate, com o pior."""
+    contagem = Counter(desfechos)
+    return max(contagem, key=lambda d: (contagem[d], d not in ("correta", "abstencao_correta")))
+
+
+def consolidar_respostas(resultado: EvalResultadoItem) -> EvalResultadoItem:
+    """Recalcula métricas e desfecho da pergunta pela média das suas repetições."""
+    if not resultado.respostas:
+        return resultado
+    nomes = dict.fromkeys(nome for r in resultado.respostas for nome in r.metricas)
+    metricas = resultado.metricas | {
+        nome: _media([r.metricas.get(nome) for r in resultado.respostas]) for nome in nomes
+    }
+    desfechos: list[Desfecho] = [
+        _classificar(
+            resultado.answerable, r.metricas["respondeu"] == 1.0, resultado.metricas | r.metricas
+        )
+        for r in resultado.respostas
+    ]
+    return replace(resultado, metricas=metricas, desfecho=_escolher_desfecho(desfechos))
+
+
+def _medir_ganho_reescrita(
+    item: EvalItem, rag: RagService, evidencia_completa: float | None
+) -> float | None:
+    """Mede quanto a busca melhoraria se o seguimento viesse reescrito como pergunta autônoma."""
+    if not item.historico or not item.pergunta_autonoma or evidencia_completa is None:
+        return None
+    reescrita = rag.recuperar(item.pergunta_autonoma, ignorar_limiar=True)
+    completa = _fracao_evidencias(reescrita.selecionados, item.evidencias) == 1.0
+    return float(completa) - evidencia_completa
+
+
+def _montar_contexto_salvo(recuperacao: Recuperacao) -> tuple[TrechoContexto, ...]:
+    """Copia só o necessário para conferir a resposta contra as notas."""
+    return tuple(
+        TrechoContexto(fonte=doc.caminho or "", secao=doc.secao, conteudo=doc.conteudo)
+        for doc in recuperacao.selecionados
+    )
+
+
 def _avaliar_item(
-    item: EvalItem, rag: RagService, *, com_llm: bool, pergunta_autonoma: bool
+    item: EvalItem, rag: RagService, *, com_llm: bool, pergunta_autonoma: bool, repeticoes: int
 ) -> EvalResultadoItem:
     """Executa uma pergunta no ``RagService`` e mede o resultado."""
     pergunta = item.question
@@ -527,43 +624,54 @@ def _avaliar_item(
     recuperacao = rag.recuperar(pergunta, historico=historico, ignorar_limiar=item.answerable)
     absteve = recuperacao.absteve
     tempos = dict(recuperacao.tempos)
-    metricas: dict[str, float | None] = {}
+    metricas = _medir_decisao(item.answerable, not absteve)
     if item.answerable:
-        metricas.update(_medir_busca(item, recuperacao.ranqueados, recuperacao.selecionados))
-        metricas["abstencao_indevida"] = float(absteve)
-    else:
-        metricas["resposta_indevida"] = float(not absteve)
+        metricas |= _medir_busca(item, recuperacao.ranqueados, recuperacao.selecionados)
+    completa = metricas.get("evidencia_completa")
+    if historico and (ganho := _medir_ganho_reescrita(item, rag, completa)) is not None:
+        metricas["ganho_reescrita"] = ganho
 
-    texto: str | None = None
+    respostas: list[EvalResposta] = []
     if com_llm:
-        inicio = time.perf_counter()
-        texto = rag.gerar_resposta(pergunta, recuperacao, historico=historico).texto
+        duracoes: list[float] = []
+        # A abstenção pelo limiar é um texto fixo: repetir não acrescenta nada.
+        for _ in range(1 if absteve else repeticoes):
+            inicio = time.perf_counter()
+            texto = rag.gerar_resposta(pergunta, recuperacao, historico=historico).texto
+            duracoes.append(time.perf_counter() - inicio)
+            respostas.append(
+                _medir_resposta(
+                    item,
+                    texto,
+                    recuperacao.fontes,
+                    absteve=absteve,
+                    evidencia_completa=completa == 1.0,
+                )
+            )
         if not absteve:
-            tempos["geracao"] = time.perf_counter() - inicio
-        if item.answerable:
-            cobertura = _calcular_cobertura_factual("" if absteve else texto, item.expected_facts)
-            metricas["cobertura_factual"] = cobertura
-            if cobertura is not None:
-                metricas["resposta_correta"] = float(cobertura == 1.0)
+            tempos["geracao"] = sum(duracoes) / len(duracoes)
 
     # Numa abstenção real, o sistema para antes de reordenar: a pessoa não espera por isso.
     esperados = ("embedding", "busca") if absteve else tuple(tempos)
     tempos["total"] = sum(tempos.get(etapa, 0.0) for etapa in esperados)
 
-    return EvalResultadoItem(
-        id=item.id,
-        category=item.category,
-        answerable=item.answerable,
-        absteve=absteve,
-        melhor_score=recuperacao.melhor_score,
-        desfecho=_classificar(item.answerable, absteve, metricas),
-        metricas=metricas,
-        tempos=tempos,
-        fontes_recuperadas=tuple(
-            _arquivos_unicos([doc.caminho or "" for doc in recuperacao.selecionados])
-        ),
-        chunks=tuple(int(doc.metadados["chunk_id"]) for doc in recuperacao.selecionados),
-        resposta=texto,
+    return consolidar_respostas(
+        EvalResultadoItem(
+            id=item.id,
+            category=item.category,
+            answerable=item.answerable,
+            absteve=absteve,
+            melhor_score=recuperacao.melhor_score,
+            desfecho=_classificar(item.answerable, not absteve, metricas),
+            metricas=metricas,
+            tempos=tempos,
+            fontes_recuperadas=tuple(
+                _arquivos_unicos([doc.caminho or "" for doc in recuperacao.selecionados])
+            ),
+            chunks=tuple(int(doc.metadados["chunk_id"]) for doc in recuperacao.selecionados),
+            respostas=tuple(respostas),
+            contexto=_montar_contexto_salvo(recuperacao) if com_llm and not absteve else (),
+        )
     )
 
 
@@ -573,6 +681,9 @@ def avaliar_conjunto(
     *,
     com_llm: bool = False,
     pergunta_autonoma: bool = False,
+    repeticoes: int = 1,
+    prontos: Mapping[str, EvalResultadoItem] | None = None,
+    ao_avaliar: Callable[[EvalResultadoItem], None] | None = None,
     ao_concluir: Callable[[int, int], None] | None = None,
 ) -> EvalResumo:
     """Executa o conjunto no ``RagService`` e agrega as métricas.
@@ -586,16 +697,33 @@ def avaliar_conjunto(
         rag: Serviço de consulta, o mesmo usado pela CLI e pela interface web.
         com_llm: Gera respostas e mede a cobertura dos fatos esperados.
         pergunta_autonoma: Troca cada pergunta de seguimento pela versão reescrita.
+        repeticoes: Gerações por pergunta; as métricas da resposta viram a média delas.
+        prontos: Resultados já medidos, por ``id``, que não rodam de novo.
+        ao_avaliar: Chamado com cada resultado novo, para gravá-lo antes do próximo.
         ao_concluir: Chamado após cada pergunta com ``(concluídas, total)``.
 
     Returns:
         ``EvalResumo`` com métricas globais, por categoria e por pergunta.
+
+    Raises:
+        ValueError: Se ``repeticoes`` for menor que 1.
     """
+    if repeticoes < 1:
+        raise ValueError("O número de repetições deve ser pelo menos 1.")
     resultados: list[EvalResultadoItem] = []
     for item in itens:
-        resultados.append(
-            _avaliar_item(item, rag, com_llm=com_llm, pergunta_autonoma=pergunta_autonoma)
-        )
+        resultado = (prontos or {}).get(item.id)
+        if resultado is None:
+            resultado = _avaliar_item(
+                item,
+                rag,
+                com_llm=com_llm,
+                pergunta_autonoma=pergunta_autonoma,
+                repeticoes=repeticoes,
+            )
+            if ao_avaliar is not None:
+                ao_avaliar(resultado)
+        resultados.append(resultado)
         if ao_concluir is not None:
             ao_concluir(len(resultados), len(itens))
     return resumir(resultados)
@@ -611,6 +739,12 @@ ROTULOS = {
     "precisao_contexto": "Precisão do contexto",
     "recall_fonte": "Recall de nota",
     "cobertura_factual": "Cobertura factual",
+    "aproveitamento": "Aproveitamento do contexto",
+    "sem_citacao": "Respostas sem citação",
+    "citacoes_invalidas": "Citações inválidas",
+    "afirmacoes_citadas": "Afirmações com citação",
+    "ganho_reescrita": "Ganho com pergunta reescrita",
+    "recusa_do_modelo": "Recusa do modelo",
     "abstencao_indevida": "Abstenção indevida",
     "resposta_indevida": "Resposta indevida",
     "auroc_abstencao": "AUROC da abstenção",
