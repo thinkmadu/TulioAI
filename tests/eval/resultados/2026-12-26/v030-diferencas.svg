@@ -19,17 +19,17 @@
 <line x1="590.0" y1="66.0" x2="590.0" y2="198.0" stroke="#e2e2e2" />
 <text x="590.0" y="214.0" fill="#666666" text-anchor="middle" >+30</text>
 <text x="16.0" y="92.0" fill="#191919" text-anchor="start" >Evidência completa</text>
-<line x1="367.8" y1="88.0" x2="396.2" y2="88.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<line x1="364.5" y1="88.0" x2="394.3" y2="88.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
 <circle cx="380.0" cy="88.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="604.0" y="86.0" fill="#191919" text-anchor="start" font-weight="600">equivalente</text>
 <text x="604.0" y="101.0" fill="#666666" text-anchor="start" >0,0 pontos</text>
 <text x="16.0" y="136.0" fill="#191919" text-anchor="start" >Resposta com todos os fatos</text>
-<line x1="444.8" y1="132.0" x2="579.6" y2="132.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<line x1="443.3" y1="132.0" x2="586.8" y2="132.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
 <circle cx="514.2" cy="132.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="604.0" y="130.0" fill="#191919" text-anchor="start" font-weight="600">melhorou</text>
 <text x="604.0" y="145.0" fill="#666666" text-anchor="start" >+19,2 pontos</text>
 <text x="16.0" y="180.0" fill="#191919" text-anchor="start" >Decisão certa</text>
-<line x1="408.2" y1="176.0" x2="503.0" y2="176.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<line x1="408.2" y1="176.0" x2="504.5" y2="176.0" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
 <circle cx="455.8" cy="176.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="604.0" y="174.0" fill="#191919" text-anchor="start" font-weight="600">melhorou</text>
 <text x="604.0" y="189.0" fill="#666666" text-anchor="start" >+10,8 pontos</text>

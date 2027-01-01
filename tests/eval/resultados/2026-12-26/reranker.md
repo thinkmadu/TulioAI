@@ -2,7 +2,7 @@
 
 ## Veredito
 
-- Evidência completa: melhorou (80,8% para 89,2%, diferença de +8,3 pontos, intervalo de +1,1 a +15,7, 120 perguntas).
+- Evidência completa: melhorou (80,8% para 89,2%, diferença de +8,3 pontos, intervalo de +0,2 a +17,6, 120 perguntas).
 - Decisão certa: equivalente (59,6% para 59,6%, diferença de 0,0 pontos, intervalo de −3,1 a +3,1, 160 perguntas).
 
 O que mudou de A para B:
@@ -23,13 +23,13 @@ O que mudou de A para B:
 
 | Métrica | A | B | Diferença | Intervalo | p | n | Veredito |
 |---|---|---|---|---|---|---|---|
-| Evidência completa | 80,8% | 89,2% | +8,3 | +1,1 a +15,7 | 0,013 | 120 | `melhorou` |
+| Evidência completa | 80,8% | 89,2% | +8,3 | +0,2 a +17,6 | 0,046 | 120 | `melhorou` |
 | Decisão certa | 59,6% | 59,6% | 0,0 | −3,1 a +3,1 | 1,000 | 160 | `equivalente` |
-| Recall de evidência | 83,8% | 90,8% | +7,1 | +0,8 a +13,5 | 0,010 | 120 | diagnóstico |
-| MRR de evidência | 78,1% | 87,8% | +9,6 | +2,9 a +16,4 | 0,001 | 120 | diagnóstico |
-| Evidência perdida no corte | 0,0% | 0,0% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
-| Precisão do contexto | 21,0% | 23,0% | +2,0 | −0,5 a +4,5 | 0,006 | 120 | diagnóstico |
-| Recall de nota | 93,8% | 97,1% | +3,3 | −0,7 a +8,1 | 0,078 | 120 | diagnóstico |
+| Recall de evidência | 83,8% | 90,8% | +7,1 | +0,2 a +14,8 | 0,032 | 120 | diagnóstico |
+| MRR de evidência | 78,1% | 87,8% | +9,6 | +3,1 a +16,0 | 0,002 | 120 | diagnóstico |
+| Evidência perdida no corte | 0,0% | 0,0% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | diagnóstico |
+| Precisão do contexto | 21,0% | 23,0% | +2,0 | −0,9 a +4,9 | 0,028 | 120 | diagnóstico |
+| Recall de nota | 93,8% | 97,1% | +3,3 | −0,7 a +8,1 | 0,125 | 120 | diagnóstico |
 | Ganho com pergunta reescrita | 25,0% | 18,8% | −6,2 | −26,2 a +11,8 | 1,000 | 16 | diagnóstico |
 
 ## Quando responder
@@ -60,7 +60,7 @@ Os desfechos por pergunta não foram comparados: só uma das rodadas gerou respo
 
 ## Manifesto
 
-Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 5.
+Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 6.
 
 | Campo | A | B |
 |---|---|---|

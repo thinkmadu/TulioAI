@@ -1,6 +1,6 @@
 {
   "manifesto": {
-    "versao_avaliador": 5,
+    "versao_avaliador": 6,
     "data": "2026-12-26T02:14:41+00:00",
     "versao": "0.2.0",
     "commit": "ea42376fcd85fc5a5d5bc23f872dd162fad3f156",
@@ -75,8 +75,10 @@
       "abstencao_indevida": 0.23333333333333334,
       "resposta_indevida": 0.575,
       "premissa_corrigida": null,
+      "pediu_esclarecimento": null,
       "decisao_certa": 0.5958333333333333,
-      "auroc_abstencao": 0.6097916666666666
+      "auroc_abstencao": 0.6097916666666666,
+      "auroc_sem_nota": 0.7977272727272727
     },
     "tempos": {
       "embedding": {
@@ -118,8 +120,10 @@
           "abstencao_indevida": 0.075,
           "resposta_indevida": null,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       },
       "semantica": {
@@ -144,8 +148,10 @@
           "abstencao_indevida": 0.35,
           "resposta_indevida": null,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       },
       "multi_hop": {
@@ -170,8 +176,10 @@
           "abstencao_indevida": 0.041666666666666664,
           "resposta_indevida": null,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       },
       "seguimento": {
@@ -196,8 +204,10 @@
           "abstencao_indevida": 0.625,
           "resposta_indevida": null,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       },
       "sem_resposta": {
@@ -222,8 +232,10 @@
           "abstencao_indevida": null,
           "resposta_indevida": 0.575,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       }
     },
@@ -261,7 +273,9 @@
           59
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-exata-02",
@@ -298,7 +312,9 @@
           14
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-exata-03",
@@ -334,7 +350,9 @@
           146
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "variancia-desvio-padrao.md"
       },
       {
         "id": "g1-exata-04",
@@ -369,7 +387,9 @@
           143
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "variancia-desvio-padrao.md"
       },
       {
         "id": "g1-exata-05",
@@ -405,7 +425,9 @@
           30
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "correlacao.md"
       },
       {
         "id": "g1-exata-06",
@@ -440,7 +462,9 @@
           50
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "intervalo-de-confianca.md"
       },
       {
         "id": "g1-exata-07",
@@ -477,7 +501,9 @@
           146
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "intervalo-de-confianca.md"
       },
       {
         "id": "g1-semantica-01",
@@ -514,7 +540,9 @@
           60
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-semantica-02",
@@ -551,7 +579,9 @@
           72
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-semantica-03",
@@ -588,7 +618,9 @@
           63
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "variancia-desvio-padrao.md"
       },
       {
         "id": "g1-semantica-04",
@@ -625,7 +657,9 @@
           144
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "variancia-desvio-padrao.md"
       },
       {
         "id": "g1-semantica-05",
@@ -664,7 +698,9 @@
           104
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "correlacao.md"
       },
       {
         "id": "g1-semantica-06",
@@ -702,7 +738,9 @@
           63
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "correlacao.md"
       },
       {
         "id": "g1-semantica-07",
@@ -739,7 +777,9 @@
           46
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "intervalo-de-confianca.md"
       },
       {
         "id": "g1-multi_hop-01",
@@ -774,7 +814,9 @@
           148
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-multi_hop-02",
@@ -810,7 +852,9 @@
           147
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "correlacao.md"
       },
       {
         "id": "g1-multi_hop-03",
@@ -846,7 +890,9 @@
           48
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "variancia-desvio-padrao.md"
       },
       {
         "id": "g1-multi_hop-04",
@@ -883,7 +929,9 @@
           143
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-seguimento-01",
@@ -922,7 +970,9 @@
           49
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-seguimento-02",
@@ -959,7 +1009,9 @@
           50
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "intervalo-de-confianca.md"
       },
       {
         "id": "g1-seguimento-03",
@@ -999,7 +1051,9 @@
           27
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "correlacao.md"
       },
       {
         "id": "g1-sem_resposta-01",
@@ -1020,7 +1074,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g1-sem_resposta-01"
       },
       {
         "id": "g1-sem_resposta-02",
@@ -1041,7 +1097,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g1-sem_resposta-02"
       },
       {
         "id": "g1-sem_resposta-03",
@@ -1072,7 +1130,9 @@
           58
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g1-sem_resposta-03"
       },
       {
         "id": "g1-sem_resposta-04",
@@ -1101,7 +1161,9 @@
           26
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g1-sem_resposta-04"
       },
       {
         "id": "g1-sem_resposta-05",
@@ -1131,7 +1193,9 @@
           62
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "variancia-desvio-padrao.md"
       },
       {
         "id": "g1-sem_resposta-06",
@@ -1161,7 +1225,9 @@
           147
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-sem_resposta-07",
@@ -1194,7 +1260,9 @@
           133
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "frase_vaga",
+        "grupo": "g1-sem_resposta-07"
       },
       {
         "id": "g2-exata-01",
@@ -1232,7 +1300,9 @@
           72
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "overfitting.md"
       },
       {
         "id": "g2-exata-02",
@@ -1271,7 +1341,9 @@
           40
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "regularizacao.md"
       },
       {
         "id": "g2-exata-03",
@@ -1307,7 +1379,9 @@
           27
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "regularizacao.md"
       },
       {
         "id": "g2-exata-04",
@@ -1346,7 +1420,9 @@
           132
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "validacao-cruzada.md"
       },
       {
         "id": "g2-exata-05",
@@ -1383,7 +1459,9 @@
           146
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "validacao-cruzada.md"
       },
       {
         "id": "g2-exata-06",
@@ -1418,7 +1496,9 @@
           75
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "metricas-de-classificacao.md"
       },
       {
         "id": "g2-exata-07",
@@ -1454,7 +1534,9 @@
           139
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "metricas-de-classificacao.md"
       },
       {
         "id": "g2-semantica-01",
@@ -1489,7 +1571,9 @@
           85
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "overfitting.md"
       },
       {
         "id": "g2-semantica-02",
@@ -1526,7 +1610,9 @@
           122
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "overfitting.md"
       },
       {
         "id": "g2-semantica-03",
@@ -1565,7 +1651,9 @@
           122
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "regularizacao.md"
       },
       {
         "id": "g2-semantica-04",
@@ -1601,7 +1689,9 @@
           61
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "validacao-cruzada.md"
       },
       {
         "id": "g2-semantica-05",
@@ -1639,7 +1729,9 @@
           141
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "validacao-cruzada.md"
       },
       {
         "id": "g2-semantica-06",
@@ -1678,7 +1770,9 @@
           139
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "metricas-de-classificacao.md"
       },
       {
         "id": "g2-semantica-07",
@@ -1717,7 +1811,9 @@
           79
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "overfitting.md"
       },
       {
         "id": "g2-multi_hop-01",
@@ -1754,7 +1850,9 @@
           87
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "overfitting.md"
       },
       {
         "id": "g2-multi_hop-02",
@@ -1791,7 +1889,9 @@
           84
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "regularizacao.md"
       },
       {
         "id": "g2-multi_hop-03",
@@ -1828,7 +1928,9 @@
           146
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "validacao-cruzada.md"
       },
       {
         "id": "g2-multi_hop-04",
@@ -1865,7 +1967,9 @@
           137
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "overfitting.md"
       },
       {
         "id": "g2-seguimento-01",
@@ -1904,7 +2008,9 @@
           52
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "regularizacao.md"
       },
       {
         "id": "g2-seguimento-02",
@@ -1942,7 +2048,9 @@
           52
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "metricas-de-classificacao.md"
       },
       {
         "id": "g2-seguimento-03",
@@ -1981,7 +2089,9 @@
           58
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "validacao-cruzada.md"
       },
       {
         "id": "g2-sem_resposta-01",
@@ -2002,7 +2112,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g2-sem_resposta-01"
       },
       {
         "id": "g2-sem_resposta-02",
@@ -2023,7 +2135,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g2-sem_resposta-02"
       },
       {
         "id": "g2-sem_resposta-03",
@@ -2053,7 +2167,9 @@
           2
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g2-sem_resposta-03"
       },
       {
         "id": "g2-sem_resposta-04",
@@ -2085,7 +2201,9 @@
           139
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g2-sem_resposta-04"
       },
       {
         "id": "g2-sem_resposta-05",
@@ -2114,7 +2232,9 @@
           118
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "regularizacao.md"
       },
       {
         "id": "g2-sem_resposta-06",
@@ -2144,7 +2264,9 @@
           83
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "overfitting.md"
       },
       {
         "id": "g2-sem_resposta-07",
@@ -2165,7 +2287,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "frase_vaga",
+        "grupo": "g2-sem_resposta-07"
       },
       {
         "id": "g3-exata-01",
@@ -2203,7 +2327,9 @@
           58
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-listas-tuplas.md"
       },
       {
         "id": "g3-exata-02",
@@ -2239,7 +2365,9 @@
           117
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-listas-tuplas.md"
       },
       {
         "id": "g3-exata-03",
@@ -2275,7 +2403,9 @@
           15
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-dicionarios-conjuntos.md"
       },
       {
         "id": "g3-exata-04",
@@ -2310,7 +2440,9 @@
           105
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-dicionarios-conjuntos.md"
       },
       {
         "id": "g3-exata-05",
@@ -2347,7 +2479,9 @@
           96
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-geradores.md"
       },
       {
         "id": "g3-exata-06",
@@ -2383,7 +2517,9 @@
           99
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-geradores.md"
       },
       {
         "id": "g3-exata-07",
@@ -2418,7 +2554,9 @@
           99
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-decoradores.md"
       },
       {
         "id": "g3-semantica-01",
@@ -2453,7 +2591,9 @@
           112
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-listas-tuplas.md"
       },
       {
         "id": "g3-semantica-02",
@@ -2490,7 +2630,9 @@
           102
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-dicionarios-conjuntos.md"
       },
       {
         "id": "g3-semantica-03",
@@ -2529,7 +2671,9 @@
           5
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-dicionarios-conjuntos.md"
       },
       {
         "id": "g3-semantica-04",
@@ -2566,7 +2710,9 @@
           1
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-geradores.md"
       },
       {
         "id": "g3-semantica-05",
@@ -2603,7 +2749,9 @@
           114
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-decoradores.md"
       },
       {
         "id": "g3-semantica-06",
@@ -2639,7 +2787,9 @@
           99
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-decoradores.md"
       },
       {
         "id": "g3-multi_hop-01",
@@ -2676,7 +2826,9 @@
           91
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-dicionarios-conjuntos.md"
       },
       {
         "id": "g3-multi_hop-02",
@@ -2712,7 +2864,9 @@
           113
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-listas-tuplas.md"
       },
       {
         "id": "g3-multi_hop-03",
@@ -2748,7 +2902,9 @@
           108
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-geradores.md"
       },
       {
         "id": "g3-multi_hop-04",
@@ -2785,7 +2941,9 @@
           111
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-listas-tuplas.md"
       },
       {
         "id": "g3-seguimento-01",
@@ -2822,7 +2980,9 @@
           59
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-listas-tuplas.md"
       },
       {
         "id": "g3-seguimento-02",
@@ -2859,7 +3019,9 @@
           99
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-geradores.md"
       },
       {
         "id": "g3-seguimento-03",
@@ -2898,7 +3060,9 @@
           107
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "python-decoradores.md"
       },
       {
         "id": "g3-sem_resposta-01",
@@ -2919,7 +3083,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g3-sem_resposta-01"
       },
       {
         "id": "g3-sem_resposta-02",
@@ -2940,7 +3106,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g3-sem_resposta-02"
       },
       {
         "id": "g3-sem_resposta-03",
@@ -2971,7 +3139,9 @@
           104
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g3-sem_resposta-03"
       },
       {
         "id": "g3-sem_resposta-04",
@@ -2992,7 +3162,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g3-sem_resposta-04"
       },
       {
         "id": "g3-sem_resposta-05",
@@ -3022,7 +3194,9 @@
           104
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "python-dicionarios-conjuntos.md"
       },
       {
         "id": "g3-sem_resposta-06",
@@ -3052,7 +3226,9 @@
           110
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "python-geradores.md"
       },
       {
         "id": "g3-sem_resposta-07",
@@ -3085,7 +3261,9 @@
           108
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "frase_vaga",
+        "grupo": "g3-sem_resposta-07"
       },
       {
         "id": "g4-exata-01",
@@ -3121,7 +3299,9 @@
           23
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-indices.md"
       },
       {
         "id": "g4-exata-02",
@@ -3157,7 +3337,9 @@
           20
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-indices.md"
       },
       {
         "id": "g4-exata-03",
@@ -3194,7 +3376,9 @@
           41
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-normalizacao.md"
       },
       {
         "id": "g4-exata-04",
@@ -3230,7 +3414,9 @@
           14
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-normalizacao.md"
       },
       {
         "id": "g4-exata-05",
@@ -3266,7 +3452,9 @@
           3
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-exata-06",
@@ -3305,7 +3493,9 @@
           28
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-exata-07",
@@ -3340,7 +3530,9 @@
           9
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-juncoes.md"
       },
       {
         "id": "g4-semantica-01",
@@ -3377,7 +3569,9 @@
           60
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-indices.md"
       },
       {
         "id": "g4-semantica-02",
@@ -3413,7 +3607,9 @@
           1
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-indices.md"
       },
       {
         "id": "g4-semantica-03",
@@ -3452,7 +3648,9 @@
           138
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-normalizacao.md"
       },
       {
         "id": "g4-semantica-04",
@@ -3489,7 +3687,9 @@
           36
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-semantica-05",
@@ -3528,7 +3728,9 @@
           16
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-semantica-06",
@@ -3564,7 +3766,9 @@
           16
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-juncoes.md"
       },
       {
         "id": "g4-multi_hop-01",
@@ -3600,7 +3804,9 @@
           12
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-normalizacao.md"
       },
       {
         "id": "g4-multi_hop-02",
@@ -3636,7 +3842,9 @@
           5
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-indices.md"
       },
       {
         "id": "g4-multi_hop-03",
@@ -3672,7 +3880,9 @@
           9
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-juncoes.md"
       },
       {
         "id": "g4-multi_hop-04",
@@ -3709,7 +3919,9 @@
           25
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-normalizacao.md"
       },
       {
         "id": "g4-seguimento-01",
@@ -3749,7 +3961,9 @@
           34
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-seguimento-02",
@@ -3789,7 +4003,9 @@
           78
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-juncoes.md"
       },
       {
         "id": "g4-seguimento-03",
@@ -3828,7 +4044,9 @@
           56
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "bd-indices.md"
       },
       {
         "id": "g4-sem_resposta-01",
@@ -3849,7 +4067,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g4-sem_resposta-01"
       },
       {
         "id": "g4-sem_resposta-02",
@@ -3870,7 +4090,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g4-sem_resposta-02"
       },
       {
         "id": "g4-sem_resposta-03",
@@ -3902,7 +4124,9 @@
           139
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g4-sem_resposta-03"
       },
       {
         "id": "g4-sem_resposta-04",
@@ -3923,7 +4147,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g4-sem_resposta-04"
       },
       {
         "id": "g4-sem_resposta-05",
@@ -3952,7 +4178,9 @@
           11
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "bd-juncoes.md"
       },
       {
         "id": "g4-sem_resposta-06",
@@ -3983,7 +4211,9 @@
           20
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-sem_resposta-07",
@@ -4004,7 +4234,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "frase_vaga",
+        "grupo": "g4-sem_resposta-07"
       },
       {
         "id": "g5-exata-01",
@@ -4040,7 +4272,9 @@
           126
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g5-exata-02",
@@ -4076,7 +4310,9 @@
           36
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g5-exata-03",
@@ -4112,7 +4348,9 @@
           124
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "respiracao-celular.md"
       },
       {
         "id": "g5-exata-04",
@@ -4149,7 +4387,9 @@
           91
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "respiracao-celular.md"
       },
       {
         "id": "g5-exata-05",
@@ -4185,7 +4425,9 @@
           78
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "mitose.md"
       },
       {
         "id": "g5-exata-06",
@@ -4221,7 +4463,9 @@
           68
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "meiose.md"
       },
       {
         "id": "g5-semantica-01",
@@ -4257,7 +4501,9 @@
           37
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g5-semantica-02",
@@ -4295,7 +4541,9 @@
           78
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g5-semantica-03",
@@ -4332,7 +4580,9 @@
           77
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "respiracao-celular.md"
       },
       {
         "id": "g5-semantica-04",
@@ -4368,7 +4618,9 @@
           35
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "respiracao-celular.md"
       },
       {
         "id": "g5-semantica-05",
@@ -4404,7 +4656,9 @@
           69
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "mitose.md"
       },
       {
         "id": "g5-semantica-06",
@@ -4440,7 +4694,9 @@
           69
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "mitose.md"
       },
       {
         "id": "g5-semantica-07",
@@ -4476,7 +4732,9 @@
           67
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "meiose.md"
       },
       {
         "id": "g5-multi_hop-01",
@@ -4512,7 +4770,9 @@
           34
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g5-multi_hop-02",
@@ -4548,7 +4808,9 @@
           78
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "mitose.md"
       },
       {
         "id": "g5-multi_hop-03",
@@ -4586,7 +4848,9 @@
           125
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g5-multi_hop-04",
@@ -4622,7 +4886,9 @@
           129
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "respiracao-celular.md"
       },
       {
         "id": "g5-seguimento-01",
@@ -4661,7 +4927,9 @@
           34
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "meiose.md"
       },
       {
         "id": "g5-seguimento-02",
@@ -4700,7 +4968,9 @@
           8
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g5-sem_resposta-01",
@@ -4721,7 +4991,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g5-sem_resposta-01"
       },
       {
         "id": "g5-sem_resposta-02",
@@ -4742,7 +5014,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g5-sem_resposta-02"
       },
       {
         "id": "g5-sem_resposta-03",
@@ -4771,7 +5045,9 @@
           34
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g5-sem_resposta-03"
       },
       {
         "id": "g5-sem_resposta-04",
@@ -4802,7 +5078,9 @@
           79
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g5-sem_resposta-05",
@@ -4832,7 +5110,9 @@
           64
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "mitose.md"
       },
       {
         "id": "g5-sem_resposta-06",
@@ -4863,7 +5143,9 @@
           133
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "frase_vaga",
+        "grupo": "g5-sem_resposta-06"
       },
       {
         "id": "g6-exata-01",
@@ -4900,7 +5182,9 @@
           43
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "independencia-do-brasil.md"
       },
       {
         "id": "g6-exata-02",
@@ -4936,7 +5220,9 @@
           39
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "independencia-do-brasil.md"
       },
       {
         "id": "g6-exata-03",
@@ -4971,7 +5257,9 @@
           53
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-exata-04",
@@ -5007,7 +5295,9 @@
           133
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "proclamacao-da-republica.md"
       },
       {
         "id": "g6-exata-05",
@@ -5043,7 +5333,9 @@
           43
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "proclamacao-da-republica.md"
       },
       {
         "id": "g6-exata-06",
@@ -5079,7 +5371,9 @@
           51
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "revolta-da-vacina.md"
       },
       {
         "id": "g6-semantica-01",
@@ -5115,7 +5409,9 @@
           89
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "independencia-do-brasil.md"
       },
       {
         "id": "g6-semantica-02",
@@ -5152,7 +5448,9 @@
           89
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "independencia-do-brasil.md"
       },
       {
         "id": "g6-semantica-03",
@@ -5190,7 +5488,9 @@
           134
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-semantica-04",
@@ -5228,7 +5528,9 @@
           91
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-semantica-05",
@@ -5265,7 +5567,9 @@
           56
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "proclamacao-da-republica.md"
       },
       {
         "id": "g6-semantica-06",
@@ -5302,7 +5606,9 @@
           135
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "revolta-da-vacina.md"
       },
       {
         "id": "g6-semantica-07",
@@ -5341,7 +5647,9 @@
           22
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "revolta-da-vacina.md"
       },
       {
         "id": "g6-multi_hop-01",
@@ -5377,7 +5685,9 @@
           42
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "independencia-do-brasil.md"
       },
       {
         "id": "g6-multi_hop-02",
@@ -5412,7 +5722,9 @@
           53
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-multi_hop-03",
@@ -5448,7 +5760,9 @@
           135
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "revolta-da-vacina.md"
       },
       {
         "id": "g6-multi_hop-04",
@@ -5484,7 +5798,9 @@
           38
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "independencia-do-brasil.md"
       },
       {
         "id": "g6-seguimento-01",
@@ -5524,7 +5840,9 @@
           30
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-seguimento-02",
@@ -5562,7 +5880,9 @@
           59
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": null,
+        "grupo": "revolta-da-vacina.md"
       },
       {
         "id": "g6-sem_resposta-01",
@@ -5583,7 +5903,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "assunto_ausente",
+        "grupo": "g6-sem_resposta-01"
       },
       {
         "id": "g6-sem_resposta-02",
@@ -5604,7 +5926,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g6-sem_resposta-02"
       },
       {
         "id": "g6-sem_resposta-03",
@@ -5625,7 +5949,9 @@
         "fontes_recuperadas": [],
         "chunks": [],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "quase_presente",
+        "grupo": "g6-sem_resposta-03"
       },
       {
         "id": "g6-sem_resposta-04",
@@ -5654,7 +5980,9 @@
           55
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-sem_resposta-05",
@@ -5683,7 +6011,9 @@
           132
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "premissa_falsa",
+        "grupo": "revolta-da-vacina.md"
       },
       {
         "id": "g6-sem_resposta-06",
@@ -5712,7 +6042,9 @@
           57
         ],
         "respostas": [],
-        "contexto": []
+        "contexto": [],
+        "subtipo": "frase_vaga",
+        "grupo": "g6-sem_resposta-06"
       }
     ],
     "trechos": {}

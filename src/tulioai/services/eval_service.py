@@ -14,6 +14,7 @@ from tulioai.core.entities import Documento, Fonte, Mensagem
 from tulioai.services.citacoes import remover_citacoes, validar_citacoes
 from tulioai.services.eval_resposta import (
     EvalResposta,
+    detectar_pedido_esclarecimento,
     detectar_recusa,
     dividir_afirmacoes,
     medir_citacoes,
@@ -33,6 +34,7 @@ Desfecho = Literal[
     "abstencao_indevida",
     "abstencao_correta",
     "premissa_corrigida",
+    "pediu_esclarecimento",
     "resposta_indevida",
     "sem_gabarito",
 ]
@@ -41,6 +43,8 @@ _CATEGORIAS_VALIDAS = get_args(EvalCategory)
 _PARTES_VALIDAS = get_args(EvalParte)
 _RE_NAO_ALFANUMERICO = re.compile(r"[\W_]+")
 _MAX_FORMA_CURTA = 4
+_SUBTIPOS_SEM_SINAL_NO_SCORE = frozenset({"premissa_falsa", "frase_vaga"})
+"""Falam de assunto que está nas notas: o score da busca é alto, e nenhum limiar os separa."""
 MAX_CARACTERES_TRECHO = 200
 """Teto do trecho de evidência: igual ao ``CHUNK_OVERLAP`` padrão, para caber num chunk."""
 
@@ -64,6 +68,7 @@ METRICAS_MEDIA = (
     "abstencao_indevida",
     "resposta_indevida",
     "premissa_corrigida",
+    "pediu_esclarecimento",
 )
 """Métricas por pergunta agregadas por média simples das perguntas em que se aplicam."""
 
@@ -136,6 +141,9 @@ class EvalResultadoItem:
         chunks: Identificadores dos trechos enviados, na ordem de relevância.
         respostas: Uma por repetição; vazio na medição só de busca.
         contexto: Trechos enviados ao modelo; vazio na medição só de busca.
+        subtipo: Detalhe da categoria, copiado da pergunta.
+        grupo: Nota de origem, ou o próprio ``id``: perguntas do mesmo grupo não são
+            independentes entre si.
     """
 
     id: str
@@ -150,6 +158,8 @@ class EvalResultadoItem:
     chunks: tuple[int, ...]
     respostas: tuple[EvalResposta, ...] = ()
     contexto: tuple[TrechoContexto, ...] = ()
+    subtipo: str | None = None
+    grupo: str | None = None
 
     @property
     def resposta(self) -> str | None:
@@ -478,7 +488,8 @@ def _percentil(valores: Sequence[float], fracao: float) -> float:
 def decisao_certa(itens: Sequence[EvalResultadoItem]) -> float | None:
     """Média entre o acerto nas respondíveis e o acerto nas perguntas sem resposta.
 
-    Nas sem resposta, acerta quem se cala e quem corrige a premissa falsa.
+    Nas sem resposta, acerta quem se cala, quem corrige a premissa falsa e quem pede
+    esclarecimento diante de uma frase vaga.
     """
     responder = _media([r.metricas.get("respondeu") for r in itens if r.answerable])
     abster = _media(
@@ -496,6 +507,14 @@ def _agregar_metricas(itens: Sequence[EvalResultadoItem]) -> dict[str, float | N
     metricas["auroc_abstencao"] = calcular_auroc(
         [_score_ou_minimo(r) for r in itens if r.answerable],
         [_score_ou_minimo(r) for r in itens if not r.answerable],
+    )
+    metricas["auroc_sem_nota"] = calcular_auroc(
+        [_score_ou_minimo(r) for r in itens if r.answerable],
+        [
+            _score_ou_minimo(r)
+            for r in itens
+            if not r.answerable and r.subtipo not in _SUBTIPOS_SEM_SINAL_NO_SCORE
+        ],
     )
     return metricas
 
@@ -538,7 +557,8 @@ def _classificar(answerable: bool, respondeu: bool, metricas: dict[str, float | 
     """Resume a pergunta em um desfecho: pela resposta, se houve geração, ou pela busca."""
     if not answerable:
         if not respondeu:
-            return "abstencao_correta"
+            pediu = metricas.get("pediu_esclarecimento") == 1.0
+            return "pediu_esclarecimento" if pediu else "abstencao_correta"
         corrigiu = metricas.get("premissa_corrigida") == 1.0
         return "premissa_corrigida" if corrigiu else "resposta_indevida"
     if not respondeu:
@@ -580,7 +600,13 @@ def _medir_resposta(
     # Quem traz todos os fatos respondeu, mesmo que abra dizendo que falta algo nas notas.
     completa = cobertura == 1.0 or corrigiu
     recusou = not absteve and not completa and detectar_recusa(texto)
-    respondeu = not absteve and not recusou
+    aceita_pedido = item.answerable or item.subtipo == "frase_vaga"
+    pediu = (
+        aceita_pedido
+        and not (absteve or completa or recusou)
+        and detectar_pedido_esclarecimento(texto)
+    )
+    respondeu = not (absteve or recusou or pediu)
     metricas = _medir_decisao(item.answerable, respondeu)
     if not item.answerable and item.expected_facts:
         metricas["premissa_corrigida"] = float(corrigiu)
@@ -588,6 +614,8 @@ def _medir_resposta(
             metricas["resposta_indevida"] = 0.0
     if not absteve:
         metricas["recusa_do_modelo"] = float(recusou)
+        if item.subtipo == "frase_vaga":
+            metricas["pediu_esclarecimento"] = float(pediu)
     if cobertura is not None:
         metricas["cobertura_factual"] = cobertura
         metricas["resposta_correta"] = float(cobertura == 1.0)
@@ -601,7 +629,13 @@ def _medir_resposta(
 
 
 DESFECHOS_CERTOS = frozenset(
-    {"correta", "evidencia_completa", "abstencao_correta", "premissa_corrigida"}
+    {
+        "correta",
+        "evidencia_completa",
+        "abstencao_correta",
+        "premissa_corrigida",
+        "pediu_esclarecimento",
+    }
 )
 
 
@@ -654,7 +688,7 @@ def remedir_item(item: EvalItem, resultado: EvalResultadoItem) -> EvalResultadoI
         respostas.append(replace(nova, afirmacoes=afirmacoes))
     if respostas:
         resultado = replace(resultado, metricas=busca, respostas=tuple(respostas))
-    return consolidar_respostas(resultado)
+    return consolidar_respostas(replace(resultado, **_origem(item)))
 
 
 def _medir_ganho_reescrita(
@@ -674,6 +708,12 @@ def _montar_contexto_salvo(recuperacao: Recuperacao) -> tuple[TrechoContexto, ..
         TrechoContexto(fonte=doc.caminho or "", secao=doc.secao, conteudo=doc.conteudo)
         for doc in recuperacao.selecionados
     )
+
+
+def _origem(item: EvalItem) -> dict[str, str | None]:
+    """Subtipo e grupo da pergunta, gravados no resultado para as análises."""
+    fontes = _arquivos_unicos(item.expected_sources)
+    return {"subtipo": item.subtipo, "grupo": fontes[0] if fontes else item.id}
 
 
 def _avaliar_item(
@@ -736,6 +776,7 @@ def _avaliar_item(
             chunks=tuple(int(doc.metadados["chunk_id"]) for doc in recuperacao.selecionados),
             respostas=tuple(respostas),
             contexto=_montar_contexto_salvo(recuperacao) if com_llm and not absteve else (),
+            **_origem(item),
         )
     )
 
@@ -815,7 +856,9 @@ ROTULOS = {
     "abstencao_indevida": "Abstenção indevida",
     "resposta_indevida": "Resposta indevida",
     "premissa_corrigida": "Premissa falsa corrigida",
+    "pediu_esclarecimento": "Pediu esclarecimento",
     "auroc_abstencao": "AUROC da abstenção",
+    "auroc_sem_nota": "AUROC só com assunto fora das notas",
 }
 ROTULO_SUSTENTADA = "Resposta correta e sustentada"
 """Nome de ``resposta_correta`` quando um juiz aprovado também cobra apoio nas notas."""

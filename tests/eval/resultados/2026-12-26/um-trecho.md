@@ -2,7 +2,7 @@
 
 ## Veredito
 
-- Evidência completa: piorou (80,8% para 55,8%, diferença de −25,0 pontos, intervalo de −34,4 a −15,5, 120 perguntas).
+- Evidência completa: piorou (80,8% para 55,8%, diferença de −25,0 pontos, intervalo de −32,3 a −16,9, 120 perguntas).
 - Decisão certa: equivalente (59,6% para 59,6%, diferença de 0,0 pontos, intervalo de −3,1 a +3,1, 160 perguntas).
 
 O que mudou de A para B:
@@ -19,15 +19,15 @@ O que mudou de A para B:
 
 | Métrica | A | B | Diferença | Intervalo | p | n | Veredito |
 |---|---|---|---|---|---|---|---|
-| Evidência completa | 80,8% | 55,8% | −25,0 | −34,4 a −15,5 | 0,000 | 120 | `piorou` |
+| Evidência completa | 80,8% | 55,8% | −25,0 | −32,3 a −16,9 | 0,000 | 120 | `piorou` |
 | Decisão certa | 59,6% | 59,6% | 0,0 | −3,1 a +3,1 | 1,000 | 160 | `equivalente` |
-| Recall de evidência | 83,8% | 64,2% | −19,6 | −27,3 a −11,9 | 0,000 | 120 | diagnóstico |
-| MRR de evidência | 78,1% | 72,5% | −5,6 | −9,4 a −2,0 | 0,000 | 120 | diagnóstico |
-| Evidência perdida no corte | 0,0% | 0,0% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
-| Precisão do contexto | 21,0% | 72,5% | +51,5 | +41,7 a +59,4 | 0,000 | 120 | diagnóstico |
-| Recall de nota | 93,8% | 76,2% | −17,5 | −24,4 a −10,7 | 0,000 | 120 | diagnóstico |
+| Recall de evidência | 83,8% | 64,2% | −19,6 | −26,2 a −12,8 | 0,000 | 120 | diagnóstico |
+| MRR de evidência | 78,1% | 72,5% | −5,6 | −9,7 a −2,0 | 0,000 | 120 | diagnóstico |
+| Evidência perdida no corte | 0,0% | 0,0% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | diagnóstico |
+| Precisão do contexto | 21,0% | 72,5% | +51,5 | +42,1 a +58,8 | 0,000 | 120 | diagnóstico |
+| Recall de nota | 93,8% | 76,2% | −17,5 | −22,7 a −11,5 | 0,000 | 120 | diagnóstico |
 | Ganho com pergunta reescrita | 25,0% | 43,8% | +18,8 | −15,0 a +48,4 | 0,375 | 16 | diagnóstico |
-| Abstenção indevida | 23,3% | 23,3% | 0,0 | −1,7 a +2,3 | 1,000 | 120 | diagnóstico |
+| Abstenção indevida | 23,3% | 23,3% | 0,0 | −2,2 a +2,0 | 1,000 | 120 | diagnóstico |
 | Resposta indevida | 57,5% | 57,5% | 0,0 | −5,1 a +6,7 | 1,000 | 40 | diagnóstico |
 
 ## Por categoria
@@ -101,7 +101,7 @@ Nenhuma.
 
 ## Manifesto
 
-Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 5.
+Conjunto `golden_corpus.jsonl` (`f7f723280a8e`), parte completa, sobre 24 notas (`2b5bcde75e40`). Avaliador versão 6.
 
 | Campo | A | B |
 |---|---|---|

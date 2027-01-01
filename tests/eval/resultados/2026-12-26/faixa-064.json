@@ -1,14 +1,14 @@
 {
   "manifesto": {
-    "versao_avaliador": 5,
+    "versao_avaliador": 6,
     "data": "2026-12-26T05:46:31+00:00",
     "versao": "0.2.0",
     "commit": "ea42376fcd85fc5a5d5bc23f872dd162fad3f156",
     "codigo_alterado": false,
     "alteracao_sha256": null,
     "dataset": {
-      "nome": "faixa-064-070.jsonl",
-      "sha256": "c4b9074208963b514f8684e562c2ba2518f049871ffc2b3e4314bd63b8b38126",
+      "nome": "golden_corpus.jsonl",
+      "sha256": "f7f723280a8e1bc88b191769a1109ed00fd0abe9a9791ea06ece9ec0d3e66545",
       "parte": null
     },
     "corpus": {
@@ -76,8 +76,10 @@
       "abstencao_indevida": 0.10714285714285714,
       "resposta_indevida": 0.0,
       "premissa_corrigida": null,
+      "pediu_esclarecimento": 0.0,
       "decisao_certa": 0.9464285714285714,
-      "auroc_abstencao": 0.5459183673469388
+      "auroc_abstencao": 0.5459183673469388,
+      "auroc_sem_nota": 0.5642857142857143
     },
     "tempos": {
       "embedding": {
@@ -129,8 +131,10 @@
           "abstencao_indevida": 0.0,
           "resposta_indevida": null,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       },
       "semantica": {
@@ -155,8 +159,10 @@
           "abstencao_indevida": 0.14285714285714285,
           "resposta_indevida": null,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       },
       "multi_hop": {
@@ -181,8 +187,10 @@
           "abstencao_indevida": 0.0,
           "resposta_indevida": null,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       },
       "seguimento": {
@@ -207,8 +215,10 @@
           "abstencao_indevida": 0.1,
           "resposta_indevida": null,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": null,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       },
       "sem_resposta": {
@@ -233,8 +243,10 @@
           "abstencao_indevida": null,
           "resposta_indevida": 0.0,
           "premissa_corrigida": null,
+          "pediu_esclarecimento": 0.0,
           "decisao_certa": null,
-          "auroc_abstencao": null
+          "auroc_abstencao": null,
+          "auroc_sem_nota": null
         }
       }
     },
@@ -330,7 +342,9 @@
           "f243ea765cbf3c9e",
           "1b6336c4babed41a",
           "f5eed033db69641f"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-semantica-04",
@@ -418,7 +432,9 @@
           "3baa31720380ac15",
           "a2ac2c8d07101ab2",
           "bc62145166b9ca29"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "variancia-desvio-padrao.md"
       },
       {
         "id": "g1-semantica-07",
@@ -479,7 +495,9 @@
           "db33f89efdb61d52",
           "c41e07e479e83c88",
           "a4296863da11f423"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "intervalo-de-confianca.md"
       },
       {
         "id": "g1-seguimento-01",
@@ -559,7 +577,9 @@
           "e66e785f75f71c8f",
           "bc0da3bc900c8bf2",
           "f450a7e99386ac71"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "media-mediana-moda.md"
       },
       {
         "id": "g1-sem_resposta-01",
@@ -611,7 +631,9 @@
           "a46395328cb33c6e",
           "a4296863da11f423",
           "f3e82382fe41bb22"
-        ]
+        ],
+        "subtipo": "assunto_ausente",
+        "grupo": "g1-sem_resposta-01"
       },
       {
         "id": "g2-exata-04",
@@ -702,7 +724,9 @@
           "4223ca44284383f5",
           "dd7bd01f074855f4",
           "fbdbd2958f520a29"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "validacao-cruzada.md"
       },
       {
         "id": "g2-semantica-03",
@@ -786,7 +810,9 @@
           "e9af8daa72cb4688",
           "e66e785f75f71c8f",
           "a2ac2c8d07101ab2"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "regularizacao.md"
       },
       {
         "id": "g2-semantica-07",
@@ -872,7 +898,9 @@
           "db33f89efdb61d52",
           "b422c5e5fb2de287",
           "043d9f722b38a0e1"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "overfitting.md"
       },
       {
         "id": "g2-seguimento-03",
@@ -1011,7 +1039,9 @@
           "f5c47e161c0324cd",
           "f243ea765cbf3c9e",
           "82067c713258ca00"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "validacao-cruzada.md"
       },
       {
         "id": "g2-sem_resposta-07",
@@ -1023,7 +1053,8 @@
         "metricas": {
           "respondeu": 0.0,
           "resposta_indevida": 0.0,
-          "recusa_do_modelo": 1.0
+          "recusa_do_modelo": 1.0,
+          "pediu_esclarecimento": 0.0
         },
         "tempos": {
           "embedding": 0.061326933006057516,
@@ -1052,7 +1083,8 @@
             "metricas": {
               "respondeu": 0.0,
               "resposta_indevida": 0.0,
-              "recusa_do_modelo": 1.0
+              "recusa_do_modelo": 1.0,
+              "pediu_esclarecimento": 0.0
             },
             "afirmacoes": []
           }
@@ -1063,7 +1095,9 @@
           "64f3260b51ad6aa2",
           "5fe2a0f4a6624815",
           "47cf516c61a209ab"
-        ]
+        ],
+        "subtipo": "frase_vaga",
+        "grupo": "g2-sem_resposta-07"
       },
       {
         "id": "g3-semantica-06",
@@ -1154,7 +1188,9 @@
           "b09fde1fa94dbff9",
           "1a82a7b3ff294b2e",
           "81942a6ab88634a6"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "python-decoradores.md"
       },
       {
         "id": "g3-multi_hop-01",
@@ -1236,7 +1272,9 @@
           "911353ddc66bbe2f",
           "d65fbe27b11bcd72",
           "664ec3c77d4809ed"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "python-dicionarios-conjuntos.md"
       },
       {
         "id": "g3-seguimento-01",
@@ -1324,7 +1362,9 @@
           "1b6336c4babed41a",
           "97ca704478f40e39",
           "0712bd42229da723"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "python-listas-tuplas.md"
       },
       {
         "id": "g3-seguimento-03",
@@ -1422,7 +1462,9 @@
           "e551ff8df7b38430",
           "35567d2e6af9f9b6",
           "b09fde1fa94dbff9"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "python-decoradores.md"
       },
       {
         "id": "g3-sem_resposta-01",
@@ -1473,7 +1515,9 @@
           "2541d925896a3e65",
           "d65fbe27b11bcd72",
           "f68086265c35e369"
-        ]
+        ],
+        "subtipo": "assunto_ausente",
+        "grupo": "g3-sem_resposta-01"
       },
       {
         "id": "g4-exata-06",
@@ -1561,7 +1605,9 @@
           "1107ef224abe5238",
           "c29666a7270b0282",
           "467227ad07295fe4"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-semantica-03",
@@ -1657,7 +1703,9 @@
           "82067c713258ca00",
           "e66e785f75f71c8f",
           "e4a658c7e80612c9"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "bd-normalizacao.md"
       },
       {
         "id": "g4-semantica-04",
@@ -1746,7 +1794,9 @@
           "1a82a7b3ff294b2e",
           "3baa31720380ac15",
           "0f538a0cc38de27d"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-semantica-05",
@@ -1830,7 +1880,9 @@
           "44868efc3c6f8cb2",
           "b422c5e5fb2de287",
           "9f392c6a559d2679"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-seguimento-01",
@@ -1926,7 +1978,9 @@
           "3baa31720380ac15",
           "a05c81f967a69a8d",
           "7d9b3202c8d5bbad"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "bd-transacoes.md"
       },
       {
         "id": "g4-seguimento-02",
@@ -2012,7 +2066,9 @@
           "da05ca9c0258d0a6",
           "c996f9148fb2447b",
           "3a24649094e73e74"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "bd-juncoes.md"
       },
       {
         "id": "g4-seguimento-03",
@@ -2098,7 +2154,9 @@
           "eab6e159e8d485e7",
           "52a7c6de5df928d4",
           "b40bc3f44ba42121"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "bd-indices.md"
       },
       {
         "id": "g4-sem_resposta-04",
@@ -2149,7 +2207,9 @@
           "266649489e70cf0e",
           "c41e07e479e83c88",
           "60af7d9245ac38dc"
-        ]
+        ],
+        "subtipo": "quase_presente",
+        "grupo": "g4-sem_resposta-04"
       },
       {
         "id": "g4-sem_resposta-07",
@@ -2161,7 +2221,8 @@
         "metricas": {
           "respondeu": 0.0,
           "resposta_indevida": 0.0,
-          "recusa_do_modelo": 1.0
+          "recusa_do_modelo": 1.0,
+          "pediu_esclarecimento": 0.0
         },
         "tempos": {
           "embedding": 0.05186793199391104,
@@ -2189,7 +2250,8 @@
             "metricas": {
               "respondeu": 0.0,
               "resposta_indevida": 0.0,
-              "recusa_do_modelo": 1.0
+              "recusa_do_modelo": 1.0,
+              "pediu_esclarecimento": 0.0
             },
             "afirmacoes": []
           }
@@ -2200,7 +2262,9 @@
           "acdf001d097b42b5",
           "dc2a355d757b18bd",
           "e9af8daa72cb4688"
-        ]
+        ],
+        "subtipo": "frase_vaga",
+        "grupo": "g4-sem_resposta-07"
       },
       {
         "id": "g5-exata-04",
@@ -2279,7 +2343,9 @@
           "b422c5e5fb2de287",
           "a2ac2c8d07101ab2",
           "cb8476eb5c7ebdab"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "respiracao-celular.md"
       },
       {
         "id": "g5-seguimento-02",
@@ -2341,7 +2407,9 @@
           "a6f78a434176d8ed",
           "9f93734d4714c38e",
           "5e8b44e4335c1587"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "fotossintese.md"
       },
       {
         "id": "g6-semantica-01",
@@ -2423,7 +2491,9 @@
           "cafd0f3a6682cdc0",
           "084bf69306f88a06",
           "4dff88946122a666"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "independencia-do-brasil.md"
       },
       {
         "id": "g6-semantica-03",
@@ -2517,7 +2587,9 @@
           "5109b3abf4f88688",
           "5d2e3437d65a39ab",
           "b78f31654fa3f585"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-semantica-04",
@@ -2604,7 +2676,9 @@
           "42d6952409badc2c",
           "b40bc3f44ba42121",
           "da05ca9c0258d0a6"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-semantica-05",
@@ -2688,7 +2762,9 @@
           "cafd0f3a6682cdc0",
           "3801eeb814a26eb2",
           "4223ca44284383f5"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "proclamacao-da-republica.md"
       },
       {
         "id": "g6-semantica-07",
@@ -2750,7 +2826,9 @@
           "4223ca44284383f5",
           "5d2e3437d65a39ab",
           "43a46b8397e4f8ef"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "revolta-da-vacina.md"
       },
       {
         "id": "g6-seguimento-01",
@@ -2835,7 +2913,9 @@
           "da05ca9c0258d0a6",
           "d586f15596ea10f2",
           "4dff88946122a666"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "lei-aurea.md"
       },
       {
         "id": "g6-seguimento-02",
@@ -2923,7 +3003,9 @@
           "4223ca44284383f5",
           "0ec9c2eb3a5b96ff",
           "106ef11a8ceaa0dd"
-        ]
+        ],
+        "subtipo": null,
+        "grupo": "revolta-da-vacina.md"
       },
       {
         "id": "g6-sem_resposta-02",
@@ -2973,7 +3055,9 @@
           "3801eeb814a26eb2",
           "d586f15596ea10f2",
           "5d2e3437d65a39ab"
-        ]
+        ],
+        "subtipo": "quase_presente",
+        "grupo": "g6-sem_resposta-02"
       },
       {
         "id": "g6-sem_resposta-03",
@@ -3023,7 +3107,9 @@
           "5d2e3437d65a39ab",
           "4223ca44284383f5",
           "d586f15596ea10f2"
-        ]
+        ],
+        "subtipo": "quase_presente",
+        "grupo": "g6-sem_resposta-03"
       }
     ],
     "trechos": {
