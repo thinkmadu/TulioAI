@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/thinkmadu/TulioAI/compare/v0.3.0...v0.4.0) (2027-01-01)
+
+
+### Features
+
+* agrupar o erro por nota e reconhecer pedido de esclarecimento ([#74](https://github.com/thinkmadu/TulioAI/issues/74)) ([e4a45aa](https://github.com/thinkmadu/TulioAI/commit/e4a45aa953ac19482df968e334ce2595961f9a77))
+
+
+### Bug Fixes
+
+* reconhecer citação com colchetes duplos ou sem o nome do arquivo ([#77](https://github.com/thinkmadu/TulioAI/issues/77)) ([432efdc](https://github.com/thinkmadu/TulioAI/commit/432efdcc39ff79c4dfe0debb5b9d57abb25dccf0))
+
 ## [0.3.0](https://github.com/thinkmadu/TulioAI/compare/v0.2.1...v0.3.0) (2026-12-26)
 
 
