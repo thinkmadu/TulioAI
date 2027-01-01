@@ -41,6 +41,9 @@ Verificar citações `[arquivo.md > Seção]` contra as fontes realmente recuper
 O modelo recebe cada nota como `<nota id="1" caminho="..." secao="...">` e costuma citar pelo `id`. `traduzir_citacoes(fragmentos, fontes)`, em `citacoes_por_numero.py`, troca `[nota 1]`, `[nota id="1" ...]`, `[nota 1 > ...]`, `[notas 1, 2]`, `[1]` e `[1][2]` por `[caminho > seção]` antes da validação.
 
 - O número vem de `numerar_notas`, a mesma função que numera o contexto. Ele segue a ordem do contexto, não a de `fontes`.
+- `[[nota 1]]` também é traduzido. Os outros colchetes duplos são wikilinks e ficam como estão.
+- `[arquivo > Seção]`, sem a extensão, e `[nota > Seção]` recebem o caminho quando uma única nota enviada ao modelo tem a seção.
+- O exemplo do prompt copiado ao pé da letra (`[caminho > seção]`) não muda: nada indica qual nota o modelo usou.
 - Ficam como estão: código, link, índice colado a uma palavra (`v[0]`), lista sem a palavra "nota" (`[0, 1]`) e número fora da faixa.
 - No fluxo, só o texto entre `[` e `]` espera, até 400 caracteres; o resto sai na hora.
 
