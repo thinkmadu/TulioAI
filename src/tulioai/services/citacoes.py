@@ -95,7 +95,7 @@ def _secao_bate(secao_citada: str, secao_fonte: str | None) -> bool:
     return alvo in segmentos
 
 
-def _citacao_corresponde(arquivo: str, secao: str | None, fontes: Sequence[Fonte]) -> bool:
+def citacao_corresponde(arquivo: str, secao: str | None, fontes: Sequence[Fonte]) -> bool:
     """Confere se o par ``(arquivo, secao)`` existe entre as fontes recuperadas."""
     arq_norm = _normalizar_caminho(arquivo)
     if not arq_norm:
@@ -160,7 +160,7 @@ def validar_citacoes(
                 arquivo = bruto[: -len(_SUFIXO_NAO_VERIFICADA)].strip()
 
         chave = f"{arquivo} > {secao}" if secao is not None else arquivo
-        if _citacao_corresponde(arquivo, secao, fontes) and not ja_marcada:
+        if citacao_corresponde(arquivo, secao, fontes) and not ja_marcada:
             if bruto not in vistas_validas:
                 vistas_validas.add(bruto)
                 validas.append(bruto)
