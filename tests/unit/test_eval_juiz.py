@@ -211,6 +211,13 @@ def test_juiz_aprovado_exige_sustentacao_e_volta_atras() -> None:
         julgar_rodada(_rodada(vazia), juiz)
 
 
+def test_julgar_recusa_rodada_sem_notas() -> None:
+    rodada = _rodada(_item("p1", Afirmacao("A média soma tudo.", ())))
+    rodada.manifesto["configuracao"] = {"sem_notas": True}
+    with pytest.raises(ValueError, match="--sem-notas"):
+        julgar_rodada(rodada, _Juiz())
+
+
 def test_julgamento_interrompido_continua(tmp_path: Path) -> None:
     arquivo = tmp_path / "r.json"
 

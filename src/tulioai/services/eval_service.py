@@ -628,6 +628,16 @@ def _medir_resposta(
     return EvalResposta(texto=texto, recusou=False, metricas=metricas, afirmacoes=afirmacoes)
 
 
+def _medir_sem_notas(item: EvalItem, texto: str) -> EvalResposta:
+    """Mede só os fatos: sem trecho enviado, não há busca, citação nem abstenção a julgar."""
+    cobertura = _calcular_cobertura_factual(texto, item.expected_facts)
+    metricas: dict[str, float | None] = {"respondeu": 1.0}
+    if cobertura is not None:
+        metricas["cobertura_factual"] = cobertura
+        metricas["resposta_correta"] = float(cobertura == 1.0)
+    return EvalResposta(texto=texto, recusou=False, metricas=metricas)
+
+
 DESFECHOS_CERTOS = frozenset(
     {
         "correta",
@@ -662,7 +672,9 @@ def consolidar_respostas(resultado: EvalResultadoItem) -> EvalResultadoItem:
     return replace(resultado, metricas=metricas, desfecho=_escolher_desfecho(desfechos))
 
 
-def remedir_item(item: EvalItem, resultado: EvalResultadoItem) -> EvalResultadoItem:
+def remedir_item(
+    item: EvalItem, resultado: EvalResultadoItem, *, sem_notas: bool = False
+) -> EvalResultadoItem:
     """Mede de novo as respostas já gravadas de uma pergunta, sem chamar o modelo.
 
     As métricas de busca ficam como estavam. A nota do juiz acompanha a afirmação que não mudou.
@@ -670,7 +682,13 @@ def remedir_item(item: EvalItem, resultado: EvalResultadoItem) -> EvalResultadoI
     Args:
         item: Pergunta com o gabarito atual.
         resultado: Resultado gravado para a mesma pergunta.
+        sem_notas: Se a rodada foi gerada sem enviar as notas ao modelo.
     """
+    if sem_notas:
+        respostas_novas = tuple(_medir_sem_notas(item, r.texto) for r in resultado.respostas)
+        return consolidar_respostas(
+            replace(resultado, metricas={}, respostas=respostas_novas, **_origem(item))
+        )
     fontes = [Fonte(caminho=t.fonte, secao=t.secao) for t in resultado.contexto]
     antigas = {nome for r in resultado.respostas for nome in r.metricas}
     busca = {k: v for k, v in resultado.metricas.items() if k not in antigas}
@@ -781,6 +799,36 @@ def _avaliar_item(
     )
 
 
+def _avaliar_sem_notas(
+    item: EvalItem, rag: RagService, *, pergunta_autonoma: bool, repeticoes: int
+) -> EvalResultadoItem:
+    """Pergunta ao modelo sem buscar nem enviar trecho e mede os fatos da resposta."""
+    pergunta = item.question
+    historico: Sequence[Mensagem] = item.historico
+    if pergunta_autonoma and item.pergunta_autonoma:
+        pergunta, historico = item.pergunta_autonoma, ()
+    inicio = time.perf_counter()
+    textos = [rag.gerar_sem_notas(pergunta, historico=historico) for _ in range(repeticoes)]
+    duracao = (time.perf_counter() - inicio) / repeticoes
+    return consolidar_respostas(
+        EvalResultadoItem(
+            id=item.id,
+            category=item.category,
+            answerable=item.answerable,
+            absteve=False,
+            melhor_score=None,
+            desfecho="sem_gabarito",
+            metricas={},
+            tempos={"geracao": duracao, "total": duracao},
+            fontes_recuperadas=(),
+            chunks=(),
+            respostas=tuple(_medir_sem_notas(item, texto) for texto in textos),
+            contexto=(),
+            **_origem(item),
+        )
+    )
+
+
 def avaliar_conjunto(
     itens: Sequence[EvalItem],
     rag: RagService,
@@ -788,6 +836,7 @@ def avaliar_conjunto(
     com_llm: bool = False,
     pergunta_autonoma: bool = False,
     repeticoes: int = 1,
+    sem_notas: bool = False,
     prontos: Mapping[str, EvalResultadoItem] | None = None,
     ao_avaliar: Callable[[EvalResultadoItem], None] | None = None,
     ao_concluir: Callable[[int, int], None] | None = None,
@@ -804,6 +853,8 @@ def avaliar_conjunto(
         com_llm: Gera respostas e mede a cobertura dos fatos esperados.
         pergunta_autonoma: Troca cada pergunta de seguimento pela versão reescrita.
         repeticoes: Gerações por pergunta; as métricas da resposta viram a média delas.
+        sem_notas: Gera as respostas sem buscar nem enviar trechos. Só entram as perguntas
+            respondíveis, e só os fatos são medidos.
         prontos: Resultados já medidos, por ``id``, que não rodam de novo.
         ao_avaliar: Chamado com cada resultado novo, para gravá-lo antes do próximo.
         ao_concluir: Chamado após cada pergunta com ``(concluídas, total)``.
@@ -816,17 +867,24 @@ def avaliar_conjunto(
     """
     if repeticoes < 1:
         raise ValueError("O número de repetições deve ser pelo menos 1.")
+    if sem_notas:
+        itens = [item for item in itens if item.answerable]
     resultados: list[EvalResultadoItem] = []
     for item in itens:
         resultado = (prontos or {}).get(item.id)
         if resultado is None:
-            resultado = _avaliar_item(
-                item,
-                rag,
-                com_llm=com_llm,
-                pergunta_autonoma=pergunta_autonoma,
-                repeticoes=repeticoes,
-            )
+            if sem_notas:
+                resultado = _avaliar_sem_notas(
+                    item, rag, pergunta_autonoma=pergunta_autonoma, repeticoes=repeticoes
+                )
+            else:
+                resultado = _avaliar_item(
+                    item,
+                    rag,
+                    com_llm=com_llm,
+                    pergunta_autonoma=pergunta_autonoma,
+                    repeticoes=repeticoes,
+                )
             if ao_avaliar is not None:
                 ao_avaliar(resultado)
         resultados.append(resultado)
@@ -892,3 +950,10 @@ def formatar_relatorio_eval(resumo: EvalResumo) -> str:
         for etapa, t in resumo.tempos.items()
     )
     return "\n".join(linhas)
+
+
+def formatar_acertos_sem_notas(resumo: EvalResumo) -> str:
+    """Lista as perguntas que o modelo acerta de memória, que não provam nada sobre a busca."""
+    acertos = [r.id for r in resumo.itens if r.desfecho == "correta"]
+    linha = f"Acertadas sem as notas: {len(acertos)} de {resumo.total}"
+    return f"{linha} ({', '.join(acertos)})" if acertos else linha

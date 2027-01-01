@@ -6,9 +6,21 @@ Este diretório armazena os conjuntos de referência (*golden sets*) em portugu�
 
 - `golden_public.jsonl`: conjunto mínimo versionado no repositório, construído apenas sobre `data/knowledge_base/python_basico.md` (12 perguntas: 5 `exata`, 4 `semantica` e 3 `sem_resposta`). Garante reprodutibilidade para qualquer pessoa que clonar o projeto.
 - `golden_corpus.jsonl` e `corpus/`: conjunto principal, com 160 perguntas sobre 24 notas de estudo escritas para este projeto (40 `exata`, 40 `semantica`, 24 `multi_hop`, 16 `seguimento` e 40 `sem_resposta`). Metade é `desenvolvimento` e metade é `teste`. As notas e as perguntas foram redigidas com IA; o teste `tests/unit/test_eval_corpus.py` confere se cada evidência existe literalmente na nota.
+- `golden_confirmacao.jsonl`: conjunto **lacrado**, com 60 perguntas novas sobre as mesmas 24 notas (12 `exata`, 12 `semantica`, 12 `multi_hop`, 8 `seguimento` e 16 `sem_resposta`). Foi redigido por outro modelo, sem ver o conjunto principal nem resultado de rodada, e revisado contra as notas. A regra de uso está em [Conjunto lacrado](#conjunto-lacrado).
 - `tests/eval/local/`: pasta ignorada pelo `.gitignore` para notas reais e perguntas estendidas do mantenedor (`corpus/` + `golden_ptbr.jsonl`), permitindo benchmarks completos com múltiplas notas e perguntas `multi_hop` sem publicar material pessoal ou de terceiros.
 
 - `resultados/`: rodadas e relatórios públicos, por data. A leitura deles está em [`docs/avaliacao.md`](../../docs/avaliacao.md).
+
+## Conjunto lacrado
+
+Quem escolhe uma configuração olhando um conjunto de perguntas acaba ajustando o sistema a ele. As duas metades do conjunto principal já foram usadas assim, então `golden_confirmacao.jsonl` existe para responder uma pergunta só: a mudança escolhida funciona em perguntas que ninguém olhou?
+
+1. Rode-o apenas no fechamento de uma versão, uma vez, com a versão publicada e a candidata.
+2. Não o use para escolher limiar, prompt, modelo ou quantidade de trechos.
+3. O critério de aprovação é escrito antes da rodada.
+4. Depois de lido, ele deixa de ser lacrado: a versão seguinte precisa de perguntas novas.
+
+Com 60 perguntas, ele detecta uma perda grande, não um ganho de 5 pontos.
 
 ## Schema de cada linha JSONL
 
@@ -60,7 +72,10 @@ Com o Ollama ativo e o corpus indexado:
 tulioai eval                                  # só busca, no conjunto público
 tulioai eval --sem-reranker                   # sem o reranker, bem mais rápido
 tulioai eval --com-llm --saida rodada.json    # gera respostas e grava a rodada
+tulioai eval --sem-notas                      # o que o modelo acerta de memória
 ```
+
+O `--sem-notas` faz as perguntas respondíveis ao modelo sem buscar nem enviar trecho nenhum. As que ele acerta assim são listadas no fim: nelas, uma resposta certa não prova que a busca ajudou. O `comparar` aceita uma rodada dessas contra uma normal, avisa e mede só o acerto dos fatos nas perguntas em comum.
 
 Com `--saida`, cada pergunta é gravada assim que termina. Se o Ollama cair no meio, rode o mesmo comando: ele continua de onde parou. O arquivo `.parcial` some quando a rodada termina.
 
